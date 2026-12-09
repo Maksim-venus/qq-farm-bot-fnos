@@ -320,10 +320,15 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
     // [fnos-fork] 2026-11-16 牧场增强（等大号、图鉴、轮换值守、好友牧场）
     if (cfg.fnosRanch !== undefined && cfg.fnosRanch !== null) {
         const beforeYishu = !!(next.fnosRanch && next.fnosRanch.yishuAutoClaimSeed);
+        const beforeSolar = `${!!(next.fnosRanch && next.fnosRanch.solarAutoClaim)}|${!!(next.fnosRanch && next.fnosRanch.solarAutoAnswer)}`;
         next.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(cfg.fnosRanch, next.fnosRanch);
         // [fnos-fork] 2026-12-09 以薯换福开关变化后尽快检查一次
         if (!!next.fnosRanch.yishuAutoClaimSeed !== beforeYishu) {
             try { require('../../services/fnos-yishu-activity').onFnosYishuConfigChanged(); } catch { /* ignore */ }
+        }
+        // [fnos-fork] 2026-12-09 节令日历开关变化后尽快检查一次
+        if (`${!!next.fnosRanch.solarAutoClaim}|${!!next.fnosRanch.solarAutoAnswer}` !== beforeSolar) {
+            try { require('../../services/fnos-solar-auto').onFnosSolarConfigChanged(); } catch { /* ignore */ }
         }
     }
     // [fnos-fork] 2026-11-16 最后 X 块地只种牧草

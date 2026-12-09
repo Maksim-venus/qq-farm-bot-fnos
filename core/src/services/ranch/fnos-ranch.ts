@@ -47,6 +47,10 @@ export interface FnosRanchConfig {
     mugeAutoClaim: boolean;
     /** [fnos-fork] 2026-12-09 以薯换福（农场活动）每日红薯种子自动领取，默认开（services/fnos-yishu-activity.ts，农场侧定时检查） */
     yishuAutoClaimSeed: boolean;
+    /** [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及可领的季度奖励）自动领取，默认开（services/fnos-solar-auto.ts） */
+    solarAutoClaim: boolean;
+    /** [fnos-fork] 2026-12-09 节令日历：按官方配置 SolarTerms.answer_index 自动答题，默认开；配置里没有答案的题跳过不猜 */
+    solarAutoAnswer: boolean;
     /** 给好友加牧草（AddFeed） */
     friendFeed: boolean;
     /** [fnos-fork] 2026-11-17 加草来源：warehouse = 农场仓库牧草 7001（默认，use_gold:false）；gold = 金币（约 60/份） */
@@ -71,6 +75,8 @@ const DEFAULT_FNOS_RANCH: FnosRanchConfig = {
     illustratedAutoComplete: false,
     mugeAutoClaim: true, // [fnos-fork] 牧歌初启成长手册奖励自动领取默认开
     yishuAutoClaimSeed: true, // [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取默认开（只领免费种子，不消耗任何东西）
+    solarAutoClaim: true, // [fnos-fork] 2026-12-09 节令日历奖励自动领取默认开（免费奖励，不消耗东西）
+    solarAutoAnswer: true, // [fnos-fork] 2026-12-09 节令答题默认开（只用官方配置答案，答错/无答案不重试）
     friendFeed: false,
     friendFeedSource: 'warehouse',
     friendFeedPerTime: 10,
@@ -108,6 +114,8 @@ function normalizeFnosRanch(input: unknown, fallback: FnosRanchConfig = DEFAULT_
         illustratedAutoComplete: bool('illustratedAutoComplete'),
         mugeAutoClaim: bool('mugeAutoClaim'),
         yishuAutoClaimSeed: bool('yishuAutoClaimSeed'), // [fnos-fork] 2026-12-09
+        solarAutoClaim: bool('solarAutoClaim'), // [fnos-fork] 2026-12-09 节令日历
+        solarAutoAnswer: bool('solarAutoAnswer'), // [fnos-fork] 2026-12-09 节令答题
         friendFeed: bool('friendFeed'),
         // [fnos-fork] 2026-11-17 旧配置没有此字段 → 默认仓库牧草
         friendFeedSource: FRIEND_FEED_SOURCES.includes(src.friendFeedSource) ? src.friendFeedSource : (FRIEND_FEED_SOURCES.includes(base.friendFeedSource) ? base.friendFeedSource : 'warehouse'),
