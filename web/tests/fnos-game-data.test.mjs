@@ -31,11 +31,23 @@ test('status line shows data version, counts and last check time', () => {
   assert.equal(mod.fnosFormatSyncTime(0), '')
 })
 
+test('status line shows auth failure (401) and missing token distinctly', () => {
+  const checked = new Date(2026, 11, 9, 16, 40).getTime()
+  const line = mod.fnosGameDataStatusLine({ version: '2026.12.9-868f5c', counts: { plants: 346 }, checkedAt: checked, authFailed: true })
+  assert.match(line, /云端鉴权失败（401）/)
+  assert.doesNotMatch(mod.fnosGameDataStatusLine({ version: 'v', checkedAt: checked }), /鉴权/)
+  assert.equal(
+    mod.fnosGameDataStatusLine({ version: '', noToken: true }),
+    '作物数据 内置 · 本版本没有云端 token，云端同步已关闭（使用内置/本机缓存）',
+  )
+})
+
 test('status component only talks to the local backend', () => {
   const vue = read('components/fnos/FnosGameDataStatus.vue')
   assert.match(vue, /api\.get\('\/api\/fnos\/game-data'/)
   assert.match(vue, /api\.post\('\/api\/fnos\/game-data\/sync'/)
   assert.doesNotMatch(vue, /https?:\/\//)
+  assert.match(vue, /authFailed/)
   const form = read('components/settings/AutomationSettingsForm.vue')
   assert.match(form, /<FnosGameDataStatus class="mb-3" \/>/)
 })

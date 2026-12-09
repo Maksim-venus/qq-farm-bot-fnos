@@ -10,6 +10,10 @@ export interface FnosGameDataStatus {
   checkedAt?: number
   appliedAt?: number
   lastError?: string
+  /** 云端返回 401/403：token 无效或已更换 */
+  authFailed?: boolean
+  /** 本构建没有注入 token，云端同步已关闭 */
+  noToken?: boolean
   syncing?: boolean
   counts?: { plants?: number, seeds?: number, items?: number }
 }
@@ -35,6 +39,8 @@ export function fnosGameDataStatusLine(status: FnosGameDataStatus | null | undef
     return '作物数据：读取中…'
   if (status.enabled === false)
     return '作物数据：内置（已关闭云端同步）'
+  if (status.noToken)
+    return `作物数据 ${status.version ? status.version : '内置'} · 本版本没有云端 token，云端同步已关闭（使用内置/本机缓存）`
   const parts = [`作物数据 ${status.version ? status.version : '内置'}`]
   const counts = status.counts || {}
   if (Number(counts.plants) > 0)
@@ -46,6 +52,8 @@ export function fnosGameDataStatusLine(status: FnosGameDataStatus | null | undef
   const applied = fnosFormatSyncTime(status.appliedAt)
   if (applied && applied !== checked)
     parts.push(`更新于 ${applied}`)
+  if (status.authFailed)
+    parts.push('云端鉴权失败（401）：token 无效或已更换，请更新应用版本')
   if (status.syncing)
     parts.push('检查中…')
   return parts.join(' · ')

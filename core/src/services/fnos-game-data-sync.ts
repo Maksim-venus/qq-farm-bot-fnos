@@ -8,19 +8,28 @@ export {};
  * - 全部校验 sha256 后再落盘，清单最后写入；任何失败都静默保留现有缓存，界面照常用缓存/内置数据。
  * - 前端永远只从本机后端（/game-config/...）取图，不直接访问外网。
  *
- * 数据源依次尝试：自定义域名 → pages.dev → GitHub raw → jsDelivr（QQ_FARM_GAME_DATA_URLS 可覆盖，逗号分隔）。
+ * 数据源依次尝试：自定义域名 → pages.dev（QQ_FARM_GAME_DATA_URLS 可覆盖，逗号分隔）。
+ *
+ * 鉴权（2026-12-09）：云端站全站要求凭据，每个请求（清单/数据/图标）都带 `Authorization: Bearer <token>`。
+ * token 在打包时注入（见 fnos/build.sh，源码与仓库里没有）；开发/测试可用环境变量 QQ_FARM_GAME_DATA_TOKEN 覆盖。
+ * 没有 token 时不联网，完全用本机缓存/内置数据，并只记一次日志；401/403 在状态里单独标记（authFailed）。
+ * 只发送 Authorization（跨域重定向时会被去掉），不使用自定义头。
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const cloud = require('../config/fnos-game-data');
+const { createModuleLogger } = require('./logger');
 const { getResourcePath } = require('../config/runtime-paths');
+
+const logger = createModuleLogger('game-data-sync');
+
+/** 打包时由 esbuild --define 注入（fnos/sea/build-sea.sh）；未注入（开发/测试）时不存在。 */
+declare const __FARM_DATA_TOKEN__: string | undefined;
 
 const DEFAULT_SOURCES = [
     'https://qq-farm-bot-fnos.xinghuo.ltd',
     'https://qq-farm-bot-fnos.pages.dev',
-    'https://raw.githubusercontent.com/Maksim-venus/qq-farm-bot-fnos-data/main/public',
-    'https://cdn.jsdelivr.net/gh/Maksim-venus/qq-farm-bot-fnos-data@main/public',
 ];
 const MANIFEST_NAME = 'game-data.json';
 const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -42,14 +51,33 @@ function getSources(): string[] {
     return list.map(s => s.trim().replace(/\/+$/, '')).filter(s => /^https:\/\//i.test(s));
 }
 
+/** 云端站 token：环境变量优先，其次打包时注入的常量；都没有时为空串。 */
+function getDataToken(): string {
+    const fromEnv = String(process.env.QQ_FARM_GAME_DATA_TOKEN || '').trim();
+    if (fromEnv) return fromEnv;
+    const injected = typeof __FARM_DATA_TOKEN__ === 'string' ? __FARM_DATA_TOKEN__ : '';
+    return String(injected || '').trim();
+}
+
+let loggedNoToken = false;
+let loggedAuthFailed = false;
+
+/** HTTP 401/403：token 缺失、过期或已被轮换。 */
+function isAuthStatus(status: unknown): boolean {
+    return status === 401 || status === 403;
+}
+
 const sha256 = (buf: Buffer) => crypto.createHash('sha256').update(buf).digest('hex');
 
-async function fetchBuffer(fetchImpl: FetchLike, url: string, maxBytes: number): Promise<Buffer> {
-    const res = await fetchImpl(url, {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { 'cache-control': 'no-cache', 'user-agent': 'qq-farm-bot-fnos' },
-    });
-    if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : '?'}`);
+async function fetchBuffer(fetchImpl: FetchLike, url: string, maxBytes: number, token = ''): Promise<Buffer> {
+    const headers: Record<string, string> = { 'cache-control': 'no-cache', 'user-agent': 'qq-farm-bot-fnos' };
+    if (token) headers.authorization = `Bearer ${token}`;
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers });
+    if (!res || !res.ok) {
+        const err: any = new Error(`HTTP ${res ? res.status : '?'}`);
+        err.status = res ? res.status : 0;
+        throw err;
+    }
     const length = Number(res.headers?.get?.('content-length')) || 0;
     if (length > maxBytes) throw new Error(`文件过大 ${length}`);
     const buf = Buffer.from(await res.arrayBuffer());
@@ -127,32 +155,42 @@ function writeState(patch: any): any {
     return next;
 }
 
-async function fetchManifest(fetchImpl: FetchLike, sources: string[]): Promise<{ manifest: any; base: string; errors: string[] }> {
+async function fetchManifest(fetchImpl: FetchLike, sources: string[], token: string): Promise<{ manifest: any; base: string; errors: string[] }> {
     const errors: string[] = [];
+    let authFailed = false;
     for (const base of sources) {
         try {
-            const buf = await fetchBuffer(fetchImpl, `${base}/${MANIFEST_NAME}`, MAX_MANIFEST_BYTES);
+            const buf = await fetchBuffer(fetchImpl, `${base}/${MANIFEST_NAME}`, MAX_MANIFEST_BYTES, token);
             return { manifest: validateManifest(JSON.parse(buf.toString('utf8'))), base, errors };
         } catch (e: any) {
+            if (isAuthStatus(e?.status)) authFailed = true;
             errors.push(`${base}: ${e?.message || e}`);
         }
     }
-    throw new Error(`所有数据源都不可用：${errors.join('；')}`);
+    const err: any = new Error(authFailed
+        ? `云端数据鉴权失败（401）：token 无效或已更换，请更新到新版本；${errors.join('；')}`
+        : `所有数据源都不可用：${errors.join('；')}`);
+    if (authFailed) err.authFailed = true;
+    throw err;
 }
 
 /** 先从清单来源下载，失败或哈希不符再换其它来源。 */
-async function fetchVerified(fetchImpl: FetchLike, bases: string[], rel: string, expected: string, maxBytes: number): Promise<Buffer> {
+async function fetchVerified(fetchImpl: FetchLike, bases: string[], rel: string, expected: string, maxBytes: number, token = ''): Promise<Buffer> {
     let lastError = '';
+    let authFailed = false;
     for (const base of bases) {
         try {
-            const buf = await fetchBuffer(fetchImpl, `${base}/${rel}`, maxBytes);
+            const buf = await fetchBuffer(fetchImpl, `${base}/${rel}`, maxBytes, token);
             if (sha256(buf) !== expected) throw new Error('sha256 不符');
             return buf;
         } catch (e: any) {
+            if (isAuthStatus(e?.status)) authFailed = true;
             lastError = `${base}/${rel}: ${e?.message || e}`;
         }
     }
-    throw new Error(lastError || `${rel} 下载失败`);
+    const err: any = new Error(lastError || `${rel} 下载失败`);
+    if (authFailed) err.authFailed = true;
+    throw err;
 }
 
 let bundledIconHashCache: Map<number, string> | null = null;
@@ -179,22 +217,32 @@ async function syncGameData(options: SyncOptions = {}): Promise<any> {
     const now = options.now || Date.now;
     const fetchImpl: FetchLike = options.fetchImpl || (globalThis as any).fetch;
     if (!cloud.isCloudGameDataEnabled()) return { ok: false, changed: false, disabled: true };
+    const token = getDataToken();
+    if (!token) {
+        // 没有 token（开发构建 / 构建时未提供）：不联网，继续用本机缓存和内置数据。
+        if (!loggedNoToken) {
+            loggedNoToken = true;
+            logger.warn('云端作物数据同步已关闭：本构建没有 token，继续使用本机缓存/内置数据');
+        }
+        const next = writeState({ checkedAt: now(), lastError: '', lastErrorAt: 0, authFailed: false, noToken: true });
+        return { ok: false, changed: false, noToken: true, error: '本构建没有云端数据 token，云端同步已关闭（使用本机缓存/内置数据）', state: next };
+    }
     const dir = cloud.getCloudGameDataDir();
     const startedAt = now();
     try {
         if (typeof fetchImpl !== 'function') throw new Error('当前运行环境没有 fetch');
         const sources = options.sources || getSources();
-        const { manifest, base } = await fetchManifest(fetchImpl, sources);
+        const { manifest, base } = await fetchManifest(fetchImpl, sources, token);
         const local = cloud.readAppliedManifest();
         const state = readState();
         if (!options.force && local && local.contentHash === manifest.contentHash && state.complete !== false) {
-            const next = writeState({ checkedAt: startedAt, source: base, lastError: '', lastErrorAt: 0 });
+            const next = writeState({ checkedAt: startedAt, source: base, lastError: '', lastErrorAt: 0, authFailed: false, noToken: false });
             return { ok: true, changed: false, version: local.version, state: next };
         }
         // 镜像（如 jsDelivr）可能比主站旧：远端比本地旧时不回退。
         if (!options.force && local && local.generatedAt && manifest.generatedAt
             && Date.parse(manifest.generatedAt) < Date.parse(local.generatedAt)) {
-            const next = writeState({ checkedAt: startedAt, source: base, lastError: '', lastErrorAt: 0 });
+            const next = writeState({ checkedAt: startedAt, source: base, lastError: '', lastErrorAt: 0, authFailed: false, noToken: false });
             return { ok: true, changed: false, version: local.version, staleSource: true, state: next };
         }
         const bases = [base, ...sources.filter(s => s !== base)];
@@ -205,7 +253,7 @@ async function syncGameData(options: SyncOptions = {}): Promise<any> {
         for (const [name, entry] of Object.entries(manifest.files) as Array<[string, any]>) {
             const target = path.join(dataDir, name);
             if (fileSha(target) === entry.sha256) continue;
-            const buf = await fetchVerified(fetchImpl, bases, entry.path, entry.sha256, MAX_DATA_BYTES);
+            const buf = await fetchVerified(fetchImpl, bases, entry.path, entry.sha256, MAX_DATA_BYTES, token);
             validateDataFile(name, buf);
             pending.push({ file: target, buf });
         }
@@ -227,7 +275,7 @@ async function syncGameData(options: SyncOptions = {}): Promise<any> {
             while (cursor < toDownload.length) {
                 const [id, hash] = toDownload[cursor++];
                 try {
-                    const buf = await fetchVerified(fetchImpl, bases, `icons/${id}.png`, hash, MAX_ICON_BYTES);
+                    const buf = await fetchVerified(fetchImpl, bases, `icons/${id}.png`, hash, MAX_ICON_BYTES, token);
                     if (!buf.subarray(0, PNG.length).equals(PNG)) throw new Error('不是 PNG');
                     writeAtomic(path.join(iconDir, `${id}.png`), buf);
                     downloadedIcons++;
@@ -254,7 +302,7 @@ async function syncGameData(options: SyncOptions = {}): Promise<any> {
         const next = writeState({
             version: manifest.version, contentHash: manifest.contentHash, generatedAt: manifest.generatedAt,
             appliedAt: startedAt, checkedAt: startedAt, source: base, lastError: failedIcons ? `${failedIcons} 个图标下载失败，下次重试` : '',
-            lastErrorAt: failedIcons ? startedAt : 0, complete: failedIcons === 0, cachedIcons: wanted.size - failedIcons,
+            lastErrorAt: failedIcons ? startedAt : 0, authFailed: false, noToken: false, complete: failedIcons === 0, cachedIcons: wanted.size - failedIcons,
         });
         try {
             if (typeof options.onApplied === 'function') options.onApplied(manifest);
@@ -263,8 +311,13 @@ async function syncGameData(options: SyncOptions = {}): Promise<any> {
         }
         return { ok: true, changed: true, version: manifest.version, dataFiles: pending.length, downloadedIcons, failedIcons, state: next };
     } catch (e: any) {
-        const next = writeState({ checkedAt: startedAt, lastError: String(e?.message || e).slice(0, 500), lastErrorAt: startedAt });
-        return { ok: false, changed: false, error: next.lastError, state: next };
+        const authFailed = !!e?.authFailed;
+        if (authFailed && !loggedAuthFailed) {
+            loggedAuthFailed = true;
+            logger.warn('云端作物数据鉴权失败（401）：token 无效或已更换，继续使用本机缓存/内置数据；请更新到新版本');
+        }
+        const next = writeState({ checkedAt: startedAt, lastError: String(e?.message || e).slice(0, 500), lastErrorAt: startedAt, authFailed, noToken: false });
+        return { ok: false, changed: false, error: next.lastError, authFailed, state: next };
     }
 }
 
@@ -312,6 +365,8 @@ function getGameDataStatus(): any {
         appliedAt: Number(state.appliedAt) || 0,
         source: String(state.source || ''),
         lastError: String(state.lastError || ''),
+        authFailed: !!state.authFailed,
+        noToken: !getDataToken(),
         lastErrorAt: Number(state.lastErrorAt) || 0,
         cachedIcons: Number(state.cachedIcons) || 0,
         syncing: !!running,
@@ -322,6 +377,7 @@ function getGameDataStatus(): any {
 
 module.exports = {
     DEFAULT_SOURCES,
+    getDataToken,
     validateManifest,
     syncGameData,
     runGameDataSync,

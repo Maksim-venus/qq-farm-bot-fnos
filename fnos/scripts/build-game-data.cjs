@@ -240,6 +240,12 @@ function main() {
     fs.writeFileSync(path.join(opts.out, 'browse.json'), JSON.stringify({ version, generatedAt, counts, source: manifest.source, ...browse }));
     const pageSrc = path.join(__dirname, 'game-data-site');
     for (const name of fs.readdirSync(pageSrc)) fs.copyFileSync(path.join(pageSrc, name), path.join(opts.out, name));
+    // 全站鉴权中间件（Cloudflare Pages Functions）：必须在数据仓库根目录的 functions/（即发布目录 public/ 的上一级），
+    // 重新生成时一并写回，避免站点失去鉴权。密钥 FPK_TOKEN / BASIC_PASS 在 Pages 环境变量里，不在仓库。
+    const fnSrc = path.join(__dirname, 'game-data-functions');
+    const fnOut = path.join(path.dirname(path.resolve(opts.out)), 'functions');
+    fs.mkdirSync(fnOut, { recursive: true });
+    for (const name of fs.readdirSync(fnSrc)) fs.copyFileSync(path.join(fnSrc, name), path.join(fnOut, name));
 
     // ---- 回写内置配置 ----
     let copiedIcons = 0;
