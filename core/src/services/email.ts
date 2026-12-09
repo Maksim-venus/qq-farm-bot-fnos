@@ -14,6 +14,7 @@ const { log, toNum, getSystemDateKey, getSystemClockMinutes, getServerTimeSec } 
 const { getDataFile } = require('../config/runtime-paths');
 const { readJsonFileStrict, writeJsonFileAtomic } = require('./json-db');
 const { parseHourOfDay } = require('../utils/hour-of-day');
+const { getItemName } = require('../config/gameConfig');
 
 const DAILY_KEY: string = 'email_rewards';
 const DEFAULT_EMAIL_CLAIM_HOUR: number = 10;
@@ -213,7 +214,7 @@ function getRewardSummary(items: any[]): string {
         if (id === 1 || id === 1001) summary.push(`金币${count}`);
         else if (id === 2 || id === 1101) summary.push(`经验${count}`);
         else if (id === 1002) summary.push(`点券${count}`);
-        else summary.push(`物品#${id}x${count}`);
+        else summary.push(`${getItemName(id)}x${count}`);
     }
     return summary.join('/');
 }

@@ -1,6 +1,6 @@
 export {};
 
-const { getItemById } = require('../config/gameConfig');
+const { getItemById, getItemName } = require('../config/gameConfig');
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 const { log, logWarn, toNum } = require('../utils/utils');
@@ -65,7 +65,7 @@ async function checkAndClaimDogSkillGifts(pendingCountHint?: any, propagateError
             const itemCount: number = Math.max(0, toNum(item?.count));
             const claimedCount: number = Math.max(0, toNum(reply?.claimed_count ?? reply?.claimedCount)) || itemCount;
             const itemInfo: any = itemId > 0 ? getItemById(itemId) : null;
-            const itemName: string = String(itemInfo?.name || (itemId > 0 ? `物品#${itemId}` : '宠物礼包'));
+            const itemName: string = String(itemInfo?.name || (itemId > 0 ? getItemName(itemId) : '宠物礼包'));
 
             if (claimedCount > 0) {
                 log('宠物', `拾取${itemName} x${claimedCount}`, {

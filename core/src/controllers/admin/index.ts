@@ -151,7 +151,10 @@ function startAdminServer(dataProvider: any): void {
         adminLogger.warn('web build not found', { webDist });
         app.get('/', (_req: any, res: any) => sendDynamicIndex(res, 200));
     }
+    // [fnos-fork] 云端同步下来的图标优先（与内置不同或内置没有的），没有再回落到内置图。前端只从这里取图。
+    app.use('/game-config/seed_images_named/seed_images', express.static(require('../../config/fnos-game-data').getCloudIconDir(), { fallthrough: true, maxAge: '1h' }));
     app.use('/game-config', express.static(getResourcePath('gameConfig')));
+    require('../../services/fnos-game-data-sync').startGameDataSync(); // [fnos-fork] 云端对照数据：启动后 20 秒、之后每 6 小时
 
     // Mount route modules
     mountSystemRoutes(app, ctx);

@@ -4,7 +4,7 @@ export {};
 
 const LongModule = require('long');
 const { PlantPhase } = require('../config/config');
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const { isSellConditionSatisfied } = require('../config/sell-conditions');
 const { sendMsgAsync, getUserState, GatewayError } = require('../utils/network');
 const { types } = require('../utils/proto');
@@ -170,7 +170,7 @@ function buildInteractionItemDto(info: any, stacks: any[], targetKind: 'land' | 
     return {
         id: String(itemId),
         itemId: String(itemId),
-        name: String(info.name || `物品${itemId}`),
+        name: String(info.name || getItemName(itemId)),
         image: getItemImageById(itemId) || '',
         count,
         saleConditionSatisfiedCount,
@@ -380,7 +380,7 @@ function normalizeReplyItems(itemsInput: any[]): any[] {
 }
 
 function interactionItemName(itemId: number, info: any): string {
-    return String(info?.name || getItemById(itemId)?.name || `道具${itemId}`);
+    return String(info?.name || getItemById(itemId)?.name || getItemName(itemId));
 }
 
 function normalizeUpdatedLand(rawLand: any, target: any = null, friendMode: boolean = true): any | null {
@@ -454,10 +454,10 @@ async function resolveUsableStacks(itemId: number, info: any, landCount: number)
     const stacks = inventory.stacksByItemId.get(itemId) || [];
     const available = stacks.reduce((sum: number, stack: any) => sum + Math.max(0, Number(stack.remaining) || 0), 0);
     if (available <= 0) {
-        throw businessError('FRIEND_INTERACTION_ITEM_UNAVAILABLE', `${info.name || `物品${itemId}`}当前没有可提交服务器校验的库存`);
+        throw businessError('FRIEND_INTERACTION_ITEM_UNAVAILABLE', `${info.name || getItemName(itemId)}当前没有可提交服务器校验的库存`);
     }
     if (landCount > available) {
-        throw businessError('FRIEND_INTERACTION_SELECTION_EXCEEDS_BALANCE', `已选择 ${landCount} 块地，但当前只有 ${available} 个${info.name || `物品${itemId}`}`);
+        throw businessError('FRIEND_INTERACTION_SELECTION_EXCEEDS_BALANCE', `已选择 ${landCount} 块地，但当前只有 ${available} 个${info.name || getItemName(itemId)}`);
     }
     return stacks;
 }
@@ -476,7 +476,7 @@ async function runInteractionBatch(
     friendMode: boolean = true,
     propagateErrors: boolean = false,
 ): Promise<any[]> {
-    const itemName = String(info.name || `物品${itemId}`);
+    const itemName = String(info.name || getItemName(itemId));
     const targetMap = buildTargetLandMap(landsInput, itemId, friendMode);
     const attempts: any[] = [];
 
@@ -581,7 +581,7 @@ async function performFriendInteractionItemBatch(friendGidInput: unknown, itemId
     const succeeded = attempts.filter((attempt: any) => attempt.ok);
     const failed = attempts.filter((attempt: any) => !attempt.ok);
     const ownerName = String(enterReply?.basic?.remark || enterReply?.basic?.name || `GID:${friendGid}`);
-    const itemName = String(info.name || `物品${itemId}`);
+    const itemName = String(info.name || getItemName(itemId));
     const refreshedInventory = await getFriendInteractionItems();
     const updatedLands = succeeded
         .map((attempt: any) => attempt.updatedLand)
@@ -620,7 +620,7 @@ async function performFriendFarmInteractionItem(friendGidInput: unknown, itemIdI
     }
     const stacks = await resolveUsableStacks(itemId, info, 1);
     const stack = currentStack(stacks);
-    if (!stack) throw businessError('FRIEND_INTERACTION_ITEM_UNAVAILABLE', `${info.name || `物品${itemId}`}当前没有可用库存`);
+    if (!stack) throw businessError('FRIEND_INTERACTION_ITEM_UNAVAILABLE', `${info.name || getItemName(itemId)}当前没有可用库存`);
 
     const enterReply = await enterFriendFarm(friendGidNumber);
     try {
@@ -629,7 +629,7 @@ async function performFriendFarmInteractionItem(friendGidInput: unknown, itemIdI
             throw businessError('FRIEND_INTERACTION_HOST_MISMATCH', '进入的好友农场与所选 GID 不一致');
         }
         await sendFriendFarmItemUse(itemId, stack, friendGid);
-        const itemName = String(info.name || `物品${itemId}`);
+        const itemName = String(info.name || getItemName(itemId));
         return {
             hostGid: friendGid,
             ownerName: String(enterReply?.basic?.remark || enterReply?.basic?.name || `GID:${friendGid}`),
@@ -671,7 +671,7 @@ async function performSelfInteractionItemBatch(itemIdInput: unknown, landIdsInpu
 
     const succeeded = attempts.filter((attempt: any) => attempt.ok);
     const failed = attempts.filter((attempt: any) => !attempt.ok);
-    const itemName = String(info.name || `物品${itemId}`);
+    const itemName = String(info.name || getItemName(itemId));
     const refreshedInventory = await getSelfInteractionItems();
     const updatedLands = succeeded
         .map((attempt: any) => attempt.updatedLand)

@@ -1,6 +1,6 @@
 export {};
 
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const { gatewayPath } = require('../config/fnos');
 const fs = require('node:fs');
 const { getResourcePath } = require('../config/runtime-paths');
@@ -28,7 +28,7 @@ function rewards(value: string | null, collectionId?: number): any[] {
     return value.split(';').map(part => {
         const [id, count] = part.split(':');
         const itemId = id === '0' ? collectionId : Number(id);
-        return { itemId, count, name: getItemById(itemId)?.name || `物品${itemId}`, image: getItemImageById(itemId) };
+        return { itemId, count, name: getItemById(itemId)?.name || getItemName(itemId), image: getItemImageById(itemId) };
     });
 }
 
@@ -246,7 +246,7 @@ async function claimCollectionRewards(): Promise<any> {
         if (reply.current_score < snapshot.score || reply.claimed_reward_score < eligible.at(-1).score || reply.claimed_reward_score > reply.current_score) unconfirmed();
         const detail = raw.details.find((detail: any) => detail.category === CATEGORY);
         Object.assign(detail, { current_score: reply.current_score, claimed_reward_score: reply.claimed_reward_score });
-        return { snapshot: normalizeCollections(raw), claimedScores: reply.claimed_scores, rewards: (reply.total_rewards || []).map((item: any) => ({ id: Number(item.id), name: getItemById(Number(item.id))?.name || `物品${item.id}`, count: quantity(item.count) })) };
+        return { snapshot: normalizeCollections(raw), claimedScores: reply.claimed_scores, rewards: (reply.total_rewards || []).map((item: any) => ({ id: Number(item.id), name: getItemById(Number(item.id))?.name || getItemName(item.id), count: quantity(item.count) })) };
     });
 }
 

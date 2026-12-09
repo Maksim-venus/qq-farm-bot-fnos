@@ -1,6 +1,6 @@
 export {};
 
-const { getItemById, getItemImageById, getShopGoodsById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getShopGoodsById, getItemName } = require('../config/gameConfig');
 const { getServerTimeSec, toNum } = require('../utils/utils');
 const mallService = require('./mall');
 const mysteryShopService = require('./mystery-shop');
@@ -32,7 +32,7 @@ function itemDto(item: any, fallbackName = ''): any {
     return {
         id,
         count: Math.max(0, toNum(item?.count)),
-        name: String(metadata?.name || fallbackName || (id > 0 ? `物品 #${id}` : '未知物品')),
+        name: String(metadata?.name || fallbackName || (id > 0 ? getItemName(id) : '未知物品')),
         image: id > 0 ? getItemImageById(id) : '',
         rarity: Math.max(0, Number(metadata?.rarity) || 0),
     };

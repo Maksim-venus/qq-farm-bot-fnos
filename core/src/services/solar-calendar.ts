@@ -4,12 +4,12 @@ export {};
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 const { toNum } = require('../utils/utils');
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const SERVICE = 'gamepb.solartermspb.SolarTermsV2Service';
 let tail: Promise<any> = Promise.resolve();
 
 function rewards(values: any[] = []) {
-    return values.map(item => ({ id: toNum(item.id), count: toNum(item.count), name: getItemById(toNum(item.id))?.name || `物品${item.id}`, image: getItemImageById(toNum(item.id)) }));
+    return values.map(item => ({ id: toNum(item.id), count: toNum(item.count), name: getItemById(toNum(item.id))?.name || getItemName(item.id), image: getItemImageById(toNum(item.id)) }));
 }
 async function rpc(method: string, input: any = {}) {
     const body = types[`${method  }Request`].encode(types[`${method  }Request`].fromObject(input)).finish();

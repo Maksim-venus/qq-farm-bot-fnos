@@ -60,11 +60,26 @@ test('grid is a fixed 6-column container that never wraps; cards are square', ()
   assert.match(friends, /<FnosLandGrid v-else v-slot="\{ land, placeholder \}"/)
 })
 
-test('crops without an image show text only (no placeholder), failed images collapse', () => {
+test('crops without an image (incl. unknown crops) show a neutral placeholder; failed images fall back to it', () => {
   const card = read('components/FarmLandCard.vue')
   assert.match(card, /<div v-if="showCrop" class="plot__crop">/)
-  assert.match(card, /const showCrop = computed\(\(\) => isLocked\.value \|\| isEmpty\.value \|\| !!seedImageUrl\.value\)/)
   assert.match(card, /@error="failedSeedImage = seedImageUrl"/)
-  // 作物图代码保留
-  assert.match(card, /<img v-else :src="seedImageUrl"/)
+  assert.match(card, /<img v-else-if="seedImageUrl" :src="seedImageUrl"/)
+  assert.match(card, /data-testid="plot-crop-placeholder"/)
+  assert.match(card, /isUnknownCrop \? 'i-carbon-help'/)
+  // 名称走 fnosLandPlantName：未知作物不当成空地
+  assert.match(card, /const isEmpty = computed\(\(\) => !isLocked\.value && \(status\.value === 'empty' \|\| !plantName\.value\)\)/)
+})
+
+test('unknown crops are named 「未知作物 #id」 and keep their countdown', () => {
+  assert.equal(grid.fnosLandPlantName({ status: 'growing', plantName: '金魔方', plantId: 1020533 }), '金魔方')
+  assert.equal(grid.fnosLandPlantName({ status: 'growing', plantName: '', plantId: 1020533 }), '未知作物 #1020533')
+  assert.equal(grid.fnosLandPlantName({ status: 'growing', plantName: ' ', plantId: 1, displayPlantId: 1120533 }), '未知作物 #1120533')
+  assert.equal(grid.fnosLandPlantName({ status: 'empty', plantName: '', plantId: 0 }), '')
+  assert.equal(grid.fnosLandPlantName({ status: 'locked', plantId: 5 }), '')
+  assert.equal(grid.fnosLandPlantName(null), '')
+  assert.equal(grid.fnosIsUnknownCrop('未知作物 #1020533'), true)
+  assert.equal(grid.fnosIsUnknownCrop('金魔方'), false)
+  const card = read('components/FarmLandCard.vue')
+  assert.match(card, /formatTime\(land\.matureInSec\)/)
 })

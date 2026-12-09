@@ -12,6 +12,7 @@ const path = require('node:path');
 const { getResourcePath } = require('./runtime-paths');
 const { isSellConditionSatisfied } = require('./sell-conditions');
 const { gatewayPath } = require('./fnos');
+const cloudGameData = require('./fnos-game-data');
 
 interface RoleLevelItem {
     level: number;
@@ -147,6 +148,7 @@ const plantMap = new Map<number, PlantItem>();
 const seedToPlant = new Map<number, PlantItem>();
 const fruitToPlant = new Map<number, PlantItem>();
 let itemInfoConfig: ItemInfo[] | null = null;
+let imageDirScanFailed = false;
 const itemInfoMap = new Map<number, ItemInfo>();
 const seedItemMap = new Map<number, ItemInfo>();
 const shopGoodsMap = new Map(shopGoodsConfig.map(goods => [goods.id, goods]));
@@ -173,11 +175,35 @@ function getLandCoordinateKey(gridX: number, gridY: number): string {
     return `${gridX},${gridY}`;
 }
 
+// [fnos-fork] 云端对照数据：当前已叠加的清单与版本（2026-12-09）
+let appliedCloudManifest: any | null = null;
+let appliedCloudStamp = 0;
+
+/**
+ * 读取内置配置，并按 id 叠加云端缓存（云端优先、内置独有条目保留）。
+ * 内置文件和云端都没有时返回 null。
+ */
+function readConfigRows(configDir: string, name: string, manifest: any | null): any[] | null {
+    const file = path.join(configDir, name);
+    const bundled = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    let overlay: any[] | null = null;
+    try {
+        overlay = cloudGameData.readCloudDataFile(name, manifest);
+    } catch (e: any) {
+        console.warn(`[配置] 读取云端 ${name} 失败，使用内置:`, e.message);
+    }
+    if (!overlay) return Array.isArray(bundled) ? bundled : null;
+    return cloudGameData.mergeRowsById(Array.isArray(bundled) ? bundled : [], overlay);
+}
+
 /**
  * 加载配置文件
  */
 function loadConfigs(): void {
     const configDir = getResourcePath('gameConfig');
+    appliedCloudStamp = cloudGameData.getAppliedManifestStamp();
+    appliedCloudManifest = cloudGameData.readAppliedManifest();
+    if (appliedCloudManifest) console.warn(`[配置] 叠加云端对照数据 ${String(appliedCloudManifest.version || '')}`);
 
     // 加载等级经验配置
     try {
@@ -196,9 +222,9 @@ function loadConfigs(): void {
 
     // 加载植物配置
     try {
-        const plantPath = path.join(configDir, 'Plant.json');
-        if (fs.existsSync(plantPath)) {
-            plantConfig = JSON.parse(fs.readFileSync(plantPath, 'utf8'));
+        const plantPathRows = readConfigRows(configDir, 'Plant.json', appliedCloudManifest);
+        if (plantPathRows) {
+            plantConfig = plantPathRows as any;
             plantMap.clear();
             seedToPlant.clear();
             fruitToPlant.clear();
@@ -219,9 +245,9 @@ function loadConfigs(): void {
 
     // 加载物品配置（含种子/果实价格）
     try {
-        const itemInfoPath = path.join(configDir, 'ItemInfo.json');
-        if (fs.existsSync(itemInfoPath)) {
-            itemInfoConfig = JSON.parse(fs.readFileSync(itemInfoPath, 'utf8'));
+        const itemInfoPathRows = readConfigRows(configDir, 'ItemInfo.json', appliedCloudManifest);
+        if (itemInfoPathRows) {
+            itemInfoConfig = itemInfoPathRows as any;
             itemInfoMap.clear();
             seedItemMap.clear();
             for (const item of itemInfoConfig!) {
@@ -266,9 +292,9 @@ function loadConfigs(): void {
     }
 
     try {
-        const mutantPath = path.join(configDir, 'MutantEffect.json');
-        if (fs.existsSync(mutantPath)) {
-            mutantEffectConfig = JSON.parse(fs.readFileSync(mutantPath, 'utf8'));
+        const mutantPathRows = readConfigRows(configDir, 'MutantEffect.json', appliedCloudManifest);
+        if (mutantPathRows) {
+            mutantEffectConfig = mutantPathRows as any;
             mutantEffectMap.clear();
             for (const mutant of mutantEffectConfig || []) {
                 const mutantId = Number(mutant && mutant.id) || 0;
@@ -282,9 +308,9 @@ function loadConfigs(): void {
     }
 
     try {
-        const illustratedPath = path.join(configDir, 'Illustrated.json');
-        if (fs.existsSync(illustratedPath)) {
-            illustratedConfig = JSON.parse(fs.readFileSync(illustratedPath, 'utf8'));
+        const illustratedPathRows = readConfigRows(configDir, 'Illustrated.json', appliedCloudManifest);
+        if (illustratedPathRows) {
+            illustratedConfig = illustratedPathRows as any;
             illustratedItemMap.clear();
             for (const entry of illustratedConfig || []) {
                 const itemId = Number(entry && entry.param) || 0;
@@ -297,9 +323,9 @@ function loadConfigs(): void {
     }
 
     try {
-        const buffPath = path.join(configDir, 'BuffCfg.json');
-        if (fs.existsSync(buffPath)) {
-            buffConfig = JSON.parse(fs.readFileSync(buffPath, 'utf8'));
+        const buffPathRows = readConfigRows(configDir, 'BuffCfg.json', appliedCloudManifest);
+        if (buffPathRows) {
+            buffConfig = buffPathRows as any;
             buffConfigMap.clear();
             for (const entry of buffConfig || []) {
                 const id = Number(entry && entry.id) || 0;
@@ -315,11 +341,19 @@ function loadConfigs(): void {
     itemImageIds.clear();
     iconImageIds.clear();
     assetImageIds.clear();
+    imageDirScanFailed = false;
     try {
         const imageDir = path.join(configDir, 'seed_images_named', 'seed_images');
-        for (const filename of fs.readdirSync(imageDir)) {
-            if (/^[1-9]\d*\.png$/.test(filename)) itemImageIds.add(Number(filename.slice(0, -4)));
+        try {
+            for (const filename of fs.readdirSync(imageDir)) {
+                if (/^[1-9]\d*\.png$/.test(filename)) itemImageIds.add(Number(filename.slice(0, -4)));
+            }
+        } catch (e: any) {
+            imageDirScanFailed = true;
+            console.warn('[配置] 加载物品图片目录失败:', e.message);
         }
+        // [fnos-fork] 云端同步下来的图标（只存与内置不同或内置没有的），同一地址由后端优先返回缓存文件。
+        for (const id of cloudGameData.listCloudIconIds()) itemImageIds.add(id);
         for (const item of itemInfoMap.values()) {
             if (!itemImageIds.has(item.id)) continue;
             const icon = getItemImageKey(item, 'icon_res');
@@ -368,14 +402,50 @@ function getPlantBySeedId(seedId: number): PlantItem | undefined {
     return seedToPlant.get(seedId);
 }
 
+// [fnos-fork] 配置里查不到的 id 统一显示「未知作物 #id」等，界面和日志照常显示（2026-12-09）。
+function unknownPlantName(plantId: number | string): string {
+    return `未知作物 #${Number(plantId) || 0}`;
+}
+
+function unknownSeedName(seedId: number | string): string {
+    return `未知种子 #${Number(seedId) || 0}`;
+}
+
+function unknownFruitName(fruitId: number | string): string {
+    return `未知果实 #${Number(fruitId) || 0}`;
+}
+
+function unknownItemName(itemId: number | string): string {
+    const id = Number(itemId) || 0;
+    // 官方编号习惯：种子 2xxxx、果实 4xxxx。
+    if (id >= 20000 && id < 30000) return unknownSeedName(id);
+    if (id >= 40000 && id < 50000) return unknownFruitName(id);
+    return `未知物品 #${id}`;
+}
+
 function getPlantName(plantId: number): string {
-    const plant = plantMap.get(plantId);
-    return plant ? plant.name : `植物${plantId}`;
+    const plant = plantMap.get(Number(plantId) || 0);
+    return plant && plant.name ? plant.name : unknownPlantName(plantId);
 }
 
 function getPlantNameBySeedId(seedId: number): string {
-    const plant = seedToPlant.get(seedId);
-    return plant ? plant.name : `种子${seedId}`;
+    const plant = seedToPlant.get(Number(seedId) || 0);
+    if (plant && plant.name) return plant.name;
+    const item = seedItemMap.get(Number(seedId) || 0) || itemInfoMap.get(Number(seedId) || 0);
+    if (item && item.name) return String(item.name).replace(/种子$/, '') || String(item.name);
+    return unknownSeedName(seedId);
+}
+
+/** 物品显示名：ItemInfo → 作物配置推断 → 「未知种子/果实/物品 #id」。 */
+function getItemName(itemId: number | string): string {
+    const id = Number(itemId) || 0;
+    const item = itemInfoMap.get(id);
+    if (item && item.name) return String(item.name);
+    const seedPlant = seedToPlant.get(id);
+    if (seedPlant && seedPlant.name) return `${seedPlant.name}种子`;
+    const fruitPlant = fruitToPlant.get(id);
+    if (fruitPlant && fruitPlant.name) return fruitPlant.name;
+    return unknownItemName(id);
 }
 
 function getPlantGrowTime(plantId: number): number {
@@ -432,8 +502,10 @@ function getPlantExp(plantId: number): number {
 }
 
 function getFruitName(fruitId: number): string {
-    const plant = fruitToPlant.get(fruitId);
-    return plant ? plant.name : `果实${fruitId}`;
+    const plant = fruitToPlant.get(Number(fruitId) || 0);
+    if (plant && plant.name) return plant.name;
+    const item = itemInfoMap.get(Number(fruitId) || 0);
+    return item && item.name ? String(item.name) : unknownFruitName(fruitId);
 }
 
 function getPlantByFruitId(fruitId: number): PlantItem | undefined {
@@ -456,24 +528,10 @@ function getAllSeeds(): SeedInfo[] {
     }));
 }
 
-// 本地实际存在的种子/道具图片 ID。游戏新增、尚未收录的道具不返回地址，
+// 本地实际存在的种子/道具图片 ID（内置 + 云端缓存，loadConfigs 时扫描）。游戏新增、尚未收录的道具不返回地址，
 // 由前端显示占位图，避免 /game-config/... 404。目录读取失败时保持旧行为。
-let seedImageIds: Set<number> | null | undefined;
 function hasSeedImage(id: number): boolean {
-    if (seedImageIds === undefined) {
-        try {
-            const dir = getResourcePath('gameConfig', 'seed_images_named', 'seed_images');
-            seedImageIds = new Set(
-                fs.readdirSync(dir)
-                    .map((name: string) => /^(\d+)\.png$/i.exec(name)?.[1])
-                    .filter(Boolean)
-                    .map(Number),
-            );
-        } catch {
-            seedImageIds = null;
-        }
-    }
-    return seedImageIds === null || seedImageIds.has(id);
+    return imageDirScanFailed || itemImageIds.has(id);
 }
 
 function getMappedSeedImage(targetId: number): string {
@@ -749,8 +807,36 @@ function getMutantDisplayPlantId(plantId: number | string, mutantIds: Array<numb
     return currentPlantId;
 }
 
+/** 当前叠加的云端对照数据（未叠加时 version 为空）。 */
+function getCloudGameDataInfo(): any {
+    const m = appliedCloudManifest;
+    return {
+        version: m ? String(m.version || '') : '',
+        contentHash: m ? String(m.contentHash || '') : '',
+        generatedAt: m ? String(m.generatedAt || '') : '',
+        plants: plantMap.size,
+        seeds: seedItemMap.size,
+        items: itemInfoMap.size,
+    };
+}
+
+/** 云端缓存清单有变化（主进程同步后）时重载配置；各进程定时调用，开销只是一次 stat。 */
+function reloadConfigsIfCloudChanged(): boolean {
+    const stamp = cloudGameData.getAppliedManifestStamp();
+    if (stamp === appliedCloudStamp) return false;
+    loadConfigs();
+    return true;
+}
+
 // 启动时加载配置
 loadConfigs();
+// [fnos-fork] 账号 worker 不联网同步，靠这里每 5 分钟检查一次主进程写下的云端缓存。
+if (cloudGameData.isCloudGameDataEnabled() && !process.env.NODE_TEST_CONTEXT) {
+    const timer = setInterval(() => {
+        try { reloadConfigsIfCloudChanged(); } catch (e: any) { console.warn('[配置] 重载云端对照数据失败:', e.message); }
+    }, 5 * 60 * 1000);
+    if (typeof timer.unref === 'function') timer.unref();
+}
 
 module.exports = {
     loadConfigs,
@@ -764,6 +850,13 @@ module.exports = {
     getPlantBySeedId,
     getPlantName,
     getPlantNameBySeedId,
+    getItemName,
+    unknownPlantName,
+    unknownSeedName,
+    unknownFruitName,
+    unknownItemName,
+    getCloudGameDataInfo,
+    reloadConfigsIfCloudChanged,
     getPlantGrowTime,
     getPlantGrowPhases,
     getPlantExp,
