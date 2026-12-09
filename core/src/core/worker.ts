@@ -801,6 +801,8 @@ function startBusinessLoops(): void {
     require('../services/fnos-illustrated-auto').startFnosIllustratedAuto(workerScheduler, runExclusiveAutomationTask);
     // [fnos-fork] 在线期间偷菜删除（开关关时不发请求）
     require('../services/friend/fnos-steal-ratio').startFnosStealRatio(workerScheduler, runExclusiveAutomationTask);
+    // [fnos-fork] 2026-12-09 以薯换福每日红薯种子（开关关 / 活动结束后不发请求）
+    require('../services/fnos-yishu-activity').startFnosYishu(workerScheduler, runExclusiveAutomationTask);
 }
 
 function runMysteryShopTick(): Promise<void> {
