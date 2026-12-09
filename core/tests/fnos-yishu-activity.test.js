@@ -125,4 +125,12 @@ test('红薯：种子 20307 / 果实 40307 / 黄金·红薯 1040307 / 植物 102
     assert.deepEqual(gameConfig.parseSells(gameConfig.getItemById(1040307).sells), [{ currencyId: 1005, price: 3 }]);
     assert.equal(gameConfig.getItemById(20307).sell_cond, '活动区间外:2026111708');
     assert.ok(gameConfig.getAllSeeds().some(s => s.seedId === 20307 && s.name === '红薯' && s.growTime === 43200));
+    // 2026-12-08 客户端配置（wxapkg 92）：经验/果实数以官方配置为准，图标从 CDN plant/extraRes bundle 补齐
+    assert.equal(gameConfig.getPlantById(1020307).exp, 1440);
+    assert.equal(gameConfig.getPlantById(1020307).fruit.count, 48);
+    for (const id of [20307, 40307, 1040307, 1032, 1033])
+        assert.match(gameConfig.getItemImageById(id), new RegExp(`/seed_images/${id}\\.png$`), `图标 ${id}`);
+    assert.match(gameConfig.getSeedImageBySeedId(20307), /\/seed_images\/20307\.png$/);
+    assert.equal(gameConfig.getItemById(1032).name, '蜜薯');
+    assert.equal(gameConfig.getItemById(1033).name, '福气币');
 });

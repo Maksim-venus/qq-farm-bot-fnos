@@ -1453,17 +1453,18 @@
   },
   {
     "id": 1020307,
-    "mutant_effect_plant": null,
+    "mutant_group_ids": 1002,
+    "mutant_effect_plant": "5:1120307:1",
     "name": "红薯",
     "fruit": {
       "id": 40307,
-      "count": 174
+      "count": 48
     },
     "seed_id": 20307,
     "land_level_need": 1,
     "seasons": 1,
     "grow_phases": "种子:8640;发芽:8640;小叶子:8640;大叶子:8640;初熟:8640;成熟:0;",
-    "exp": 2232,
+    "exp": 1440,
     "special_fruit": null,
     "size": null,
     "offsetPosition": {
@@ -1481,7 +1482,7 @@
     "harvestRandom": null,
     "harvestAllSpineRes": null,
     "harvestAllOffsetPosition": null,
-    "harvestAniName": "anim_harvest_putong",
+    "harvestAniName": "anim_harvest_xiyou",
     "all_state_spine": null,
     "mature_effect": "effect/prefab/effect_plant_maturation",
     "mature_effect_offset": {
@@ -1489,12 +1490,11 @@
       "y": 0
     },
     "rare_plant_light_pos": null,
-    "exp_root": 0,
-    "exp_alter": 0,
-    "fruit_root": 0,
-    "fruit_alter": 0,
-    "mutant_group_ids": null,
-    "fnos_note": "[fnos-fork] 2026-12-09 按用户抓包补录（客户端配置未收录）"
+    "exp_root": 1.6,
+    "exp_alter": 850,
+    "fruit_root": 2,
+    "fruit_alter": 36,
+    "fnos_note": "[fnos-fork] 2026-12-09 取自 2026-12-08 客户端配置（wxapkg 92 / mainscene@de640），替换按抓包手填的条目"
   },
   {
     "id": 1020103,
