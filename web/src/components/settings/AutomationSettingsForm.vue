@@ -196,7 +196,7 @@ const ranchFeedStages = [
                 飞牛增强
               </h4>
               <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                小号等大号；牧场图鉴；活动奖励；给好友加牧草
+                小号等大号；牧场图鉴；活动奖励；节令日历；给好友加牧草
               </p>
             </div>
           </div>
@@ -225,6 +225,14 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.fnosRanch.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" title="农场活动「以薯换福」每天可免费领一次红薯种子（不消耗任何东西）；账号运行时约 30 分钟检查一次，当天领过 / 活动已结束（2026-12-09 23:59:59）后不再请求" data-testid="fnos-yishu-seed" />
             </div>
             <div class="automation-setting-item">
+              <!-- [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及季度奖励）自动领取，默认开 -->
+              <BaseSwitch v-model="settings.fnosRanch.solarAutoClaim" label="节令日历：节令奖励自动领取" title="每个节令开放期间（约 7 天）可免费领一次基础奖励，季度奖励在服务器标记可领时一起领；节令 0 点开放后几分钟内领取，没有可领的就睡到下一个节令开放" data-testid="fnos-solar-claim" />
+            </div>
+            <div class="automation-setting-item">
+              <!-- [fnos-fork] 2026-12-09 节令日历：按官方配置答案自动答题，默认开；没有答案 / 答错过的题不猜 -->
+              <BaseSwitch v-model="settings.fnosRanch.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按游戏官方配置里的正确答案作答，答对再领一份奖励；配置里没有答案、或这个答案被服务器判错过时跳过并写日志，不随机猜" data-testid="fnos-solar-answer" />
+            </div>
+            <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.friendFeed" label="给好友加牧草" />
             </div>
             <!-- [fnos-fork] 2026-11-17 加草来源：默认用农场仓库牧草（7001），可改金币 -->
@@ -241,6 +249,7 @@ const ranchFeedStages = [
           <p class="mt-3 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
             小号等大号沿用「大小号协作」的大号和超时设置，作用于上面的「自动收获」：有货架在等大号偷时只收成熟动物，不收货架。
             给好友加牧草挂在上面「好友互动」的好友巡查里（每轮最多 3 位好友，按到期时间给农场让路），帮忙生产用「好友互动」里的「自动帮忙生产」；加牧草默认用农场仓库的牧草（每份 1 个牧草，仓库不够时只加够库存的份数并暂停、写日志，不会改用金币）；选「金币」则扣金币（约 60 金币/份），自己金币低于保留值就不加。都不超过每次上限和好友牧草机剩余容量。
+            节令日历的奖励和答题都免费、不消耗东西；答题只用游戏官方配置里的正确答案，没有答案的新题跳过（日志标签「活动」），请到「节令日历」页面手动答。
             以薯换福只自动领每日免费红薯种子；福气币兑换（盆栽·七彩花弦、福气金豆礼包等，要消耗福气币）和把蜜薯卖给铺子都不自动做，蜜薯每天 24:00 由游戏按当日价自动卖出。
             好友互动的大小号规则与农场一致：小号开了「不偷大号的菜」时不偷大号；开了「只给大号放捣乱」时只给大号放蚊子、不帮大号清理；其余情况不给自己的大号、小号放蚊子。日志标签「牧场」。
           </p>

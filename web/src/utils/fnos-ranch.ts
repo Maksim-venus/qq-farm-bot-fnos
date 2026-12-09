@@ -11,6 +11,10 @@ export interface FnosRanch {
   mugeAutoClaim: boolean
   /** [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取 */
   yishuAutoClaimSeed: boolean
+  /** [fnos-fork] 2026-12-09 节令日历奖励自动领取 */
+  solarAutoClaim: boolean
+  /** [fnos-fork] 2026-12-09 节令日历自动答题（官方配置答案） */
+  solarAutoAnswer: boolean
   friendFeed: boolean
   /** [fnos-fork] 2026-11-17 加草来源：warehouse = 农场仓库牧草（默认）；gold = 金币 */
   friendFeedSource: 'warehouse' | 'gold'
@@ -25,6 +29,8 @@ export const FNOS_RANCH_DEFAULT: FnosRanch = {
   illustratedAutoComplete: false,
   mugeAutoClaim: true, // [fnos-fork] 牧歌初启成长手册奖励自动领取默认开
   yishuAutoClaimSeed: true, // [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取默认开
+  solarAutoClaim: true, // [fnos-fork] 2026-12-09 节令日历奖励自动领取默认开
+  solarAutoAnswer: true, // [fnos-fork] 2026-12-09 节令日历自动答题默认开
   friendFeed: false,
   friendFeedSource: 'warehouse',
   friendFeedPerTime: 10,
