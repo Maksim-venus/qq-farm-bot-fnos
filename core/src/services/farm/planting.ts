@@ -89,6 +89,11 @@ function confirmsPlantedFootprint(
 
 // ============ 种植 ============
 
+/** 「白萝卜」→「白萝卜种子」；「未知种子 #123」原样。 */
+function seedLabel(name: string): string {
+    return /种子(\s*#\d+)?$/.test(name) ? name : `${name}种子`;
+}
+
 function getPlantSizeBySeedId(seedId: number | string): number {
     const plantCfg = getPlantBySeedId(toNum(seedId));
     return Math.max(1, toNum(plantCfg && plantCfg.size) || 1);
@@ -982,7 +987,7 @@ async function plantFromShop(landsToPlant: number[], state: any, overrideStrateg
             if (buyReply.cost_items) {
                 for (const item of buyReply.cost_items) state.gold -= toNum(item.count);
             }
-            log('购买', `已购买${getPlantNameBySeedId(actualSeedId)}种子 x${purchaseUnits * unitItemCount}, 花费 ${candidate.price * purchaseUnits} 金币`, {
+            log('购买', `已购买${seedLabel(getPlantNameBySeedId(actualSeedId))} x${purchaseUnits * unitItemCount}, 花费 ${candidate.price * purchaseUnits} 金币`, {
                 module: 'warehouse', event: '购买种子', result: 'ok', seedId: actualSeedId,
                 count: purchaseUnits * unitItemCount, purchaseUnits, cost: candidate.price * purchaseUnits
             });

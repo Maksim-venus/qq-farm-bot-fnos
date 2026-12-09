@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QQ 农场作物与物品对照表</title>
+<style>
+  :root { --bg:#f6f7f4; --card:#fff; --line:#e4e7df; --text:#1f2a1f; --muted:#6b7568; --accent:#3f8f4f; --chip:#eef5ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141813; --card:#1c211b; --line:#2b3329; --text:#e5ebe2; --muted:#98a394; --accent:#6cc47c; --chip:#243023; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 20px 8px; max-width:1200px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .meta { color:var(--muted); font-size:13px; }
+  .meta b { color:var(--text); font-weight:600; }
+  .bar { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 20px; max-width:1200px; margin:0 auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--text); padding:6px 14px; border-radius:999px; cursor:pointer; font:inherit; }
+  .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  input[type=search] { flex:1; min-width:200px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); font:inherit; }
+  label.chk { color:var(--muted); font-size:13px; display:flex; gap:4px; align-items:center; }
+  main { max-width:1200px; margin:0 auto; padding:0 20px 40px; }
+  .count { color:var(--muted); font-size:13px; margin:4px 0 8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  th, td { padding:6px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { font-weight:600; font-size:12px; color:var(--muted); background:var(--chip); cursor:pointer; user-select:none; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.icon { width:44px; }
+  td.icon img, td.icon span { width:36px; height:36px; object-fit:contain; display:block; }
+  td.icon span { border-radius:8px; background:var(--chip); color:var(--muted); text-align:center; line-height:36px; }
+  .name { font-weight:600; }
+  .sub { color:var(--muted); font-size:12px; }
+  .r3 { color:#b06ad8; } .r4 { color:#d89a2a; }
+  .wrap { overflow-x:auto; }
+  footer { color:var(--muted); font-size:12px; max-width:1200px; margin:0 auto; padding:0 20px 30px; }
+  code { background:var(--chip); padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>QQ 农场作物与物品对照表</h1>
+  <div class="meta" id="meta">加载中…</div>
+</header>
+<div class="bar">
+  <span class="tabs"><button data-tab="crops" class="on">作物</button> <button data-tab="items">全部物品</button></span>
+  <input type="search" id="q" placeholder="搜索名称或 ID，例如 金魔方 / 20533">
+  <label class="chk" id="plantableWrap"><input type="checkbox" id="plantable" checked> 只看可种植</label>
+</div>
+<main>
+  <div class="count" id="count"></div>
+  <div class="wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+</main>
+<footer>
+  数据取自 QQ 农场小游戏客户端配置，供 <a href="https://github.com/Maksim-venus/qq-farm-bot-fnos">QQ 农场助手 飞牛原生版</a> 自动同步使用。
+  机器可读：<code>/game-data.json</code>（版本与哈希清单）、<code>/data/*.json</code>、<code>/icons/&lt;id&gt;.png</code>。
+</footer>
+<script>
+const RARITY = { 1: '普通', 2: '稀有', 3: '史诗', 4: '传说' };
+const TYPES = { 1: '货币', 2: '货币', 4: '互动', 5: '种子', 6: '果实', 10: '装扮', 11: '礼包', 14: '道具', 16: '道具', 17: '变异果实', 18: '装扮', 23: '宠物', 37: '藏品', 38: '宠物道具' };
+const CURRENCY = { 1001: '金币', 1002: '点券', 1005: '金豆豆', 1007: '金券' };
+let data = null, tab = 'crops', sortKey = null, sortDir = 1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function dur(s) { s = Number(s) || 0; if (!s) return '—'; const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return [d && d + '天', h && h + '小时', m && m + '分', !d && !h && !m && s + '秒'].filter(Boolean).join(''); }
+function price(p) { return p && p.price ? `${p.price.toLocaleString()} ${CURRENCY[p.currencyId] || '#' + p.currencyId}` : '—'; }
+function icon(id) { return id ? `<img loading="lazy" src="icons/${id}.png" alt="">` : '<span>?</span>'; }
+const COLS = {
+  crops: [
+    ['', 'icon', r => icon(r.icon)],
+    ['作物', 'name', r => `<div class="name ${r.rarity >= 3 ? 'r' + r.rarity : ''}">${esc(r.name)}</div><div class="sub">植物 ${r.id}</div>`],
+    ['种子', 'seedId', r => r.seedId ? `<div>${esc(r.seedName || '—')}</div><div class="sub">${r.seedId}</div>` : '—'],
+    ['果实 × 数量', 'fruitCount', r => r.fruitId ? `<div>${esc(r.fruitName || '—')} × ${r.fruitCount}</div><div class="sub">${r.fruitId}</div>` : '—'],
+    ['等级', 'level', r => r.level || '—', 'num'],
+    ['土地', 'landLevel', r => r.landLevel || '—', 'num'],
+    ['季数', 'seasons', r => r.seasons, 'num'],
+    ['占地', 'size', r => `${r.size}×${r.size}`, 'num'],
+    ['生长时间', 'growSeconds', r => dur(r.growSeconds), 'num'],
+    ['经验', 'exp', r => r.exp.toLocaleString(), 'num'],
+    ['种子价', 'seedPriceN', r => price(r.seedPrice), 'num'],
+    ['果实售价', 'fruitPriceN', r => price(r.fruitPrice), 'num'],
+    ['稀有度', 'rarity', r => RARITY[r.rarity] || '—'],
+  ],
+  items: [
+    ['', 'icon', r => icon(r.icon)],
+    ['物品', 'name', r => `<div class="name ${r.rarity >= 3 ? 'r' + r.rarity : ''}">${esc(r.name)}</div><div class="sub">${esc(r.desc)}</div>`],
+    ['ID', 'id', r => r.id, 'num'],
+    ['类型', 'type', r => TYPES[r.type] || `类型 ${r.type}`],
+    ['等级', 'level', r => r.level || '—', 'num'],
+    ['售价', 'priceN', r => price(r.price), 'num'],
+    ['稀有度', 'rarity', r => RARITY[r.rarity] || '—'],
+  ],
+};
+function rows() {
+  const q = $('q').value.trim().toLowerCase();
+  let list = tab === 'crops' ? data.crops : data.items;
+  if (tab === 'crops' && $('plantable').checked) list = list.filter(r => r.seedId > 0);
+  if (q) list = list.filter(r => [r.name, r.id, r.seedId, r.seedName, r.fruitId, r.fruitName].some(v => v !== undefined && String(v).toLowerCase().includes(q)));
+  if (sortKey) list = [...list].sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'zh')) * sortDir; });
+  return list;
+}
+function render() {
+  if (!data) return;
+  const cols = COLS[tab];
+  $('plantableWrap').style.display = tab === 'crops' ? '' : 'none';
+  $('thead').innerHTML = '<tr>' + cols.map(c => `<th class="${c[3] || ''}" data-k="${c[1]}">${c[0]}${sortKey === c[1] ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  const list = rows();
+  $('count').textContent = `共 ${list.length} 条`;
+  $('tbody').innerHTML = list.map(r => '<tr>' + cols.map(c => `<td class="${c[1] === 'icon' ? 'icon' : (c[3] || '')}">${c[2](r)}</td>`).join('') + '</tr>').join('');
+}
+document.querySelector('.tabs').onclick = e => { const t = e.target.dataset.tab; if (!t) return; tab = t; sortKey = null; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); render(); };
+$('thead').onclick = e => { const k = e.target.closest('th')?.dataset.k; if (!k || k === 'icon') return; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render(); };
+$('q').oninput = render; $('plantable').onchange = render;
+{ const p = new URLSearchParams(location.search); if (p.get('q')) $('q').value = p.get('q'); if (p.get('tab') === 'items') document.querySelector('[data-tab=items]').click(); }
+fetch('browse.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+  for (const c of d.crops) { c.seedPriceN = c.seedPrice?.price || 0; c.fruitPriceN = c.fruitPrice?.price || 0; }
+  for (const i of d.items) i.priceN = i.price?.price || 0;
+  data = d;
+  const t = new Date(d.generatedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+  $('meta').innerHTML = `数据版本 <b>${esc(d.version)}</b> · 更新于 <b>${esc(t)}</b>（北京时间）${d.source?.wxapkg ? ' · 客户端包 ' + esc(d.source.wxapkg) : ''} · 作物 <b>${d.counts.plants}</b>（可种植 ${d.counts.plantable}）· 种子 ${d.counts.seeds} · 物品 <b>${d.counts.items}</b> · 图标 ${d.counts.icons}`;
+  render();
+}).catch(e => { $('meta').textContent = '数据加载失败：' + e.message; });
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ export {};
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 const { getServerTimeSec, toNum } = require('../utils/utils');
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const { util } = require('protobufjs');
 const { gatewayPath } = require('../config/fnos'); // [fnos-fork] 活动图片走飞牛网关前缀
 
@@ -28,7 +28,7 @@ function fail(code: string, message: string): never {
 
 function itemDto(item: any): any {
     const id = toNum(item.id);
-    return { id, count: toNum(item.count), name: getItemById(id)?.name || `物品 #${id}`, image: getItemImageById(id) };
+    return { id, count: toNum(item.count), name: getItemById(id)?.name || getItemName(id), image: getItemImageById(id) };
 }
 
 function tierDto(tier: any): any {

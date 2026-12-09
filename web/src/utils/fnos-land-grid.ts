@@ -57,3 +57,23 @@ export function fnosLandGridSlots<T extends { id?: any }>(lands: readonly T[] | 
 export function fnosLockedLandPlaceholder(id: number) {
   return { id, status: 'locked', unlocked: false, level: 0, plantName: '' }
 }
+
+/**
+ * [fnos-fork] 2026-12-09 地块作物显示名：后端给的名称为空、但有作物 id 且地上有作物时，
+ * 显示「未知作物 #id」（配置里查不到的新作物），不把它当成空地。
+ */
+export function fnosLandPlantName(land: { status?: any, plantName?: any, plantId?: any, displayPlantId?: any } | null | undefined): string {
+  const name = String(land?.plantName ?? '').trim()
+  if (name)
+    return name
+  const status = String(land?.status ?? '')
+  if (status === 'empty' || status === 'locked')
+    return ''
+  const id = Math.floor(Number(land?.displayPlantId) || Number(land?.plantId) || 0)
+  return id > 0 ? `未知作物 #${id}` : ''
+}
+
+/** 是否为配置里查不到的作物（名称是「未知作物 #id」）。 */
+export function fnosIsUnknownCrop(name: unknown): boolean {
+  return /^未知作物 #\d+$/.test(String(name ?? ''))
+}

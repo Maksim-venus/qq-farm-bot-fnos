@@ -6,6 +6,7 @@ export {};
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 const { log, toNum, getSystemDateKey } = require('../utils/utils');
+const { getItemName } = require('../config/gameConfig');
 
 const DAILY_KEY: string = 'month_card_gift';
 const CHECK_COOLDOWN_MS: number = 10 * 60 * 1000;
@@ -35,7 +36,7 @@ function getRewardSummary(items: any[]): string {
         if (id === 1 || id === 1001) summary.push(`金币${count}`);
         else if (id === 2 || id === 1101) summary.push(`经验${count}`);
         else if (id === 1002) summary.push(`点券${count}`);
-        else summary.push(`物品#${id}x${count}`);
+        else summary.push(`${getItemName(id)}x${count}`);
     }
     return summary.join('/');
 }

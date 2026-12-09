@@ -9,6 +9,7 @@ const { types } = require('../utils/proto');
 const { toLong, toNum, log, logWarn, sleep, getSystemDateKey } = require('../utils/utils');
 const { createScheduler } = require('./scheduler');
 const { recordOperation } = require('./stats');
+const { getItemName } = require('../config/gameConfig');
 
 let checking: boolean = false;
 let taskClaimDoneDateKey: string = '';
@@ -123,7 +124,7 @@ function getRewardSummary(items: any[]): string {
         if (id === 1 || id === 1001) summary.push(`金币${count}`);
         else if (id === 2 || id === 1101) summary.push(`经验${count}`);
         else if (id === 1002) summary.push(`点券${count}`);
-        else summary.push(`物品#${id}x${count}`);
+        else summary.push(`${getItemName(id)}x${count}`);
     }
     return summary.join('/');
 }

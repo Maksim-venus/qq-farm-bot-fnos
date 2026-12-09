@@ -5,7 +5,7 @@ export {};
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 const { getServerTimeSec, toNum } = require('../utils/utils');
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 
 // Operation numbers belong to the client protocol, not to an activity instance.
 // Verified against the 1.15.0.1_20261001 official encoder.
@@ -31,7 +31,7 @@ function instanceFor(activityId: unknown) {
 function reward(item: any) {
     const id = toNum(item.id);
     const info = getItemById(id);
-    return { id, count: toNum(item.count), name: info?.name || `物品 #${id}`, image: getItemImageById(id), description: info?.desc || '' };
+    return { id, count: toNum(item.count), name: info?.name || getItemName(id), image: getItemImageById(id), description: info?.desc || '' };
 }
 
 function findEntry(entry: any, id: string): any {

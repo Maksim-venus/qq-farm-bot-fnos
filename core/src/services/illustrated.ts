@@ -11,6 +11,7 @@ const {
     getIllustratedBuffsByLevel,
     getIllustratedBuffs,
     getAllSeeds,
+    getItemName,
 } = require('../config/gameConfig');
 const { getAvailableSeeds } = require('./farm');
 const protobuf = require('protobufjs');
@@ -35,7 +36,7 @@ function rewardDto(input: any): any | null {
     return {
         itemId,
         count,
-        name: String(item && item.name || `物品${itemId}`),
+        name: String(item && item.name || getItemName(itemId)),
         image: getItemImageById(itemId),
     };
 }

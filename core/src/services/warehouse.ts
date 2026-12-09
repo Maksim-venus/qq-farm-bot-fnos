@@ -5,7 +5,7 @@ export {};
  * 仓库系统 - 自动出售果实
  * 协议说明：BagReply 使用 item_bag（ItemBag），item_bag.items 才是背包物品列表
  */
-const { getFruitName, getPlantByFruitId, getPlantBySeedId, getItemById, getItemImageById, getSeedImageBySeedId, getEffectiveSellInfo, getMutantEffectsByIds } = require('../config/gameConfig');
+const { getFruitName, getPlantByFruitId, getPlantBySeedId, getItemById, getItemImageById, getSeedImageBySeedId, getEffectiveSellInfo, getMutantEffectsByIds, getItemName } = require('../config/gameConfig');
 const { isAutomationOn } = require('../models/store');
 const { sendMsgAsync, networkEvents, getUserState } = require('../utils/network');
 const { types } = require('../utils/proto');
@@ -101,14 +101,14 @@ async function sellItems(items: any[]): Promise<any> {
         if (id <= 0 || count <= 0) throw new Error('出售物品参数无效');
         const info: any = getItemById(id);
         const bagItem: any | null = findBagItem(bagItems, item);
-        if (!bagItem) throw new Error(`背包中未找到${info?.name || `物品${id}`}`);
-        if (isItemLocked(bagItem)) throw new Error(`${info?.name || `物品${id}`}已锁定，不能出售`);
+        if (!bagItem) throw new Error(`背包中未找到${info?.name || getItemName(id)}`);
+        if (isItemLocked(bagItem)) throw new Error(`${info?.name || getItemName(id)}已锁定，不能出售`);
         const expireTime: number = hasExpireSellCondition(info)
             ? getItemExpireTime(bagItem)
             : getItemExpireTime(item);
         const sellInfo: any = getEffectiveSellInfo(info, { ...baseContext, expireTime });
         if (!sellInfo.sellable) {
-            throw new Error(`${info?.name || `物品${id}`}当前不可出售`);
+            throw new Error(`${info?.name || getItemName(id)}当前不可出售`);
         }
     }
     const payload: any[] = requested.map(toSellItem);
@@ -161,7 +161,7 @@ async function useItem(itemId: number, count: number = 1, landIds: number[] = []
 function describeUseReply(reply: any): any {
     return { ...reply, rewards: (reply.items || []).map((item: any) => ({
         id: toNum(item.id), count: String(item.count),
-        name: getItemById(toNum(item.id))?.name || `物品${item.id}`,
+        name: getItemById(toNum(item.id))?.name || getItemName(item.id),
     })) };
 }
 
@@ -177,7 +177,8 @@ async function batchUseItems(items: any[]): Promise<any> {
 }
 
 function isFruitItemId(id: number): boolean {
-    return !!getPlantByFruitId(Number(id));
+    // [fnos-fork] 作物表里还没有、但物品表标为果实（type 6）的也算果实（云端/内置物品表先于作物表更新时）。
+    return !!getPlantByFruitId(Number(id)) || toNum(getItemById(Number(id))?.type) === 6;
 }
 
 function getBagItems(bagReply: any): any[] {
@@ -219,7 +220,7 @@ async function setItemsLocked(itemUids: any[], locked: boolean): Promise<any> {
         if (!item) throw new Error(`背包中未找到 UID ${uid}`);
         const info: any = getItemById(toNum(item.id));
         if (!isLockableItem(item)) {
-            throw new Error(`${info?.name || `物品${toNum(item.id)}`}不支持锁定`);
+            throw new Error(`${info?.name || getItemName(toNum(item.id))}不支持锁定`);
         }
         if (isItemLocked(item) !== locked) actionableUids.push(uid);
     }
@@ -390,7 +391,7 @@ async function autoOpenFertilizerGiftPacks(): Promise<number> {
                 }
             }
             const itemInfo: any = getItemById(itemId);
-            const itemName: string = itemInfo && itemInfo.name ? String(itemInfo.name) : `物品#${itemId}`;
+            const itemName: string = itemInfo && itemInfo.name ? String(itemInfo.name) : getItemName(itemId);
             let used: number = 0;
             try {
                 await batchUseItems([{ itemId, count: useCount, uid: 0 }]);
@@ -548,7 +549,7 @@ async function getBagDetail(): Promise<any> {
             const hoursText: string = interactionType === 'fertilizerbucket'
                 ? `${(Math.floor((count / 3600) * 10) / 10).toFixed(1)}小时`
                 : '';
-            return { id, count, name: info?.name || `物品${id}`, interactionType, hoursText };
+            return { id, count, name: info?.name || getItemName(id), interactionType, hoursText };
         });
 
     // 保留原始物品列表（用于出售等操作）
@@ -594,17 +595,17 @@ async function getBagDetail(): Promise<any> {
             name = '经验';
             category = 'exp';
         } else if (itemType === 17) {
-            if (!name) name = `${getFruitName(id)}果实`;
+            if (!name) name = getPlantByFruitId(id) ? `${getFruitName(id)}果实` : getItemName(id);
             category = 'mutant';
         } else if (itemType === 6 || getPlantByFruitId(id)) {
-            if (!name) name = `${getFruitName(id)}果实`;
+            if (!name) name = getPlantByFruitId(id) ? `${getFruitName(id)}果实` : getItemName(id);
             category = 'fruit';
         } else if (itemType === 5 || getPlantBySeedId(id)) {
             const p: any = getPlantBySeedId(id);
-            if (!name) name = `${p && p.name ? p.name : '未知'}种子`;
+            if (!name) name = p && p.name ? `${p.name}种子` : getItemName(id);
             category = 'seed';
         }
-        if (!name) name = `物品${id}`;
+        if (!name) name = getItemName(id);
         const interactionType: string = info && info.interaction_type ? String(info.interaction_type) : '';
         const expireTime: number = getItemExpireTime(it);
         const sourceInfo: any | null = getItemSourceInfo(it);
@@ -819,15 +820,20 @@ async function getBagSeeds(): Promise<any[]> {
         if (isItemLocked(item)) continue;
 
         const plant: any = getPlantBySeedId(seedId);
-        if (!plant) continue;
+        const seedInfo: any = getItemById(seedId);
+        // [fnos-fork] 作物配置里没有、但物品表标为种子（或无物品信息且是 2xxxx 种子编号）的也列出来，
+        // 显示「未知种子 #id」、按 1×1 处理，种植资格仍以服务端校验为准。
+        const unknownSeed = !plant && (seedInfo ? toNum(seedInfo.type) === 5 : (seedId >= 20000 && seedId < 30000));
+        if (!plant && !unknownSeed) continue;
 
         const current: any = merged.get(seedId) || {
             seedId,
-            name: String(plant.name || `种子#${seedId}`),
+            name: String((plant && plant.name) || getItemName(seedId)),
             count: 0,
-            requiredLevel: (() => { const si = getItemById(seedId); return si ? Math.max(0, Number(si.level || 0)) : Math.max(0, Number(plant.land_level_need || 0)); })(),
+            requiredLevel: seedInfo ? Math.max(0, Number(seedInfo.level || 0)) : Math.max(0, Number(plant?.land_level_need || 0)),
             image: getSeedImageBySeedId(seedId) || getItemImageById(seedId),
-            plantSize: Math.max(1, Number(plant.size || 1)),
+            plantSize: Math.max(1, Number(plant?.size || 1)),
+            ...(unknownSeed ? { unknown: true } : {}),
         };
         current.count += count;
         merged.set(seedId, current);

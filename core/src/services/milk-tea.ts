@@ -6,7 +6,7 @@ export {};
 const { types } = require('../utils/proto');
 const { sendMsgAsync } = require('../utils/network');
 const { getServerTimeSec, toNum } = require('../utils/utils');
-const { getItemById, getItemImageById } = require('../config/gameConfig');
+const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const { gatewayPath } = require('../config/fnos');
 const warehouse = require('./warehouse');
 const { getDiamondBalance } = require('./pay');
@@ -40,7 +40,7 @@ function integer(value: any, min = 1, max = Number.MAX_SAFE_INTEGER) {
 }
 function item(value: any) {
     const id = toNum(value?.id);
-    return { id, count: toNum(value?.count), name: getItemById(id)?.name || `物品 #${id}`, image: getItemImageById(id) };
+    return { id, count: toNum(value?.count), name: getItemById(id)?.name || getItemName(id), image: getItemImageById(id) };
 }
 function items(values: any[]) { return (values || []).map(item); }
 function cupMap(values: any) {

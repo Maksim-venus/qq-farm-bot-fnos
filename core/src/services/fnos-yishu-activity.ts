@@ -47,10 +47,10 @@ function fail(code: string, message: string): never {
 }
 
 function itemText(items: any[]): string {
-    const { getItemById } = require('../config/gameConfig');
+    const { getItemById, getItemName } = require('../config/gameConfig');
     const parts = (Array.isArray(items) ? items : []).filter(v => num(v?.count) > 0).map((v) => {
         const id = num(v.id);
-        return `${getItemById(id)?.name || `物品 #${id}`} ×${num(v.count)}`;
+        return `${getItemById(id)?.name || getItemName(id)} ×${num(v.count)}`;
     });
     return parts.join('、');
 }

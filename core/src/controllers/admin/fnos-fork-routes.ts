@@ -18,6 +18,9 @@ export {};
  * 游戏公告（只读，2026-11-02）：
  *   GET /api/fnos/bulletins?accountId=…     当前账号的公告标题列表
  *   GET /api/fnos/bulletins/:id             一条公告的标题、正文、起止时间、图片
+ * 云端对照数据（2026-12-09）：
+ *   GET  /api/fnos/game-data               当前数据版本、最后检查/更新时间、错误
+ *   POST /api/fnos/game-data/sync          立即检查一次（有变化才下载）
  * 账号用 x-account-id（也接受 query accountId）。管理员校验沿用入口的 X-Trim-Isadmin。
  * 只调游戏的 GetBulletinList / GetBulletinDetail，不报已读。
  */
@@ -63,6 +66,23 @@ function sendSaveResult(res: Response, data: any, pick: (d: any) => any): void {
 }
 
 function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
+    // [fnos-fork] 云端作物/种子/物品对照数据（2026-12-09）：状态 + 手动立即检查
+    app.get('/api/fnos/game-data', (_req: Request, res: Response) => {
+        try {
+            res.json({ ok: true, data: require('../../services/fnos-game-data-sync').getGameDataStatus() });
+        } catch (error: any) {
+            handleApiError(res, error);
+        }
+    });
+    app.post('/api/fnos/game-data/sync', async (_req: Request, res: Response) => {
+        try {
+            const sync = require('../../services/fnos-game-data-sync');
+            const result = await sync.runGameDataSync({ onApplied: () => require('../../config/gameConfig').reloadConfigsIfCloudChanged() });
+            res.json({ ok: !!result.ok, error: result.ok ? undefined : result.error, data: { ...sync.getGameDataStatus(), changed: !!result.changed } });
+        } catch (error: any) {
+            handleApiError(res, error);
+        }
+    });
     app.get('/api/fnos/alt-account', (req: Request, res: Response) => {
         const id = getAccId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });

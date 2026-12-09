@@ -15,6 +15,7 @@ const {
     getItemImageById,
     getMutantEffectsByIds,
     getMutantDisplayPlantId,
+    getItemName,
 } = require('../../config/gameConfig');
 const { toNum, toTimeSec, getServerTimeSec, log, logWarn } = require('../../utils/utils');
 
@@ -149,7 +150,7 @@ function getExtendedStatusInteractionItemId(plant: any): string {
 function getInteractionItemMetadata(itemId: string): { name: string; activityId: number } {
     const item = getItemById(Number(itemId));
     return {
-        name: String(item?.name || `道具${itemId}`),
+        name: String(item?.name || getItemName(itemId)),
         activityId: toNum(item?.activity_id),
     };
 }
@@ -366,9 +367,10 @@ function buildLandDetail(land: any, options: { friendMode?: boolean; landsMap?: 
         ? Math.max(0, landBuff.plantExpBonus)
         : 0;
     const displayPlantId = getMutantDisplayPlantId(plantId, mutantConfigIds);
-    const plantName = getPlantName(displayPlantId) || getPlantName(plantId) || plant.name || '未知';
+    // [fnos-fork] 配置里查不到的作物也照常显示：名称依次取变异展示作物、本体、协议自带名，最后「未知作物 #id」。
+    const plantName = String(getPlantById(displayPlantId)?.name || getPlantById(plantId)?.name || plant.name || getPlantName(plantId));
     const plantCfg = getPlantById(plantId);
-    const seedId = toNum(plantCfg?.seed_id);
+    const seedId = toNum(plantCfg?.seed_id) || guessSeedIdForUnknownPlant(plantId);
     const plantSize = Math.max(1, toNum(plantCfg?.size) || toNum(sourceLand?.land_size) || landSize || 1);
     const totalSeason = Math.max(1, toNum(plantCfg?.seasons) || 1);
     const currentSeasonRaw = toNum(plant.season);
@@ -403,7 +405,7 @@ function buildLandDetail(land: any, options: { friendMode?: boolean; landsMap?: 
         currentSeason,
         totalSeason,
         matureInSec,
-        totalGrowTime: getPlantGrowTime(plantId),
+        totalGrowTime: getPlantGrowTime(plantId) || getProtocolGrowTime(plant),
         needWater: statusFlags.needWater,
         needWeed: statusFlags.needWeed,
         needBug: statusFlags.needBug,
@@ -419,6 +421,27 @@ function buildLandDetail(land: any, options: { friendMode?: boolean; landsMap?: 
         protocolField40: protocolField40.length > 0 ? protocolField40 : null,
         leftInorcFertTimes: getLeftInorcFertTimes(plant),
     };
+}
+
+/**
+ * [fnos-fork] 配置里没有的作物：按官方编号习惯（植物 10xxxxx ↔ 种子 xxxxx）猜种子 id，
+ * 只有物品表里确实有这个种子时才采用（用于显示种子图标）。
+ */
+function guessSeedIdForUnknownPlant(plantId: number): number {
+    const id = toNum(plantId);
+    if (id < 1000000 || id >= 2000000) return 0;
+    const seedId = id - 1000000;
+    const item = getItemById(seedId);
+    return item && toNum(item.type) === 5 ? seedId : 0;
+}
+
+/** 配置里没有生长时间时，用协议阶段的开始时间估算（最早阶段开始 → 最晚阶段开始）。 */
+function getProtocolGrowTime(plant: any): number {
+    const begins = (Array.isArray(plant?.phases) ? plant.phases : [])
+        .map((phase: any) => toTimeSec(phase?.begin_time))
+        .filter((sec: number) => sec > 0);
+    if (begins.length < 2) return 0;
+    return Math.max(0, Math.max(...begins) - Math.min(...begins));
 }
 
 function getCurrentPhase(phases: any[], debug?: boolean, landLabel?: string, plantId: number = 0): any | null {

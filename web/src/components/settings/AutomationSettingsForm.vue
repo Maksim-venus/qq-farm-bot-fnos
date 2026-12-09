@@ -2,6 +2,7 @@
 import type { SettingsState } from '@/stores/setting'
 import { NCheckbox, NCheckboxGroup } from 'naive-ui/es/checkbox'
 import { computed } from 'vue'
+import FnosGameDataStatus from '@/components/fnos/FnosGameDataStatus.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -199,6 +200,8 @@ const ranchFeedStages = [
               </p>
             </div>
           </div>
+          <!-- [fnos-fork] 2026-12-09 云端作物/种子/物品对照数据：版本与最后同步时间 -->
+          <FnosGameDataStatus class="mb-3" />
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.altHold" label="小号：货架产物先等大号偷" />

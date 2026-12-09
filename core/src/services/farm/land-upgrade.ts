@@ -1,7 +1,7 @@
 import levels from '../../gameConfig/LandLevel.json';
 import upgradeCosts from '../../gameConfig/LandLevelNeed.json';
 
-const { getItemById, getSeedImageBySeedId } = require('../../config/gameConfig');
+const { getItemById, getSeedImageBySeedId, getItemName } = require('../../config/gameConfig');
 const { gatewayPath } = require('../../config/fnos');
 const number = (value: any) => Number(value?.toString?.() ?? value) || 0;
 const amount = (value: any) => /^\d+$/.test(String(value)) ? String(value) : '0';
@@ -22,7 +22,7 @@ function levelInfo(level: number, buff?: any) {
 function costs(items: any[]) {
     return items.filter(item => number(item.id) > 0 && number(item.count) > 0).map(item => ({
         id: String(item.id), count: amount(item.count),
-        name: getItemById(number(item.id))?.name || `物品 ${item.id}`,
+        name: getItemById(number(item.id))?.name || getItemName(item.id),
         image: getSeedImageBySeedId(number(item.id)) || '',
     }));
 }

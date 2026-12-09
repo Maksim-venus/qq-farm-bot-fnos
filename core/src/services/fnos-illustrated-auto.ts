@@ -274,7 +274,7 @@ async function runAutoComplete(deps: any): Promise<boolean> {
     const st = loadPending();
     let changed = false;
     for (const seedId of getPendingSeedIds()) {
-        const name = st.pending[String(seedId)]?.name || `种子#${seedId}`;
+        const name = st.pending[String(seedId)]?.name || require('../config/gameConfig').getItemName(seedId);
         let reason = '';
         if (collected.has(seedId)) reason = '已收藏';
         else if (landSeedIds.has(seedId)) reason = '已种在地里';
@@ -309,7 +309,7 @@ async function runAutoComplete(deps: any): Promise<boolean> {
     }
     const seed = plan.seed;
     const seedId = num(seed.seedId);
-    const name = String(seed.name || `种子#${seedId}`);
+    const name = String(seed.name || require('../config/gameConfig').getItemName(seedId));
     // 先记一次尝试，购买结果不确定时也不会反复买
     st.attempts[String(seedId)] = num(st.attempts[String(seedId)]) + 1;
     savePending();
@@ -375,7 +375,7 @@ async function plantFnosIllustratedSeeds(landIds: number[], options: { propagate
         if (!remaining.length) break;
         const bag = bagSeeds.find(v => num(v?.seedId) === seedId && num(v?.count) > 0);
         if (!bag) continue; // 背包里暂时没有（或已锁定），10 分钟检查时会清理
-        const name = st.pending[String(seedId)]?.name || bag.name || `种子#${seedId}`;
+        const name = st.pending[String(seedId)]?.name || bag.name || require('../config/gameConfig').getItemName(seedId);
         const size = Math.max(1, num(bag.plantSize) || num(planting.getPlantSizeBySeedId?.(seedId)) || 1);
         const layouts = selectNonOverlappingLayouts(buildPlantingLayouts(remaining, size), 1);
         if (!layouts.length) {
