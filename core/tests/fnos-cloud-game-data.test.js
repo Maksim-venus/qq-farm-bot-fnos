@@ -9,6 +9,8 @@ const crypto = require('node:crypto');
 const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloud-game-data-'));
 process.env.QQ_FARM_GAME_DATA_DIR = cacheDir;
 delete process.env.QQ_FARM_GAME_DATA_CLOUD;
+const TEST_TOKEN = 'test-token-abcdefghijklmnop';
+process.env.QQ_FARM_GAME_DATA_TOKEN = TEST_TOKEN; // 云端站全站鉴权：同步必须带 token（真实构建由打包注入）
 
 const gameConfig = require('../dist/config/gameConfig');
 const cloud = require('../dist/config/fnos-game-data');
@@ -90,11 +92,18 @@ function makeSite({ plantName = '测试云端作物', version = '2026.12.9-test0
     return files;
 }
 
-function fakeFetch(sites, log) {
-    return async url => {
+function fakeFetch(sites, log, headerLog) {
+    return async (url, init) => {
         log.push(url);
+        if (headerLog) headerLog.push(init && init.headers ? { ...init.headers } : {});
         const m = /^https:\/\/([^/]+)\/(.+)$/.exec(url);
-        const site = m && sites[m[1]];
+        let site = m && sites[m[1]];
+        // 模拟云端站鉴权：{ requireToken, files }，缺 token 或不符返回 401（与 Pages 中间件一致）
+        if (site && site.requireToken) {
+            const auth = init && init.headers ? init.headers.authorization : '';
+            if (auth !== `Bearer ${site.requireToken}`) return { ok: false, status: 401, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) };
+            site = site.files;
+        }
         if (site === 'down') return { ok: false, status: 503, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) };
         const body = site && site[m[2]];
         if (!body) return { ok: false, status: 404, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) };
@@ -165,6 +174,142 @@ test('validateManifest rejects malformed manifests', () => {
     assert.equal(sync.validateManifest(ok).version, '2026.12.9-test01');
 });
 
+test('default sources are only our own site (no GitHub raw / jsDelivr bypass)', () => {
+    assert.deepEqual(sync.DEFAULT_SOURCES, ['https://qq-farm-bot-fnos.xinghuo.ltd', 'https://qq-farm-bot-fnos.pages.dev']);
+    assert.equal(sync.getDataToken(), TEST_TOKEN);
+});
+
+function makeAuthSite() {
+    const site = makeSite({ plantName: '带鉴权作物', version: '2026.12.20-auth01', generatedAt: '2026-12-20T00:00:00.000Z' });
+    // 换一张新图标，确保图标请求也发生
+    const newIcon = Buffer.concat([PNG, Buffer.from('-v2')]);
+    site['icons/27777.png'] = newIcon;
+    const manifest = JSON.parse(site['game-data.json']);
+    manifest.icons['27777'] = sha(newIcon);
+    manifest.contentHash = sha(newIcon).slice(0, 12);
+    site['game-data.json'] = Buffer.from(JSON.stringify(manifest));
+    return site;
+}
+
+test('sync: sends Authorization: Bearer on manifest, data and icon requests; token never in the URL', async () => {
+    const site = makeAuthSite();
+    const log = [];
+    const headers = [];
+    const result = await sync.syncGameData({
+        sources: ['https://secure.test'],
+        fetchImpl: fakeFetch({ 'secure.test': { requireToken: TEST_TOKEN, files: site } }, log, headers),
+        now: () => 1766000000000,
+        onApplied: () => gameConfig.reloadConfigsIfCloudChanged(),
+    });
+    assert.equal(result.ok, true, result.error);
+    assert.equal(result.changed, true);
+    assert.ok(log.some(u => u.endsWith('/game-data.json')) && log.some(u => u.includes('/data/')) && log.some(u => u.includes('/icons/')));
+    assert.equal(headers.length, log.length);
+    for (const h of headers) assert.equal(h.authorization, `Bearer ${TEST_TOKEN}`);
+    for (const url of log) assert.ok(!url.includes(TEST_TOKEN));
+    const status = sync.getGameDataStatus();
+    assert.equal(status.authFailed, false);
+    assert.equal(status.noToken, false);
+    assert.equal(status.version, '2026.12.20-auth01');
+    assert.equal(gameConfig.getPlantName(1777777), '带鉴权作物');
+});
+
+test('sync: 401 is flagged as authFailed, keeps cache/bundled data, and later success clears it', async () => {
+    const before = sync.getGameDataStatus().version;
+    const site = makeSite({ plantName: '不应被应用', version: '2026.12.21-denied', generatedAt: '2026-12-21T00:00:00.000Z' });
+    process.env.QQ_FARM_GAME_DATA_TOKEN = 'wrong-token-abcdefghijklmnop';
+    try {
+        const log = [];
+        const r = await sync.syncGameData({ sources: ['https://secure.test', 'https://secure2.test'], fetchImpl: fakeFetch({ 'secure.test': { requireToken: TEST_TOKEN, files: site }, 'secure2.test': { requireToken: TEST_TOKEN, files: site } }, log) });
+        assert.equal(r.ok, false);
+        assert.equal(r.authFailed, true);
+        assert.match(r.error, /鉴权失败（401）/);
+        assert.ok(!r.error.includes('wrong-token'));
+        assert.deepEqual(log, ['https://secure.test/game-data.json', 'https://secure2.test/game-data.json']);
+        const status = sync.getGameDataStatus();
+        assert.equal(status.authFailed, true);
+        assert.equal(status.version, before, 'cache version untouched');
+        gameConfig.reloadConfigsIfCloudChanged();
+        assert.equal(gameConfig.getPlantName(1777777), '带鉴权作物');
+        assert.equal(gameConfig.getPlantName(1020533), '金魔方');
+    } finally {
+        process.env.QQ_FARM_GAME_DATA_TOKEN = TEST_TOKEN;
+    }
+    const ok = await sync.syncGameData({ sources: ['https://secure.test'], fetchImpl: fakeFetch({ 'secure.test': { requireToken: TEST_TOKEN, files: makeAuthSite() } }, []) });
+    assert.equal(ok.ok, true, ok.error);
+    assert.equal(sync.getGameDataStatus().authFailed, false);
+});
+
+test('sync: 401 on a data file after a good manifest is also reported as authFailed', async () => {
+    const site = makeSite({ plantName: '半途拒绝', version: '2026.12.22-half', generatedAt: '2026-12-22T00:00:00.000Z' });
+    const inner = fakeFetch({ 'half.test': site }, []);
+    const fetchImpl = async (url, init) => (url.includes('/data/') ? { ok: false, status: 401, headers: new Map(), arrayBuffer: async () => new ArrayBuffer(0) } : inner(url, init));
+    const r = await sync.syncGameData({ sources: ['https://half.test'], fetchImpl });
+    assert.equal(r.ok, false);
+    assert.equal(r.authFailed, true);
+    assert.equal(sync.getGameDataStatus().authFailed, true);
+    assert.equal(sync.getGameDataStatus().version, '2026.12.20-auth01');
+});
+
+test('sync: without a token it does not touch the network, logs once, and falls back to cache/bundled data', async () => {
+    delete process.env.QQ_FARM_GAME_DATA_TOKEN;
+    try {
+        assert.equal(sync.getDataToken(), '');
+        let calls = 0;
+        const fetchImpl = async () => { calls++; throw new Error('should not be called'); };
+        const r1 = await sync.syncGameData({ sources: ['https://secure.test'], fetchImpl });
+        const r2 = await sync.syncGameData({ sources: ['https://secure.test'], fetchImpl });
+        assert.equal(calls, 0);
+        assert.equal(r1.ok, false);
+        assert.equal(r1.noToken, true);
+        assert.equal(r2.noToken, true);
+        const status = sync.getGameDataStatus();
+        assert.equal(status.noToken, true);
+        assert.equal(status.authFailed, false);
+        assert.equal(status.version, '2026.12.20-auth01', 'cached version still applied');
+        assert.equal(gameConfig.getPlantName(1020533), '金魔方');
+    } finally {
+        process.env.QQ_FARM_GAME_DATA_TOKEN = TEST_TOKEN;
+    }
+});
+
+test('token is injected at build time only: no token literal in tracked sources', () => {
+    const root = path.join(__dirname, '..', '..');
+    const src = fs.readFileSync(path.join(root, 'core', 'src', 'services', 'fnos-game-data-sync.ts'), 'utf8');
+    assert.match(src, /declare const __FARM_DATA_TOKEN__/);
+    assert.ok(!/Bearer [A-Za-z0-9_-]{20,}/.test(src));
+    const buildSh = fs.readFileSync(path.join(root, 'fnos', 'build.sh'), 'utf8');
+    const buildSea = fs.readFileSync(path.join(root, 'fnos', 'sea', 'build-sea.sh'), 'utf8');
+    assert.match(buildSh, /FARM_DATA_TOKEN/);
+    assert.match(buildSea, /--define:__FARM_DATA_TOKEN__/);
+    const gitignore = fs.readFileSync(path.join(root, '.gitignore'), 'utf8');
+    assert.match(gitignore, /^secrets\/$/m);
+});
+
+test('site middleware template: Bearer / X-Farm-Token / Basic pass, everything else 401 with login prompt, private cache', async () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'fnos', 'scripts', 'game-data-functions', '_middleware.js'), 'utf8');
+    const mw = await import(`data:text/javascript;base64,${Buffer.from(src).toString('base64')}`);
+    const env = { FPK_TOKEN: 'tok-abcdefghijklmnop', BASIC_PASS: 'pw-12345', BASIC_USER: 'maksim' };
+    const next = async () => new Response('ok', { headers: { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' } });
+    const call = async headers => mw.onRequest({ request: new Request('https://x.test/game-data.json', { headers }), env, next });
+    const basic = (u, p) => `Basic ${Buffer.from(`${u}:${p}`).toString('base64')}`;
+    for (const headers of [{ Authorization: `Bearer ${env.FPK_TOKEN}` }, { 'X-Farm-Token': env.FPK_TOKEN }, { Authorization: basic('maksim', env.BASIC_PASS) }]) {
+        const res = await call(headers);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('cache-control'), 'private, max-age=3600');
+        assert.equal(res.headers.get('access-control-allow-origin'), null);
+    }
+    for (const headers of [{}, { Authorization: 'Bearer nope' }, { 'X-Farm-Token': 'nope' }, { Authorization: basic('maksim', 'bad') }, { Authorization: basic('other', env.BASIC_PASS) }, { Authorization: 'Basic !!!' }]) {
+        const res = await call(headers);
+        assert.equal(res.status, 401);
+        assert.equal(res.headers.get('www-authenticate'), 'Basic realm="qq-farm-bot-fnos", charset="UTF-8"');
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+    }
+    // 未配置密钥时一律拒绝（不会因为空值而放行）
+    const res = await mw.onRequest({ request: new Request('https://x.test/', { headers: { Authorization: 'Bearer ' } }), env: {}, next });
+    assert.equal(res.status, 401);
+});
+
 test('QQ_FARM_GAME_DATA_CLOUD=0 ignores the cache', () => {
     process.env.QQ_FARM_GAME_DATA_CLOUD = '0';
     try {
@@ -175,7 +320,7 @@ test('QQ_FARM_GAME_DATA_CLOUD=0 ignores the cache', () => {
         delete process.env.QQ_FARM_GAME_DATA_CLOUD;
         gameConfig.loadConfigs();
     }
-    assert.equal(gameConfig.getPlantName(1777777), '测试云端作物');
+    assert.equal(gameConfig.getPlantName(1777777), '带鉴权作物');
 });
 
 test.after(() => fs.rmSync(cacheDir, { recursive: true, force: true }));

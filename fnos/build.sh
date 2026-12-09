@@ -8,6 +8,10 @@
 #   自动选号依据：模板 manifest 的 version（上次发布）与远端仓库已有的 v*-fnos tag（取最大者），按数字逐段比较。
 #   可用 FPK_VERSION=2026.10.19.2 指定，但必须严格高于上次发布；本地测试可设 ALLOW_NOT_NEWER=1 跳过检查。
 #   VERSION_ONLY=1 只输出将使用的版本号。RELEASE_REMOTE 指定查询 tag 的远端（默认 fork，不存在或离线时只用模板 manifest）。
+# 云端数据站 token（2026-12-09）：云端作物数据站全站鉴权，程序用 token 访问。主仓库是公开的，所以 token 不进源码，
+#   只在打包时烧进 SEA 二进制。来源（先到先得）：环境变量 FARM_DATA_TOKEN；否则读 FARM_DATA_SECRETS_FILE
+#   （默认 <仓库上级目录>/secrets/cloud-data-auth.env，取其中 FPK_TOKEN=）。都没有时构建失败，
+#   除非 ALLOW_NO_DATA_TOKEN=1（产物将关闭云端同步，只用内置数据）。token 不会被打印。
 # 依赖：Node.js 20+、pnpm 10、curl；fnpack 不在 PATH 时自动下载官方 1.2.3 Linux x86 版本
 # 后端打包为 Node 单文件可执行程序（SEA，见 fnos/sea/build-sea.sh），安装包不依赖飞牛 Node.js
 set -euo pipefail
@@ -66,6 +70,20 @@ if [ -n "${LAST_VERSION}" ] && ! version_gt "${APP_VERSION}" "${LAST_VERSION}" &
 fi
 # 只输出将使用的版本号（不构建），便于检查或供 CI 使用
 if [ "${VERSION_ONLY:-0}" = "1" ]; then echo "${APP_VERSION}"; exit 0; fi
+
+# 云端数据站 token：环境变量 → 密钥文件；不打印
+if [ -z "${FARM_DATA_TOKEN:-}" ]; then
+    SECRETS_FILE="${FARM_DATA_SECRETS_FILE:-${ROOT}/../secrets/cloud-data-auth.env}"
+    if [ -r "${SECRETS_FILE}" ]; then
+        FARM_DATA_TOKEN="$(sed -n 's/^FPK_TOKEN=//p' "${SECRETS_FILE}" | head -n 1 | tr -d '\r\n')"
+    fi
+fi
+if [ -z "${FARM_DATA_TOKEN:-}" ] && [ "${ALLOW_NO_DATA_TOKEN:-0}" != "1" ]; then
+    echo "缺少云端数据站 token：请设置 FARM_DATA_TOKEN，或提供密钥文件（FARM_DATA_SECRETS_FILE，含 FPK_TOKEN=…）。" >&2
+    echo "只想打一个关闭云端同步的包可设 ALLOW_NO_DATA_TOKEN=1。" >&2
+    exit 1
+fi
+export FARM_DATA_TOKEN="${FARM_DATA_TOKEN:-}"
 FPK_NAME="qq-farm-bot_${APP_VERSION}_native_x86.fpk"
 echo "==> 版本 ${APP_VERSION}（上次发布 ${LAST_VERSION:-无}）"
 

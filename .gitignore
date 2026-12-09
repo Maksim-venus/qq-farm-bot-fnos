@@ -64,3 +64,7 @@ fnos/out/
 /releases/
 /packages/*/dist/
 .turbo/
+
+# 云端数据站密钥（绝不入库）
+secrets/
+cloud-data-auth.env

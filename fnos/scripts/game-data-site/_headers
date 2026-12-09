@@ -1,11 +1,8 @@
 /game-data.json
   Cache-Control: no-cache
-  Access-Control-Allow-Origin: *
 /browse.json
   Cache-Control: no-cache
 /data/*
   Cache-Control: no-cache
-  Access-Control-Allow-Origin: *
 /icons/*
   Cache-Control: public, max-age=3600
-  Access-Control-Allow-Origin: *

@@ -4,6 +4,8 @@
 # 用法：fnos/sea/build-sea.sh <输出目录>
 #   产物：<输出目录>/qq-farm-bot（SEA 可执行文件）、<输出目录>/worker.js（账号 worker 线程脚本）
 # 前置：已执行 pnpm -C core build:ts（以 core/dist 为打包入口）
+# 云端数据站 token（2026-12-09）：环境变量 FARM_DATA_TOKEN 非空时，用 esbuild --define 把它作为常量 __FARM_DATA_TOKEN__
+#   烧进主程序（只在构建产物里，不进源码、不进仓库、不打印）；为空则不注入，程序运行时关闭云端同步、只用内置数据。
 # 环境变量：NODE_SEA_VERSION（默认 v22.23.3，官方 linux-x64 二进制，按 SHASUMS256 校验）、SEA_CACHE_DIR、SEA_WORK_DIR
 set -euo pipefail
 
@@ -35,7 +37,22 @@ EXTERNALS=(--external:bufferutil --external:utf-8-validate --external:encoding)
 COMMON=(--bundle --platform=node --target=node22 --format=cjs --legal-comments=none --log-level=warning "${EXTERNALS[@]}")
 
 echo "  -> esbuild 打包主程序与 worker"
-"${ESBUILD}" "${ROOT}/fnos/sea/entry.js" "${COMMON[@]}" --banner:js="${BANNER}" --outfile="${WORK}/main.js"
+DEFINES=()
+if [ -n "${FARM_DATA_TOKEN:-}" ]; then
+    if ! [[ "${FARM_DATA_TOKEN}" =~ ^[A-Za-z0-9_-]{16,128}$ ]]; then
+        echo "FARM_DATA_TOKEN 格式无效（应为 16-128 位字母数字、_、-）" >&2
+        exit 1
+    fi
+    DEFINES=("--define:__FARM_DATA_TOKEN__=\"${FARM_DATA_TOKEN}\"")
+    echo "  -> 已注入云端数据 token（不显示）"
+else
+    echo "  -> 未提供 FARM_DATA_TOKEN：本次产物没有云端数据 token，云端同步关闭" >&2
+fi
+"${ESBUILD}" "${ROOT}/fnos/sea/entry.js" "${COMMON[@]}" "${DEFINES[@]}" --banner:js="${BANNER}" --outfile="${WORK}/main.js"
+if [ -n "${FARM_DATA_TOKEN:-}" ] && ! grep -qF -- "${FARM_DATA_TOKEN}" "${WORK}/main.js"; then
+    echo "token 没有被打进主程序（检查 __FARM_DATA_TOKEN__ 引用）" >&2
+    exit 1
+fi
 "${ESBUILD}" "${ROOT}/core/dist/core/worker.js" "${COMMON[@]}" --banner:js="${BANNER}" --outfile="${OUT}/worker.js"
 
 echo "  -> 生成 SEA 资源并注入官方 Node 二进制"
