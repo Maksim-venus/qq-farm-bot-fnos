@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { FertilizerType } from '@/stores/farm'
 import type { FriendInteractionItemDto, FriendInteractionResultDto } from '@/stores/friend'
-import { useIntervalFn, useResizeObserver } from '@vueuse/core'
+import { useIntervalFn } from '@vueuse/core'
 import { NButton } from 'naive-ui/es/button'
 import { NPopover } from 'naive-ui/es/popover'
 import { storeToRefs } from 'pinia'
@@ -11,6 +11,7 @@ import CareerHarvestSteal from '@/components/CareerHarvestSteal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import LandCard from '@/components/FarmLandCard.vue'
 import FnosLandFertilizeButtons from '@/components/fnos/FnosLandFertilizeButtons.vue' // [fnos-fork]
+import FnosLandGrid from '@/components/fnos/FnosLandGrid.vue'
 import LandDetailModal from '@/components/LandDetailModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -349,38 +350,6 @@ const summaryItems = computed(() => [
   { key: 'dead', label: '枯萎', icon: 'text-red-600 dark:text-red-400', path: 'M12 21V11c0-4-2-6-5-6M7 5c-3 0-4 2-4 5 3 0 5-1 5-4M12 15c0-3 2-5 5-5m0 0c3 0 4 2 4 5-3 0-5-1-5-4M8 21h8', value: Number(summary.value?.dead) || 0 },
 ])
 
-// 列数取土地数量的因数，让每一行都排满：24 块地可排成 8×3、6×4、4×6 等。
-// 在卡片宽度落在合适区间的因数里取最大的；没有合适的因数（比如质数块数）时按宽度自然换行。
-const gridEl = ref<HTMLElement | null>(null)
-const gridWidth = ref(0)
-let gridResizeFrame = 0
-useResizeObserver(gridEl, ([entry]) => {
-  window.cancelAnimationFrame(gridResizeFrame)
-  if (!entry || entry.contentRect.width === gridWidth.value)
-    return
-  // 列数会改变网格高度，放到下一帧更新，避免在尺寸观察回调中再次触发布局通知。
-  gridResizeFrame = window.requestAnimationFrame(() => {
-    gridWidth.value = entry.contentRect.width
-    gridResizeFrame = 0
-  })
-})
-const GRID_GAP = 12
-const CARD_MIN = 128
-const CARD_MAX = 230
-const gridColumns = computed(() => {
-  const width = gridWidth.value
-  const count = (lands.value || []).length
-  if (!width || !count)
-    return 2
-  const fits = (cols: number) => (width - GRID_GAP * (cols - 1)) / cols
-  const maxCols = Math.max(1, Math.floor((width + GRID_GAP) / (CARD_MIN + GRID_GAP)))
-  for (let cols = Math.min(maxCols, count); cols >= 2; cols--) {
-    if (count % cols === 0 && fits(cols) <= CARD_MAX)
-      return cols
-  }
-  return maxCols
-})
-
 function isFertilizeCandidate(land: any) {
   return !!land?.unlocked
     && !land?.occupiedByMaster
@@ -606,7 +575,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  window.cancelAnimationFrame(gridResizeFrame)
   pause()
   pauseRefresh()
 })
@@ -804,13 +772,12 @@ onUnmounted(() => {
                 好友放置了 {{ cleanableFarmSocialEventNames }}，可一键务农，或选择土地后务农清理。
               </span>
             </div>
-            <div ref="gridEl" class="farm-grid" :class="{ 'is-selecting': selecting }" :style="{ gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` }">
+            <!-- [fnos-fork] 土地详情固定 6 列 × 4 行方块，列优先从右往左（最右列 1-4），和手机上一致 -->
+            <FnosLandGrid v-slot="{ land, placeholder }" class="farm-grid" :class="{ 'is-selecting': selecting }" :lands="lands">
               <LandCard
-                v-for="land in lands"
-                :key="land.id"
                 :land="land"
-                openable
-                :selectable="selecting"
+                :openable="!placeholder"
+                :selectable="selecting && !placeholder"
                 :selected="isLandSelected(land)"
                 :selection-disabled="!canSelectLand(land)"
                 :selection-label="selectReason(land)"
@@ -827,7 +794,7 @@ onUnmounted(() => {
                   />
                 </template>
               </LandCard>
-            </div>
+            </FnosLandGrid>
           </div>
         </div>
       </div>
@@ -869,11 +836,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.farm-grid {
-  display: grid;
-  gap: 12px;
-}
-
 .farm-grid.is-selecting {
   padding-bottom: 8px;
 }
