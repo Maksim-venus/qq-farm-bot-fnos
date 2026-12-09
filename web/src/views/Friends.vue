@@ -14,7 +14,9 @@ import { computed, ref, watch } from 'vue'
 import { getApiErrorMessage } from '@/api'
 import CareerHarvestSteal from '@/components/CareerHarvestSteal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
-import LandCard from '@/components/LandCard.vue'
+// [fnos-fork] 好友土地详情与自己农场共用 6×4 方块（FarmLandCard + FnosLandGrid）
+import LandCard from '@/components/FarmLandCard.vue'
+import FnosLandGrid from '@/components/fnos/FnosLandGrid.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -1258,18 +1260,16 @@ async function handleBatchAddKnownFriendGids() {
                 <div v-else-if="!friendLands[friend.gid] || friendLands[friend.gid]?.length === 0" class="py-4 text-center text-gray-500">
                   该好友当前没有可展示的土地
                 </div>
-                <div v-else class="grid grid-cols-2 gap-2 lg:grid-cols-8 md:grid-cols-5 sm:grid-cols-4">
+                <FnosLandGrid v-else v-slot="{ land, placeholder }" :lands="friendLands[friend.gid]">
                   <LandCard
-                    v-for="land in friendLands[friend.gid]"
-                    :key="land.id"
                     :land="land"
-                    :selectable="!!selectedInteractionItem"
+                    :selectable="!!selectedInteractionItem && !placeholder"
                     :selected="isInteractionLandSelected(friend.gid, land)"
                     :selection-disabled="isInteractionLandDisabled(friend.gid, land)"
                     :selection-label="interactionLandSelectionLabel(friend.gid, land)"
                     @select="toggleInteractionLand(friend.gid, land)"
                   />
-                </div>
+                </FnosLandGrid>
               </template>
             </div>
           </div>

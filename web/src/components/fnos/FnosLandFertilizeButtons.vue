@@ -89,7 +89,7 @@ async function fertilize(type: FnosCardFertilizerType, name: string) {
   display: flex;
   width: 100%;
   gap: 4px;
-  margin-top: 7px;
+  margin-top: 5px;
 }
 .fnos-fert__btn {
   display: inline-flex;
@@ -140,8 +140,8 @@ async function fertilize(type: FnosCardFertilizerType, name: string) {
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* 很窄的卡片（手机两列）只留图标，避免撑破卡片 */
-@container (max-width: 104px) {
+/* 很窄的卡片只留图标，避免撑破卡片；[fnos-fork] 土地详情改成 6×4 方块后放宽到 140px，文字不再被截成「普…」 */
+@container (max-width: 140px) {
   .fnos-fert__label {
     display: none;
   }
