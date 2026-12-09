@@ -43,6 +43,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'interactpb.proto'),
         getResourcePath('proto', 'activitypb.proto'),
         getResourcePath('proto', 'muge.proto'),
+        getResourcePath('proto', 'yishu.proto'), // [fnos-fork] 2026-12-09 以薯换福
         getResourcePath('proto', 'seasonpb.proto'),
         getResourcePath('proto', 'solartermspb.proto'),
         getResourcePath('proto', 'randomdroppb.proto'),
@@ -69,6 +70,10 @@ async function loadProto(): Promise<void> {
 
     types.AutumnOperateRequest = root.lookupType('gamepb.activitypb.AutumnOperateRequest');
     for (const name of ['MugeListReply', 'MugeOperateRequest', 'MugeOperateReply']) {
+        types[name] = root.lookupType(`gamepb.activitypb.${name}`);
+    }
+    // [fnos-fork] 2026-12-09 以薯换福
+    for (const name of ['YishuGetGroupReply', 'YishuOperateRequest', 'YishuOperateReply']) {
         types[name] = root.lookupType(`gamepb.activitypb.${name}`);
     }
 

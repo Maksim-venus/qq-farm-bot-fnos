@@ -45,6 +45,8 @@ export interface FnosRanchConfig {
     illustratedAutoComplete: boolean;
     /** [fnos-fork] 牧歌初启 成长手册奖励（每个已完成任务 + 积分档位）自动领取，默认开 */
     mugeAutoClaim: boolean;
+    /** [fnos-fork] 2026-12-09 以薯换福（农场活动）每日红薯种子自动领取，默认开（services/fnos-yishu-activity.ts，农场侧定时检查） */
+    yishuAutoClaimSeed: boolean;
     /** 给好友加牧草（AddFeed） */
     friendFeed: boolean;
     /** [fnos-fork] 2026-11-17 加草来源：warehouse = 农场仓库牧草 7001（默认，use_gold:false）；gold = 金币（约 60/份） */
@@ -68,6 +70,7 @@ const DEFAULT_FNOS_RANCH: FnosRanchConfig = {
     illustratedAutoClaim: true, // [fnos-fork] 2026-11-17 牧场图鉴 / 巨大图鉴奖励自动领取默认开启（老配置一次性迁移见 fnos-claim-default-migration）
     illustratedAutoComplete: false,
     mugeAutoClaim: true, // [fnos-fork] 牧歌初启成长手册奖励自动领取默认开
+    yishuAutoClaimSeed: true, // [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取默认开（只领免费种子，不消耗任何东西）
     friendFeed: false,
     friendFeedSource: 'warehouse',
     friendFeedPerTime: 10,
@@ -104,6 +107,7 @@ function normalizeFnosRanch(input: unknown, fallback: FnosRanchConfig = DEFAULT_
         illustratedAutoClaim: bool('illustratedAutoClaim'),
         illustratedAutoComplete: bool('illustratedAutoComplete'),
         mugeAutoClaim: bool('mugeAutoClaim'),
+        yishuAutoClaimSeed: bool('yishuAutoClaimSeed'), // [fnos-fork] 2026-12-09
         friendFeed: bool('friendFeed'),
         // [fnos-fork] 2026-11-17 旧配置没有此字段 → 默认仓库牧草
         friendFeedSource: FRIEND_FEED_SOURCES.includes(src.friendFeedSource) ? src.friendFeedSource : (FRIEND_FEED_SOURCES.includes(base.friendFeedSource) ? base.friendFeedSource : 'warehouse'),
