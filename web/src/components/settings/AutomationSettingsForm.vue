@@ -591,8 +591,7 @@ const ranchFeedStages = [
             <BaseInput v-model.number="settings.fnosQuietPriority.mergeWindowSec" label="连续成熟合并 (秒，0=不合并)" type="number" min="0" max="30" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            自己收菜优先：按自家作物的成熟时间准点巡田；成熟前后十几秒内好友巡查先暂停让路；收完后下一块几秒内（上面的秒数）也要成熟时，先不补种，等那块成熟一起收、一起种（最多连续合并 3 次）。
-            大小号协作里开启「成熟作物先留给大号偷」的小号不受影响：仍然等大号偷过（或超时）才收，不抢点、不合并。
+            自己收菜优先：按自家作物成熟时间准点收，紧接着成熟的地一起收、一起种。
           </p>
           <!-- [fnos-fork] 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数 -->
           <div class="grid grid-cols-1 mt-3 gap-2 sm:grid-cols-2" data-testid="fnos-timetable">
@@ -604,17 +603,14 @@ const ranchFeedStages = [
             <BaseInput v-model.number="settings.fnosQuietPriority.ownLeadSec" label="自家到期前提前 (秒)" type="number" min="0" max="10" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            按时间表偷菜：每隔上面填的分钟数（默认 5）扫一次好友列表（关掉「按时间表偷菜」时好友巡查仍按原来的间隔），记下每位好友下次成熟 / 需要帮忙 / 牧场可偷的时间（进过的好友才知道成熟时间：每次自家巡田 / 自家牧场一轮做完，立刻把还不知道时间的好友农场、牧场轮一遍，已知时间的跳过，空地 / 暂无可偷的农场 15 分钟、牧场 10 分钟后再看；翻阅每位间隔 0.5～1 秒，每 300 位休息 15～25 秒），到点直接去，不等整轮；去的时候顺手帮忙。多位同时到点排队，偷菜、帮忙、捣乱的开关和次数上限、大小号规则都照旧。
-            自家作物、动物到期前上面的秒数先进去等着，到点立即收。优先级：自己收获 &gt; 偷好友 &gt; 帮忙 &gt; 任务 / 礼包 / 图鉴 / 神秘商店 / 每日福利 / 偷收比统计 / 宠物同步等杂项（30 秒内有前面的事要做或好友巡查在跑时杂项先不做）。
-            农场、牧场轮流：一边一轮做完且在这边已待满 1 分钟才切到另一边；切之前这边 30 秒内有自己的收获就先等收完（最多多等 2 分钟）。自家收获、好友时间表到点随时插队。好友页 / 牧场好友列表会显示「还多久可偷」。
+            按时间表偷菜：记下好友成熟、需帮忙和牧场可偷的时间，到点直接去，优先收自己的。
           </p>
           <div v-if="settings.fnosQuietPriority.idleKeepaliveOnly" class="grid grid-cols-2 mt-3 gap-3">
             <BaseInput v-model.number="settings.fnosQuietPriority.idleMinMinutes" label="每次静默最短 (分钟)" type="number" min="1" max="180" />
             <BaseInput v-model.number="settings.fnosQuietPriority.idleMaxMinutes" label="每次静默最长 (分钟)" type="number" min="1" max="180" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            空闲时只保留心跳：上一轮巡田没有任何动作、好友巡查也没有要去的好友时，在上面的分钟数之间随机静默，期间暂停巡田、好友巡查、出售、领任务、每日任务、神秘商店、图鉴、偷收比、化肥购买检测；心跳照常、不掉线，面板手动操作不受影响。
-            自家作物成熟前 10 秒一定恢复；小号有留给大号的地时最多静默 1 分钟就复查。静默到点、土地推送发现有事要做、修改本设置或掉线重连都会结束静默。
+            空闲时只保留心跳：没事做时随机静默一段时间，心跳保持在线，自家作物快成熟时自动恢复。
           </p>
         </section>
 
