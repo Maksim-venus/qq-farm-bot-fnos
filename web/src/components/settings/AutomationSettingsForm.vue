@@ -132,7 +132,7 @@ const ranchFeedStages = [
               />
             </div>
             <div class="col-span-full text-xs text-gray-500 dark:text-gray-400">
-              两种兑换可独立开启；松果按 8 小时、4 小时、1 小时兑换，粑粑按 4 小时、1 小时兑换。到访或货币到账后排队，登录、重连和日常巡查时核对集市状态。
+              松果和粑粑可分别兑换，到访或到账后自动核对集市。
             </div>
             <div class="automation-setting-item">
               <BaseInput v-model.number="settings.automation.ranch_grass_threshold_percent" class="w-full" label="牧草余量不超过（%）时补充" type="number" min="1" max="100" step="1" :disabled="!settings.automation.ranch_grass" />
@@ -141,7 +141,7 @@ const ranchFeedStages = [
               <BaseInput v-model.number="settings.automation.ranch_check_minutes" class="w-full" label="巡查间隔（分钟）" type="number" min="1" max="60" step="1" />
               <!-- [fnos-fork] 2026-11-17 农牧严格交替后此项不再决定何时进牧场 -->
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                [fnos-fork] 现在农场一轮做完就进牧场、牧场一轮做完就回农场，这一项不再决定何时进牧场（保留只为兼容旧配置）。
+                农场和牧场轮流进行，这一项不再决定何时进牧场。
               </p>
             </div>
           </div>
@@ -211,26 +211,26 @@ const ranchFeedStages = [
             </div>
             <div class="automation-setting-item">
               <!-- [fnos-fork] 2026-11-17 普通图鉴 + 巨大图鉴（重量分等级奖励），默认开，约 30 分钟检查一次，有红点时提前 -->
-              <BaseSwitch v-model="settings.fnosRanch.illustratedAutoClaim" label="牧场图鉴 / 巨大图鉴奖励自动领取" title="普通图鉴等级奖励和巨大图鉴重量分奖励；约 30 分钟随牧场巡查检查一次，收到图鉴红点时提前，「空闲时只保留心跳」期间暂停" />
+              <BaseSwitch v-model="settings.fnosRanch.illustratedAutoClaim" label="牧场图鉴 / 巨大图鉴奖励自动领取" title="自动领普通图鉴和巨大图鉴奖励，约 30 分钟检查一次，空闲静默时暂停。" />
             </div>
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.illustratedAutoComplete" label="自动完成牧场图鉴（买幼崽优先缺的）" />
             </div>
             <div class="automation-setting-item">
               <!-- [fnos-fork] 牧歌初启成长手册：已完成任务奖励 + 积分档位奖励，默认开 -->
-              <BaseSwitch v-model="settings.fnosRanch.mugeAutoClaim" label="牧歌初启成长手册奖励自动领取" title="成长手册里所有已完成任务的奖励和积分档位奖励；约 30 分钟随牧场巡查检查一次，活动未开始 / 已结束 / 已领完时静默" />
+              <BaseSwitch v-model="settings.fnosRanch.mugeAutoClaim" label="牧歌初启成长手册奖励自动领取" title="自动领已完成的成长手册奖励，约 30 分钟检查一次。" />
             </div>
             <div class="automation-setting-item">
               <!-- [fnos-fork] 2026-12-09 以薯换福（农场活动）：只领每日免费红薯种子，默认开；兑换 / 卖蜜薯抓包里没有，未做 -->
-              <BaseSwitch v-model="settings.fnosRanch.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" title="农场活动「以薯换福」每天可免费领一次红薯种子（不消耗任何东西）；账号运行时约 30 分钟检查一次，当天领过 / 活动已结束（2026-12-09 23:59:59）后不再请求" data-testid="fnos-yishu-seed" />
+              <BaseSwitch v-model="settings.fnosRanch.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" title="每天自动领一次免费红薯种子，领过或活动结束后不再领。" data-testid="fnos-yishu-seed" />
             </div>
             <div class="automation-setting-item">
               <!-- [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及季度奖励）自动领取，默认开 -->
-              <BaseSwitch v-model="settings.fnosRanch.solarAutoClaim" label="节令日历：节令奖励自动领取" title="每个节令开放期间（约 7 天）可免费领一次基础奖励，季度奖励在服务器标记可领时一起领；节令 0 点开放后几分钟内领取，没有可领的就睡到下一个节令开放" data-testid="fnos-solar-claim" />
+              <BaseSwitch v-model="settings.fnosRanch.solarAutoClaim" label="节令日历：节令奖励自动领取" title="节令开放后自动领一次免费奖励，没有可领的就等到下一节令。" data-testid="fnos-solar-claim" />
             </div>
             <div class="automation-setting-item">
               <!-- [fnos-fork] 2026-12-09 节令日历：按官方配置答案自动答题，默认开；没有答案 / 答错过的题不猜 -->
-              <BaseSwitch v-model="settings.fnosRanch.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按游戏官方配置里的正确答案作答，答对再领一份奖励；配置里没有答案、或这个答案被服务器判错过时跳过并写日志，不随机猜" data-testid="fnos-solar-answer" />
+              <BaseSwitch v-model="settings.fnosRanch.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按官方正确答案自动答题领奖，没有答案就跳过，不随机猜。" data-testid="fnos-solar-answer" />
             </div>
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.friendFeed" label="给好友加牧草" />
@@ -247,11 +247,7 @@ const ranchFeedStages = [
             </div>
           </div>
           <p class="mt-3 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            小号等大号沿用「大小号协作」的大号和超时设置，作用于上面的「自动收获」：有货架在等大号偷时只收成熟动物，不收货架。
-            给好友加牧草挂在上面「好友互动」的好友巡查里（每轮最多 3 位好友，按到期时间给农场让路），帮忙生产用「好友互动」里的「自动帮忙生产」；加牧草默认用农场仓库的牧草（每份 1 个牧草，仓库不够时只加够库存的份数并暂停、写日志，不会改用金币）；选「金币」则扣金币（约 60 金币/份），自己金币低于保留值就不加。都不超过每次上限和好友牧草机剩余容量。
-            节令日历的奖励和答题都免费、不消耗东西；答题只用游戏官方配置里的正确答案，没有答案的新题跳过（日志标签「活动」），请到「节令日历」页面手动答。
-            以薯换福只自动领每日免费红薯种子；福气币兑换（盆栽·七彩花弦、福气金豆礼包等，要消耗福气币）和把蜜薯卖给铺子都不自动做，蜜薯每天 24:00 由游戏按当日价自动卖出。
-            好友互动的大小号规则与农场一致：小号开了「不偷大号的菜」时不偷大号；开了「只给大号放捣乱」时只给大号放蚊子、不帮大号清理；其余情况不给自己的大号、小号放蚊子。日志标签「牧场」。
+            小号货架先等大号偷再收，加草和活动按开关自动处理；以薯换福的福气币兑换和卖蜜薯不自动做。
           </p>
         </section>
       </div>
@@ -297,7 +293,7 @@ const ranchFeedStages = [
                 <BaseSwitch v-model="settings.fnosGrassLands.autoBuy" :disabled="!settings.fnosGrassLands.count" label="牧草种子不够时自动买" />
               </div>
               <p v-if="settings.fnosGrassLands.count > 0" class="text-xs text-gray-500 leading-relaxed sm:col-span-2 dark:text-gray-400">
-                已解锁土地按编号排序，最后 {{ settings.fnosGrassLands.count }} 块空出来时只种牧草（收牧草 ×20，10 分钟熟），其余地照原播种规则（含图鉴优先播种）。牧草种子不够时{{ settings.fnosGrassLands.autoBuy ? '从商店补买（20 金币/个）' : '这几块地先空着' }}，日志标签「牧草地」。
+                最后 {{ settings.fnosGrassLands.count }} 块空地只种牧草，种子不够时{{ settings.fnosGrassLands.autoBuy ? '自动购买' : '先空着' }}。
               </p>
             </template>
             <div class="automation-setting-item">
@@ -555,7 +551,7 @@ const ranchFeedStages = [
               </div>
             </div>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              自动购买会先按标价币种筛选，再检查余额是否足够。提醒使用「系统设置 → 通知设置」中启用的类型和渠道。
+              自动购买按标价币种筛选并检查余额，提醒走「系统设置 → 通知设置」。
             </p>
           </div>
           <p v-else class="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -591,8 +587,7 @@ const ranchFeedStages = [
             <BaseInput v-model.number="settings.fnosQuietPriority.mergeWindowSec" label="连续成熟合并 (秒，0=不合并)" type="number" min="0" max="30" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            自己收菜优先：按自家作物的成熟时间准点巡田；成熟前后十几秒内好友巡查先暂停让路；收完后下一块几秒内（上面的秒数）也要成熟时，先不补种，等那块成熟一起收、一起种（最多连续合并 3 次）。
-            大小号协作里开启「成熟作物先留给大号偷」的小号不受影响：仍然等大号偷过（或超时）才收，不抢点、不合并。
+            自己收菜优先：按自家作物成熟时间准点收，紧接着成熟的地一起收、一起种；开启「先留给大号偷」的小号除外。
           </p>
           <!-- [fnos-fork] 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数 -->
           <div class="grid grid-cols-1 mt-3 gap-2 sm:grid-cols-2" data-testid="fnos-timetable">
@@ -604,17 +599,14 @@ const ranchFeedStages = [
             <BaseInput v-model.number="settings.fnosQuietPriority.ownLeadSec" label="自家到期前提前 (秒)" type="number" min="0" max="10" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            按时间表偷菜：每隔上面填的分钟数（默认 5）扫一次好友列表（关掉「按时间表偷菜」时好友巡查仍按原来的间隔），记下每位好友下次成熟 / 需要帮忙 / 牧场可偷的时间（进过的好友才知道成熟时间：每次自家巡田 / 自家牧场一轮做完，立刻把还不知道时间的好友农场、牧场轮一遍，已知时间的跳过，空地 / 暂无可偷的农场 15 分钟、牧场 10 分钟后再看；翻阅每位间隔 0.5～1 秒，每 300 位休息 15～25 秒），到点直接去，不等整轮；去的时候顺手帮忙。多位同时到点排队，偷菜、帮忙、捣乱的开关和次数上限、大小号规则都照旧。
-            自家作物、动物到期前上面的秒数先进去等着，到点立即收。优先级：自己收获 &gt; 偷好友 &gt; 帮忙 &gt; 任务 / 礼包 / 图鉴 / 神秘商店 / 每日福利 / 偷收比统计 / 宠物同步等杂项（30 秒内有前面的事要做或好友巡查在跑时杂项先不做）。
-            农场、牧场轮流：一边一轮做完且在这边已待满 1 分钟才切到另一边；切之前这边 30 秒内有自己的收获就先等收完（最多多等 2 分钟）。自家收获、好友时间表到点随时插队。好友页 / 牧场好友列表会显示「还多久可偷」。
+            按时间表偷菜：记下好友成熟、需帮忙和牧场可偷的时间，到点直接去，优先收自己的。
           </p>
           <div v-if="settings.fnosQuietPriority.idleKeepaliveOnly" class="grid grid-cols-2 mt-3 gap-3">
             <BaseInput v-model.number="settings.fnosQuietPriority.idleMinMinutes" label="每次静默最短 (分钟)" type="number" min="1" max="180" />
             <BaseInput v-model.number="settings.fnosQuietPriority.idleMaxMinutes" label="每次静默最长 (分钟)" type="number" min="1" max="180" />
           </div>
           <p class="mt-2 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            空闲时只保留心跳：上一轮巡田没有任何动作、好友巡查也没有要去的好友时，在上面的分钟数之间随机静默，期间暂停巡田、好友巡查、出售、领任务、每日任务、神秘商店、图鉴、偷收比、化肥购买检测；心跳照常、不掉线，面板手动操作不受影响。
-            自家作物成熟前 10 秒一定恢复；小号有留给大号的地时最多静默 1 分钟就复查。静默到点、土地推送发现有事要做、修改本设置或掉线重连都会结束静默。
+            空闲时只保留心跳：没事做时随机静默一段时间，心跳保持在线，自家作物快成熟时自动恢复。
           </p>
         </section>
 
@@ -630,7 +622,7 @@ const ranchFeedStages = [
               </h4>
               <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 <!-- [fnos-fork] 2026-11-17 -->
-                账号运行时约每 30 分钟检查一次作物图鉴和变异图鉴的可领奖励（收到图鉴红点时提前；自动完成图鉴约每 10 分钟），保存后约 12 秒先执行一次；牧场图鉴 / 巨大图鉴在牧场空间「飞牛增强」里
+                定期检查作物图鉴和变异图鉴奖励，牧场图鉴在「飞牛增强」。
               </p>
             </div>
           </div>
@@ -644,7 +636,7 @@ const ranchFeedStages = [
             </div>
           </div>
           <p class="mt-3 text-xs text-amber-700 leading-relaxed dark:text-amber-300">
-            ⚠️ 自动完成图鉴会花金币：找出作物图鉴里未收藏、背包里没有种子、地里也没种着的作物，从种子商店买 1 个种子（只买已解锁、等级够、不需要解锁卡、未售罄且金币够的），每次检查最多买 1 个、同时最多 2 个待种；下次自动播种时先把它种下（优先播种），种下或收藏后恢复原来的播种顺序。需要打开上面的「自动种植收获」。结果在日志「图鉴」里查看。
+            自动完成图鉴会花金币买缺失种子并优先种下，需要打开「自动种植收获」。
           </p>
         </section>
       </div>
