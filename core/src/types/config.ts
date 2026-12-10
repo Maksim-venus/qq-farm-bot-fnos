@@ -144,6 +144,11 @@ export interface AccountConfig {
   fnosRanch?: import('../services/ranch/fnos-ranch').FnosRanchConfig;
   /** [fnos-fork] 2026-11-16 农场最后 X 块地只种牧草（见 services/farm/fnos-grass-lands.ts） */
   fnosGrassLands?: import('../services/farm/fnos-grass-lands').FnosGrassLandsConfig;
+  /**
+   * [fnos-fork] 2026-12-10 节令日历（农场「设置 → 自动控制」）。
+   * 未保存过时不写这个字段，调度回退到 fnosRanch 里的旧开关。
+   */
+  fnosSolar?: import('../services/fnos-solar-auto').FnosSolarConfig;
 }
 
 export interface OfflineReminderChannel {

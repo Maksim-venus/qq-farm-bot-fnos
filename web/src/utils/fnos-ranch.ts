@@ -11,10 +11,13 @@ export interface FnosRanch {
   mugeAutoClaim: boolean
   /** [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取 */
   yishuAutoClaimSeed: boolean
-  /** [fnos-fork] 2026-12-09 节令日历奖励自动领取 */
-  solarAutoClaim: boolean
-  /** [fnos-fork] 2026-12-09 节令日历自动答题（官方配置答案） */
-  solarAutoAnswer: boolean
+  /**
+   * [fnos-fork] 2026-12-09 旧位置。2026-12-10 起界面和保存改到 fnosSolar。
+   * 牧场策略保存会省略这两个字段，读取时缺了就沿用已保存的值。
+   */
+  solarAutoClaim?: boolean
+  /** [fnos-fork] 2026-12-09 旧位置，见 solarAutoClaim */
+  solarAutoAnswer?: boolean
   friendFeed: boolean
   /** [fnos-fork] 2026-11-17 加草来源：warehouse = 农场仓库牧草（默认）；gold = 金币 */
   friendFeedSource: 'warehouse' | 'gold'
@@ -61,6 +64,46 @@ export function fnosNormalizeRanch(input: unknown): FnosRanch {
     else out[key] = src[key] !== undefined ? !!src[key] : d
   }
   return out as FnosRanch
+}
+
+/**
+ * [fnos-fork] 2026-12-10 节令日历开关从牧场 fnosRanch 挪到农场「设置 → 自动控制」。
+ * 单独存在 accountConfigs.fnosSolar，随「保存自动控制」写入；牧场策略保存不再带这两个字段。
+ * 旧配置只写在 fnosRanch 里时，读取回退到那里，默认仍为开。
+ */
+export interface FnosSolar {
+  solarAutoClaim: boolean
+  solarAutoAnswer: boolean
+}
+
+export const FNOS_SOLAR_DEFAULT: FnosSolar = {
+  solarAutoClaim: true,
+  solarAutoAnswer: true,
+}
+
+export function fnosNormalizeSolar(input: unknown): FnosSolar {
+  const src: Record<string, any> = input && typeof input === 'object' ? input as Record<string, any> : {}
+  return {
+    solarAutoClaim: src.solarAutoClaim !== undefined ? !!src.solarAutoClaim : FNOS_SOLAR_DEFAULT.solarAutoClaim,
+    solarAutoAnswer: src.solarAutoAnswer !== undefined ? !!src.solarAutoAnswer : FNOS_SOLAR_DEFAULT.solarAutoAnswer,
+  }
+}
+
+/** 已经单独保存过 fnosSolar 就用它；否则沿用 fnosRanch 里的旧值。 */
+export function fnosEffectiveSolar(solar: unknown, ranch: unknown): FnosSolar {
+  if (solar && typeof solar === 'object')
+    return fnosNormalizeSolar(solar)
+  const legacy: Record<string, any> = ranch && typeof ranch === 'object' ? ranch as Record<string, any> : {}
+  return fnosNormalizeSolar({
+    solarAutoClaim: legacy.solarAutoClaim,
+    solarAutoAnswer: legacy.solarAutoAnswer,
+  })
+}
+
+/** 牧场策略保存时去掉节令字段，避免用页面上的旧副本盖掉农场里改过的值。 */
+export function fnosRanchForSave(input: unknown): FnosRanch {
+  const { solarAutoClaim: _solarAutoClaim, solarAutoAnswer: _solarAutoAnswer, ...rest } = fnosNormalizeRanch(input)
+  return rest
 }
 
 export interface FnosGrassLands { count: number, autoBuy: boolean }

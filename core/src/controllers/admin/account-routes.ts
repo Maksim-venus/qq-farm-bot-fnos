@@ -423,9 +423,11 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             // [fnos-fork] 2026-11-16 牧场增强：设置页牧场空间「自动控制」读取
             const fnosGrassLands = require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(id ? (store.getConfigSnapshot(id) || {}).fnosGrassLands : undefined); // [fnos-fork] 2026-11-16
             const fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(id ? (store.getConfigSnapshot(id) || {}).fnosRanch : undefined);
+            // [fnos-fork] 2026-12-10 节令日历。没有单独保存过时不返回，前端回退到 fnosRanch 旧值
+            const fnosSolar = id ? (store.getConfigSnapshot(id) || {}).fnosSolar : undefined;
             const ui = store.getUI();
             const offlineReminder = store.getOfflineReminder();
-            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, ui, offlineReminder } });
+            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, fnosSolar, ui, offlineReminder } });
         } catch (e: any) {
             handleApiError(res, e);
         }
