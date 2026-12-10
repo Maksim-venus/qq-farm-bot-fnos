@@ -64,6 +64,12 @@ function sendToMaster(payload: Record<string, any>): void {
 
 // [fnos-fork] 2026-11-23 首页概览缓存：业务代码读到背包 / 钻石 / 牧场数据时，通过这里交给主进程落盘
 try { require('../runtime/fnos-overview-hooks').setOverviewSink?.((kind: string, data: any) => sendToMaster({ type: 'fnos_overview', kind, data })); } catch { /* 概览缓存不影响 Worker 启动 */ }
+// [fnos-fork] 不认识的菜交给主进程发 Bark（主进程才有最新的推送配置）；失败不影响 Worker
+try {
+    require('../services/fnos-unknown-crop-notice').setUnknownCropSink((sightings: any[]) => {
+        sendToMaster({ type: 'unknown_crop_notice', sightings });
+    });
+} catch { /* ignore */ }
 
 function onMasterMessage(handler: (msg: any) => void): void {
     if (process.send) {

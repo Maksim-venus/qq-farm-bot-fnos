@@ -496,6 +496,7 @@ export async function getFriendLandsDetail(friendGid: number, propagateErrors: b
         const enterReply: any = await enterFriendFarm(friendGid);
         entered = true;
         const lands: any[] = enterReply.lands || [];
+        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* [fnos-fork] 不认识的菜通知不影响读好友农场 */ }
         const state: any = getUserState();
         const plantBlacklist: number[] = getPlantBlacklist(state.accountId);
         const analyzed: AnalyzeResult = analyzeFriendLands(lands, state.gid, '', { plantBlacklist });
@@ -648,6 +649,7 @@ export async function doFriendOperation(friendGid: any, opType: string, propagat
 
     try {
         const lands: any[] = enterReply.lands || [];
+        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* [fnos-fork] 不认识的菜通知不影响好友操作 */ }
         const state: any = getUserState();
         const plantBlacklist: number[] = getPlantBlacklist(state.accountId);
         const status: AnalyzeResult = analyzeFriendLands(lands, state.gid, '', { plantBlacklist });
@@ -833,6 +835,8 @@ export async function visitFriend(
         const lands: any[] = enterReply.lands || [];
         // [fnos-fork] 2026-11-17 好友时间表：进来就记下这位好友下一块作物的成熟时间
         try { require('../fnos-timetable').noteFarmLands(gid, name, lands); } catch { /* ignore */ }
+        // [fnos-fork] 好友农场里不认识的作物：Bark 通知一次，失败不影响本次拜访
+        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, name); } catch { /* ignore */ }
         if (lands.length === 0) {
             return { acted: false, entered: true };
         }

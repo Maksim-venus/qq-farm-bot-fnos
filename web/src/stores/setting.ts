@@ -145,6 +145,8 @@ export interface OfflineConfig {
   offlineDeleteSec: number
   /** [fnos-fork] Bark 下线提醒使用重要警告（静音/勿扰也响铃），缺省视为开启 */
   barkCritical?: boolean
+  /** [fnos-fork] 发现不认识的菜时用 Bark 通知，缺省视为开启 */
+  unknownCropBark?: boolean
 }
 
 const VALID_PUSH_CHANNELS = new Set(PUSH_CHANNEL_OPTIONS.map(item => item.value))
@@ -278,6 +280,7 @@ export function normalizeOfflineConfig(config?: Partial<OfflineConfig>): Offline
     msg: typeof config?.msg === 'string' ? config.msg : '账号下线',
     offlineDeleteSec: Number.isFinite(parsedDeleteSec) && parsedDeleteSec >= 0 ? parsedDeleteSec : 0,
     barkCritical: config?.barkCritical !== false, // [fnos-fork] Bark 重要警告：老配置缺字段视为开启
+    unknownCropBark: config?.unknownCropBark !== false, // [fnos-fork] 不认识的菜：缺字段视为开启
   }
 }
 
