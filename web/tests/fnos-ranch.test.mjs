@@ -60,7 +60,7 @@ test('设置页：牧场空间自动控制有「飞牛增强」卡片；农场�
   assert.match(store, /'fnosRanch'/)
   assert.match(store, /'fnosGrassLands'/)
   const page = read('views/Settings.vue')
-  assert.match(page, /fnosRanch: fnosNormalizeRanch\(source\.fnosRanch\)/)
+  assert.match(page, /fnosRanch: fnosRanchForSave\(source\.fnosRanch\)/)
   assert.match(page, /delete payload\.fnosRanch/)
 })
 
@@ -110,7 +110,7 @@ test('[fnos-fork] 2026-11-17 上游牧场策略独立页：fork 牧场增强 fno
   const read = rel => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8')
   const strategy = read('views/RanchStrategy.vue')
   assert.match(strategy, /next\.fnosRanch = fnosNormalizeRanch\(next\.fnosRanch\)/)
-  assert.match(strategy, /fnosRanch: fnosNormalizeRanch\(model\.value\.fnosRanch\)/)
+  assert.match(strategy, /fnosRanch: fnosRanchForSave\(model\.value\.fnosRanch\)/)
   assert.match(read('views/Settings.vue'), /ranchTabKeys: SettingsTab\[\] = \['account', 'fnos-coop', 'fnos-alt', 'system'\]/)
   assert.match(read('utils/fnos-log-space.ts'), /ranch_task_claim,ranch_daily_share,ranch_daily_benefit/)
 })

@@ -47,9 +47,12 @@ export interface FnosRanchConfig {
     mugeAutoClaim: boolean;
     /** [fnos-fork] 2026-12-09 以薯换福（农场活动）每日红薯种子自动领取，默认开（services/fnos-yishu-activity.ts，农场侧定时检查） */
     yishuAutoClaimSeed: boolean;
-    /** [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及可领的季度奖励）自动领取，默认开（services/fnos-solar-auto.ts） */
+    /**
+     * [fnos-fork] 2026-12-09 节令日历旧字段。2026-12-10 起以 fnosSolar 为准（农场「设置 → 自动控制」）。
+     * 还没保存过 fnosSolar 时调度回退到这里；牧场保存若省略字段则沿用已有值，默认开。
+     */
     solarAutoClaim: boolean;
-    /** [fnos-fork] 2026-12-09 节令日历：按官方配置 SolarTerms.answer_index 自动答题，默认开；配置里没有答案的题跳过不猜 */
+    /** [fnos-fork] 2026-12-09 节令答题旧字段，见 solarAutoClaim */
     solarAutoAnswer: boolean;
     /** 给好友加牧草（AddFeed） */
     friendFeed: boolean;

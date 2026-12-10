@@ -21,7 +21,9 @@ export {};
  * 自动答错一次后本次运行不再自动答该题（游戏当天也不让再答）。
  *
  * 写操作都走 solar-calendar.ts 的 operateSolarCalendar（与网页手动操作同一串行队列，提交前重新读状态核对窗口 / 已领 / 题目）。
- * 开关：fnosRanch.solarAutoClaim / fnosRanch.solarAutoAnswer（默认开，设置「飞牛增强」）。两个都关时不发任何请求。
+ * 开关：fnosSolar.solarAutoClaim / fnosSolar.solarAutoAnswer（默认开，农场「设置 → 自动控制 → 节令日历」）。
+ * 2026-12-10 从牧场 fnosRanch 挪过来。还没单独保存过 fnosSolar 的账号，继续读 fnosRanch 里的旧值。
+ * 两个都关时不发任何请求。
  * 调度：启动约 25 秒后查一次；没有可做的事时睡到下一个节令开放（server open_start_time）或下一次北京时间 0 点（答错次日可再答），最长 6 小时；
  * 失败 10 分钟后重试。
  */
@@ -44,10 +46,41 @@ function num(value: any): number {
     return Number(value) || 0;
 }
 
+export interface FnosSolarConfig {
+    solarAutoClaim: boolean;
+    solarAutoAnswer: boolean;
+}
+
+/** 缺字段默认开。只规范化传入对象，不会凭空造出一份设置。 */
+function normalizeFnosSolar(input: unknown): FnosSolarConfig {
+    const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input as Record<string, any> : {};
+    return {
+        solarAutoClaim: src.solarAutoClaim !== undefined ? !!src.solarAutoClaim : true,
+        solarAutoAnswer: src.solarAutoAnswer !== undefined ? !!src.solarAutoAnswer : true,
+    };
+}
+
+/**
+ * 已保存 fnosSolar 时以它为准；否则沿用 fnosRanch.solarAutoClaim / solarAutoAnswer。
+ * 这样升级前关掉的开关不会被默认值打开，牧场策略保存也不会把新值盖回去。
+ */
+function resolveSolarSwitches(snapshot: any): { claim: boolean; answer: boolean } {
+    const snap = snapshot && typeof snapshot === 'object' ? snapshot : {};
+    if (snap.fnosSolar && typeof snap.fnosSolar === 'object') {
+        const solar = normalizeFnosSolar(snap.fnosSolar);
+        return { claim: solar.solarAutoClaim, answer: solar.solarAutoAnswer };
+    }
+    const ranch = snap.fnosRanch && typeof snap.fnosRanch === 'object' ? snap.fnosRanch : {};
+    return {
+        claim: ranch.solarAutoClaim !== undefined ? !!ranch.solarAutoClaim : true,
+        answer: ranch.solarAutoAnswer !== undefined ? !!ranch.solarAutoAnswer : true,
+    };
+}
+
 function readSwitches(): { claim: boolean; answer: boolean } {
     try {
-        const ranch = require('./fnos-fork-config').readFnosForkConfigs().ranch || {};
-        return { claim: !!ranch.solarAutoClaim, answer: !!ranch.solarAutoAnswer };
+        const store = require('../models/store');
+        return resolveSolarSwitches(store.getConfigSnapshot() || {});
     } catch { return { claim: false, answer: false }; }
 }
 
@@ -199,6 +232,8 @@ function resetFnosSolarRuntime(options: { stepDelayMs?: number } = {}): void {
 }
 
 module.exports = {
+    normalizeFnosSolar,
+    resolveSolarSwitches,
     planSolarActions,
     computeNextCheck,
     nextBeijingMidnight,

@@ -133,6 +133,8 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         fnosQuietPriority: { ...cfg.fnosQuietPriority }, // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
         fnosRanch: { ...cfg.fnosRanch }, // [fnos-fork] 2026-11-16 牧场增强
         fnosGrassLands: { ...cfg.fnosGrassLands }, // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+        // [fnos-fork] 2026-12-10 节令日历。未单独保存过时不带这个字段，读取回退到 fnosRanch
+        ...(cfg.fnosSolar ? { fnosSolar: { ...cfg.fnosSolar } } : {}),
         ui: { ...globalConfig.ui },
     } as any;
 }
@@ -320,15 +322,26 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
     // [fnos-fork] 2026-11-16 牧场增强（等大号、图鉴、轮换值守、好友牧场）
     if (cfg.fnosRanch !== undefined && cfg.fnosRanch !== null) {
         const beforeYishu = !!(next.fnosRanch && next.fnosRanch.yishuAutoClaimSeed);
-        const beforeSolar = `${!!(next.fnosRanch && next.fnosRanch.solarAutoClaim)}|${!!(next.fnosRanch && next.fnosRanch.solarAutoAnswer)}`;
+        const beforeLegacySolar = `${!!(next.fnosRanch && next.fnosRanch.solarAutoClaim)}|${!!(next.fnosRanch && next.fnosRanch.solarAutoAnswer)}`;
+        const hadFnosSolar = !!(next.fnosSolar && typeof next.fnosSolar === 'object');
         next.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(cfg.fnosRanch, next.fnosRanch);
         // [fnos-fork] 2026-12-09 以薯换福开关变化后尽快检查一次
         if (!!next.fnosRanch.yishuAutoClaimSeed !== beforeYishu) {
             try { require('../../services/fnos-yishu-activity').onFnosYishuConfigChanged(); } catch { /* ignore */ }
         }
-        // [fnos-fork] 2026-12-09 节令日历开关变化后尽快检查一次
-        if (`${!!next.fnosRanch.solarAutoClaim}|${!!next.fnosRanch.solarAutoAnswer}` !== beforeSolar) {
+        // [fnos-fork] 2026-12-10 节令开关已迁到 fnosSolar。还没单独保存过时，旧字段变化仍要唤醒调度。
+        if (!hadFnosSolar && cfg.fnosSolar == null && `${!!next.fnosRanch.solarAutoClaim}|${!!next.fnosRanch.solarAutoAnswer}` !== beforeLegacySolar) {
             try { require('../../services/fnos-solar-auto').onFnosSolarConfigChanged(); } catch { /* ignore */ }
+        }
+    }
+    // [fnos-fork] 2026-12-10 节令日历（农场「设置 → 自动控制」）。牧场保存不带这个字段，因此不会盖掉。
+    if (cfg.fnosSolar !== undefined && cfg.fnosSolar !== null) {
+        const solar = require('../../services/fnos-solar-auto');
+        const before = solar.resolveSolarSwitches(next);
+        next.fnosSolar = solar.normalizeFnosSolar(cfg.fnosSolar);
+        const after = solar.resolveSolarSwitches(next);
+        if (`${before.claim}|${before.answer}` !== `${after.claim}|${after.answer}`) {
+            try { solar.onFnosSolarConfigChanged(); } catch { /* ignore */ }
         }
     }
     // [fnos-fork] 2026-11-16 最后 X 块地只种牧草

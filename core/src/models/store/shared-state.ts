@@ -363,6 +363,10 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         // [fnos-fork] 2026-11-16 牧场增强
         fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(base.fnosRanch),
         fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(base.fnosGrassLands), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+        // [fnos-fork] 2026-12-10 节令日历。没保存过就不补默认对象，避免盖掉 fnosRanch 里的旧开关
+        ...(base.fnosSolar && typeof base.fnosSolar === 'object'
+            ? { fnosSolar: require('../../services/fnos-solar-auto').normalizeFnosSolar(base.fnosSolar) }
+            : {}),
     };
 }
 
@@ -552,6 +556,10 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     // [fnos-fork] 2026-11-16 牧场增强
     if (src.fnosRanch !== undefined && src.fnosRanch !== null) {
         cfg.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(src.fnosRanch, cfg.fnosRanch);
+    }
+    // [fnos-fork] 2026-12-10 节令日历。只在配置里真有这个字段时才写入
+    if (src.fnosSolar !== undefined && src.fnosSolar !== null) {
+        cfg.fnosSolar = require('../../services/fnos-solar-auto').normalizeFnosSolar(src.fnosSolar);
     }
 
     return cfg;

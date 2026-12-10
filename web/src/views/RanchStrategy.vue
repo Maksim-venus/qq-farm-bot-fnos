@@ -7,9 +7,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useSettingStore } from '@/stores/setting'
-import { fnosNormalizeRanch } from '@/utils/fnos-ranch' // [fnos-fork] 牧场增强随牧场策略页保存
 import { useStatusStore } from '@/stores/status'
 import { useToastStore } from '@/stores/toast'
+import { fnosNormalizeRanch, fnosRanchForSave } from '@/utils/fnos-ranch' // [fnos-fork] 牧场增强随牧场策略页保存；节令开关不跟着保存
 
 // 牧场的自动化开关与养殖策略独立成页，避免和农场账号设置混在一起。
 const fertilizerLandTypeOptions = [
@@ -126,7 +126,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const result = await settingStore.saveSettings(accountId, { automation: ranchAutomationOnly(model.value.automation), fnosRanch: fnosNormalizeRanch(model.value.fnosRanch) }) // [fnos-fork] fnosRanch 跟着牧场策略一起保存
+    const result = await settingStore.saveSettings(accountId, { automation: ranchAutomationOnly(model.value.automation), fnosRanch: fnosRanchForSave(model.value.fnosRanch) }) // [fnos-fork] fnosRanch 跟着牧场策略一起保存；节令开关已挪到农场，这里不写回去
     if (accountId !== currentAccountId.value)
       return
     if (!result.ok)
