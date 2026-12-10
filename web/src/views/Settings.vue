@@ -1719,7 +1719,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                       背包种子优先顺序
                     </div>
                     <p class="mt-1 text-xs text-amber-700/90 dark:text-amber-300/90">
-                      先按下方顺序消耗背包中的 1x1 / 2x2 种子；背包种子不足时，再按“第二优先策略”补种。切换第二优先策略或重置时会据此重新排序。
+                      按下方顺序先用背包里的种子，不够时再按第二优先策略补种。
                     </p>
                     <p class="mt-1 text-xs text-amber-700/90 dark:text-amber-300/90">
                       配了土地限制的种子会先占用它能种的地块，再由不限制的种子使用剩余空地。
@@ -2207,7 +2207,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                     label="Bark 下线提醒静音也提醒（重要警告）"
                   />
                   <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-                    开启后 Bark 渠道的下线提醒以「重要警告」发送（音量 5、铃声持续约 30 秒），手机静音或勿扰时也会响铃；「测试已启用渠道」同样按此设置发送；其他通知类型和其他渠道不受影响。需在 iPhone「设置 → 通知 → Bark」里允许「重要警告」。改动后点「保存通知设置」生效。
+                    开启后 Bark 下线提醒在静音或勿扰时也会响，需在 iPhone 里允许 Bark 的「重要警告」。
                   </p>
                 </div>
 

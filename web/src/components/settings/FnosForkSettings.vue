@@ -209,8 +209,8 @@ onMounted(() => {
         <img :src="gatewayPath('/activity-assets/muge/icon.png')" alt="" width="24" height="24" class="h-6 w-6 rounded">
         牧歌初启（牧场活动）
       </div>
-      <p>庆典、好友、图鉴、牧场人格四个玩法都在「牧场 → 活动 → 牧歌初启」里手动操作，活动本身没有自动领取项。</p>
-      <p>同期上游新增的「每日商城福利」是牧场自动项，开关在「牧场 → 策略 → 日常牧场」；它和任务、分享、图鉴一样算杂项，只在没有收获 / 偷菜 / 帮忙到点时才做。</p>
+      <p>四个玩法在「牧场 → 活动 → 牧歌初启」里手动操作，没有自动领取。</p>
+      <p>「每日商城福利」开关在「牧场 → 策略 → 日常牧场」，没事做时才会自动领。</p>
     </div>
 
     <div v-else-if="!accountId" class="py-8 text-center text-gray-500">
@@ -230,7 +230,7 @@ onMounted(() => {
               大号/小号
             </h4>
             <p class="mt-0.5 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-              标记本账号是大号的小号。可选「成熟作物先留给大号偷」：检测到大号偷过这块地，自动巡田才收获；手动点「收获」「一键全收」不受限制。
+              把本账号标成小号；开了「成熟作物先留给大号偷」后，自动巡田等大号偷过再收。
             </p>
           </div>
         </div>
@@ -282,7 +282,7 @@ onMounted(() => {
                 label="超时后仍收获（分钟，从发现可收时算起，0 = 一直等大号）"
               />
               <p class="fnos-hint text-gray-500 dark:text-gray-400">
-                判定依据：土地数据里的偷菜者列表，或访客记录里大号的「偷取作物」（不早于成熟时间）。还没被大号偷的地会在日志「小号」里写明原因；保存后日志会打印「小号模式已启用…」确认已生效。非小号账号不受影响。
+                大号偷过或超时后才自动收获。
               </p>
             </template>
             <p v-else class="fnos-hint text-gray-500 dark:text-gray-400">
@@ -309,7 +309,7 @@ onMounted(() => {
               小号照顾大号
             </h4>
             <p class="mt-0.5 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-              只对「这是小号」且已选大号的账号生效，作用于自动好友巡查（需要打开「自动控制」里的好友巡查）。面板里的手动操作不受影响。
+              只对已选大号的小号生效，管自动好友巡查，手动操作不受影响。
             </p>
           </div>
         </div>
@@ -331,11 +331,10 @@ onMounted(() => {
             <BaseSwitch v-model="alt.badOnlyMaster" label="只给大号放捣乱" />
           </div>
           <p class="fnos-hint text-gray-500 dark:text-gray-400">
-            放草、放虫只对大号做，不再对其他好友做；即使「自动控制」里的「自动捣乱」关着也会对大号放（每块未成熟的地最多 1 草 1 虫，用的是每日捣乱次数，约 10 分钟最多专门进一次大号农场）。
-            打开后帮大号时只帮「只缺水」的地，有草/虫的地不帮，留给大号自己清。
+            只对大号放草放虫（即使关了「自动捣乱」也会放），并只帮大号缺水的地。
           </p>
           <p class="fnos-hint fnos-hint--box bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-            ⚠️ 大号账号的「自动控制」里不要打开「巡田时跳过一键务农」，草/虫才会被及时清掉。游戏数据里没有找到「主人清除自家草/虫能得经验」的依据，请按实际效果决定是否开启。
+            大号不要打开「巡田时跳过一键务农」，否则草和虫清不及时。
           </p>
           <div class="fnos-fork-card__footer">
             <BaseButton variant="primary" size="sm" :loading="altSaving" @click="saveAlt('小号照顾大号设置已保存')">
