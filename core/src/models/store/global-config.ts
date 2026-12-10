@@ -42,6 +42,8 @@ function normalizeOfflineReminder(input: unknown): OfflineReminder {
         offlineDeleteSec,
         // [fnos-fork] Bark 重要警告开关：只有显式 false 才关闭，老配置缺字段视为开启
         barkCritical: src.barkCritical !== false,
+        // [fnos-fork] 不认识的菜通知：只有显式 false 才关闭
+        unknownCropBark: src.unknownCropBark !== false,
     };
 }
 

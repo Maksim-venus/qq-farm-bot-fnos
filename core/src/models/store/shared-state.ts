@@ -45,6 +45,7 @@ const DEFAULT_OFFLINE_REMINDER: OfflineReminder = {
     msg: '账号下线',
     offlineDeleteSec: 0,
     barkCritical: true, // [fnos-fork]
+    unknownCropBark: true, // [fnos-fork] 不认识的菜 Bark 通知
 };
 
 const DEFAULT_LOGIN_SETTINGS: LoginSettings = {

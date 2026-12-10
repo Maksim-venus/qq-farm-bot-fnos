@@ -166,6 +166,8 @@ export interface OfflineReminder {
   offlineDeleteSec: number;
   /** [fnos-fork] Bark 渠道下线提醒使用重要警告（level=critical，静音/勿扰也响铃）；缺省视为开启 */
   barkCritical: boolean;
+  /** [fnos-fork] 发现对照表不认识的作物/种子时用已配置的 Bark 通知；缺省视为开启 */
+  unknownCropBark: boolean;
 }
 
 export interface UIConfig {
