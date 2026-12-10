@@ -35,7 +35,7 @@ test('设置页：两项开关在「自动控制」里，随「保存自动控�
   assert.match(form, /settings\.fnosQuietPriority\.mergeWindowSec/)
   assert.match(form, /settings\.fnosQuietPriority\.idleMinMinutes/)
   assert.match(form, /settings\.fnosQuietPriority\.idleMaxMinutes/)
-  assert.match(form, /先留给大号偷/)
+  assert.match(form, /自己收菜优先：按自家作物成熟时间准点收，紧接着成熟的地一起收、一起种。/)
   const store = read('stores/setting.ts')
   assert.match(store, /'fnosQuietPriority', \/\/ \[fnos-fork\]/)
   assert.match(store, /fnosQuietPriority: fnosNormalizeQuietPriority\(data\.fnosQuietPriority\)/)
