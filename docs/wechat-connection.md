@@ -1,5 +1,15 @@
 # 微信连接适配与掉线诊断
 
+## 2026-12-12 pcyyb_oauth 回调 403 修复
+
+「WeChat authorization callback failed (HTTP 403)」根因：腾讯 2026-12-11 起 `pcyyb_oauth` 网关校验回调请求的官方应用宝客户端特征，旧实现的裸 `Mozilla/5.0` UA、写死 `state=web`、无 `guid`/`qimei36` Cookie 一律返回 403 `RC_NO_AUTH_ERR (-107)`。与生态内 YYB-Go-Enhanced [#198](https://github.com/525815266/YYB-Go-Enhanced/issues/198)/[#197](https://github.com/525815266/YYB-Go-Enhanced/issues/197) 同期发生，对齐其 v0.3.21 修复：
+
+- `createQrSession` 的 OAuth `state` 改为每次会话随机 32 位 hex（与回调参数、`guid` Cookie 三者一致）；
+- 回调请求补齐 `User-Agent: …YYBAppClient/5.10.7600.6722`、`Referer: https://open.weixin.qq.com/`、`Cookie: guid=<state>; qimei36=<36位hex>`；
+- `request()` 不再无条件覆盖调用方 UA/Cookie，改为缺省补齐；诊断脚本 `tools/diagnose-wx-login.js` 同步更新。
+
+真机回归（2026-12-12 21:28）：扫码 → 405 取码 → callback 302 `RC_SUCCESS`，下发 openid/accesstoken/refreshtoken/expires_in=7200；core 507/507 通过。tools/out 下的诊断产物不入库。
+
 ## 2026-11-02 双端分别更新
 
 QQ 抓包确认 `1.16.1.6_20261028`、TSDK `v3.9.0.1793452320`。微信启动后下载第 78 版官方包，配置资源明确为 `version=1.16.1.6`、`proto=20261028`，微信 WeChatAppEx 小程序界面也显示 `1.16.1.6`；微信默认版本单独更新为 `1.16.1.6_20261028`。
