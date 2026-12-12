@@ -1,0 +1,207 @@
+'use strict';
+
+/*
+ * 微信扫码登录全流程诊断。
+ *
+ * 目的：定位「手机扫码正常但套件回调 403」的确切原因。
+ * 它复刻 core/src/services/wx-login/service.ts 的每一步，并把**原始响应**全部打印出来，
+ * 特别是轮询到 405 时的 wx_code 提取，以及 callback 的真实返回体。
+ *
+ * 用法：
+ *   node tools/diagnose-wx-login.js
+ *
+ * 流程：
+ *   1. 生成二维码，保存为 tools/out/wx-qr.jpg 并打印路径
+ *   2. 你打开图片，用微信扫码并在手机上确认
+ *   3. 脚本自动轮询，拿到 code 后立刻调 callback
+ *   4. 打印每一步的完整响应
+ *
+ * 只做诊断，不写任何配置、不改任何文件（除了一张二维码图片）。
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const OAUTH_APP_ID = 'wxd44977328b36e647';
+const QR_CONNECT_URL = 'https://open.weixin.qq.com/connect/qrconnect';
+const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
+const QR_POLL_URL = 'https://long.open.weixin.qq.com/connect/l/qrconnect';
+const CALLBACK_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_oauth';
+const CALLBACK_REFERER = 'https://open.weixin.qq.com/';
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
+const OUT_DIR = path.join(__dirname, 'out');
+
+const cookies = new Map();
+// 腾讯 2026-12-11 起 pcyyb_oauth 网关校验回调请求的客户端特征：
+// guid（= OAuth state）与 qimei36 必须随 Cookie 提交，否则 403（RC_NO_AUTH_ERR -107）。
+const STATE = crypto.randomBytes(16).toString('hex');
+const QIMEI36 = crypto.randomBytes(18).toString('hex');
+
+function storeCookies(headers) {
+    let values = [];
+    try {
+        if (typeof headers.getSetCookie === 'function') values = headers.getSetCookie();
+    } catch { /* ignore */ }
+    if (!values.length) {
+        const single = headers.get('set-cookie');
+        if (single) values = [single];
+    }
+    for (const value of values) {
+        const pair = value.split(';', 1)[0].trim();
+        const i = pair.indexOf('=');
+        if (i > 0) cookies.set(pair.slice(0, i), pair.slice(i + 1));
+    }
+    return values;
+}
+
+function cookieHeader() {
+    return [...cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+async function httpGet(url, timeoutMs = 35000, extraHeaders = {}) {
+    const headers = { 'User-Agent': USER_AGENT, ...extraHeaders };
+    const c = cookieHeader();
+    if (c) headers.Cookie = c;
+    const res = await fetch(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(timeoutMs) });
+    const setCookies = storeCookies(res.headers);
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { status: res.status, buf, setCookies, location: res.headers.get('location') };
+}
+
+function dump(label, result, showBody = true) {
+    console.log(`  status   : ${result.status}`);
+    if (result.location) console.log(`  location : ${result.location}`);
+    console.log(`  set-cookie: ${result.setCookies.length} 个${result.setCookies.length ? ' → ' + result.setCookies.join(' | ') : ''}`);
+    console.log(`  body 长度: ${result.buf.length}`);
+    if (showBody) {
+        const text = result.buf.toString('utf8');
+        const preview = text.length > 600 ? `${text.slice(0, 600)}…` : text;
+        console.log(`  body     : ${preview.replace(/\s+/g, ' ')}`);
+    }
+}
+
+function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+}
+
+async function main() {
+    console.log('=== 微信扫码登录诊断 ===');
+    console.log('');
+
+    // 步骤 1：建立会话
+    console.log('[1/4] 建立 OAuth 会话');
+    const params = new URLSearchParams({
+        appid: OAUTH_APP_ID,
+        redirect_uri: `${CALLBACK_URL}?login_type=WX`,
+        response_type: 'code',
+        scope: 'snsapi_login,snsapi_runtime_pcsdk',
+        state: STATE,
+        fast_login: '1',
+        self_redirect: 'true',
+    });
+    const page = await httpGet(`${QR_CONNECT_URL}?${params}`);
+    dump('qrconnect', page, false);
+
+    const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.buf.toString('utf8'))?.[1];
+    if (!uuid) {
+        console.log('');
+        console.log('❌ 未能解析二维码 uuid，后续无法继续。');
+        console.log('   qrconnect 返回的可能不是正常页面，请检查上方 body。');
+        return;
+    }
+    console.log(`  uuid     : ${uuid}`);
+    console.log('');
+
+    // 步骤 2：下载二维码
+    console.log('[2/4] 下载二维码图片');
+    const qr = await httpGet(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`);
+    dump('qrcode', qr, false);
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    const qrPath = path.join(OUT_DIR, 'wx-qr.jpg');
+    fs.writeFileSync(qrPath, qr.buf);
+    console.log(`  已保存   : ${qrPath}`);
+    console.log('');
+
+    // 步骤 3：轮询
+    console.log('[3/4] 等待扫码（最多 120 秒）');
+    console.log('  >>> 现在打开上面那张图片，用微信扫码并在手机上点「确认登录」 <<<');
+    console.log('');
+
+    let oauthCode = '';
+    let lastErrcode = '';
+    const deadline = Date.now() + 120_000;
+    let attempt = 0;
+
+    while (Date.now() < deadline) {
+        attempt += 1;
+        const poll = await httpGet(`${QR_POLL_URL}?uuid=${uuid}&_=${Date.now()}`, 35000);
+        const body = poll.buf.toString('utf8');
+        const errcode = /wx_errcode\s*=\s*(\d+)/.exec(body)?.[1] || '';
+        const codeMatch = /wx_code\s*=\s*'([^']*)'/.exec(body);
+        const code = codeMatch ? codeMatch[1] : '';
+
+        if (errcode !== lastErrcode) {
+            const meaning = {
+                '408': '等待扫码',
+                '404': '已扫码，等待确认',
+                '403': '用户取消',
+                '402': '二维码过期',
+                '405': '已授权，拿到 code',
+            }[errcode] || `未知(${errcode})`;
+            console.log(`  [第${attempt}次] wx_errcode=${errcode || '(无)'} → ${meaning}`);
+            console.log(`    原始响应: ${body.replace(/\s+/g, ' ').slice(0, 300)}`);
+            lastErrcode = errcode;
+        }
+
+        if (errcode === '405') {
+            oauthCode = code;
+            console.log(`    wx_code  : ${code ? code.slice(0, 12) + '…（长度 ' + code.length + '）' : '❌ 空值！'}`);
+            break;
+        }
+        if (errcode === '403' || errcode === '402') break;
+
+        await sleep(1500);
+    }
+
+    console.log('');
+    if (!oauthCode) {
+        console.log('❌ 没有拿到 code，流程中止。');
+        console.log('   如果一直停在 408，说明扫码没被识别；404 表示扫了但没确认。');
+        return;
+    }
+
+    // 步骤 4：callback
+    console.log('[4/4] 用 code 调 callback');
+    console.log(`  cookie jar: ${cookieHeader() || '(空)'}`);
+    const cbParams = new URLSearchParams({ login_type: 'WX', code: oauthCode, state: STATE });
+    const callback = await httpGet(`${CALLBACK_URL}?${cbParams}`, 35000, {
+        Referer: CALLBACK_REFERER,
+        Cookie: `${cookieHeader()}; guid=${STATE}; qimei36=${QIMEI36}`,
+    });
+    dump('callback', callback);
+
+    console.log('');
+    console.log('=== 结论 ===');
+    const cbBody = callback.buf.toString('utf8');
+    if (callback.status >= 200 && callback.status < 400) {
+        console.log('✅ callback 成功！问题不在协议层，可能是套件环境的网络或 cookie 处理。');
+        console.log(`   openid cookie: ${cookies.get('openid') || '(无)'}`);
+        console.log(`   accesstoken  : ${cookies.get('accesstoken') ? '有' : '(无)'}`);
+    } else {
+        console.log(`❌ callback 返回 HTTP ${callback.status}`);
+        console.log(`   腾讯原始响应: ${cbBody.replace(/\s+/g, ' ').slice(0, 300)}`);
+        console.log('');
+        console.log('   对照表：');
+        console.log('     RC_NO_AUTH_ERR (-107)  → code 无效/已用过/过期');
+        console.log('     其他 code              → 需要进一步查腾讯文档');
+        console.log('');
+        console.log('   如果这里也 403，说明**不是套件的问题**，是腾讯对这个 code 的判定。');
+        console.log('   下一步：检查手机端是否真的点了「确认」，以及微信账号是否限制了第三方登录。');
+    }
+}
+
+main().catch(error => {
+    console.error(`[失败] ${error.message}`);
+    process.exitCode = 1;
+});

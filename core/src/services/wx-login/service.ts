@@ -5,10 +5,13 @@ const QR_CONNECT_URL = 'https://open.weixin.qq.com/connect/qrconnect';
 const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
 const QR_POLL_URL = 'https://long.open.weixin.qq.com/connect/l/qrconnect';
 const CALLBACK_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_oauth';
+const CALLBACK_REFERER = 'https://open.weixin.qq.com/';
 const LOGIN_BUFFER_URL = 'https://yybadaccess.3g.qq.com/pc_yyb_auth/pcyyb_get_wx_login_buffer_auth';
 const USER_INFO_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_get_user_info';
 const OAUTH_APP_ID = 'wxd44977328b36e647';
-const USER_AGENT = 'Mozilla/5.0';
+// 腾讯 2026-12-11 起 pcyyb_oauth 网关校验官方应用宝客户端特征（YYB-Go-Enhanced
+// #198/#197）：裸 Mozilla/5.0 + state=web 的回调会被 403（RC_NO_AUTH_ERR -107）。
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
 const LOGIN_BUFFER_ACCESS_KEY = 'wgrdg373hy26ww2';
 
 export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'expired';
@@ -16,6 +19,10 @@ export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'e
 export interface WxLoginSession {
     cookies: Map<string, string>;
     uuid: string;
+    /** OAuth state：回调网关校验要求的 32 位十六进制随机串，同时作为 guid Cookie。 */
+    state?: string;
+    /** 回调网关校验要求的 36 位十六进制设备标识。 */
+    qimei36?: string;
     oauthCode?: string;
     openid?: string;
     nickname?: string;
@@ -53,8 +60,11 @@ async function request(url: string, cookies: Map<string, string>, init: RequestI
         let body = init.body;
         for (let redirects = 0; redirects <= 5; redirects++) {
             const headers = new Headers(init.headers);
-            headers.set('User-Agent', USER_AGENT);
-            if (cookies.size) headers.set('Cookie', cookieHeader(cookies));
+            if (!headers.has('User-Agent')) headers.set('User-Agent', USER_AGENT);
+            const existingCookie = headers.get('Cookie');
+            if (cookies.size || existingCookie) {
+                headers.set('Cookie', [existingCookie, cookieHeader(cookies)].filter(Boolean).join('; '));
+            }
             const response = await fetch(currentUrl, { ...init, method, body, headers, redirect: 'manual', signal: controller.signal });
             storeCookies(cookies, response.headers);
             const location = response.headers.get('location');
@@ -160,25 +170,30 @@ async function fetchUserInfo(
     return JSON.parse(response.body.toString('utf8'));
 }
 
+function randomHex(bytes: number): string {
+    return crypto.randomBytes(bytes).toString('hex');
+}
+
 export class WxLoginService {
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
+        const state = randomHex(16);
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
             response_type: 'code',
             scope: 'snsapi_login,snsapi_runtime_pcsdk',
-            state: 'web',
+            state,
             fast_login: '1',
             self_redirect: 'true',
         });
-        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies);
+        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
         if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
         const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
         if (!uuid) throw new Error('Unable to parse the WeChat QR session');
         const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
         if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
-        return { session: { cookies, uuid }, qr: qr.body };
+        return { session: { cookies, uuid, state, qimei36: randomHex(18) }, qr: qr.body };
     }
 
     async poll(session: WxLoginSession): Promise<ScanStatus> {
@@ -203,8 +218,17 @@ export class WxLoginService {
 
     async confirm(session: WxLoginSession): Promise<{ openid: string; loginBuffer: string }> {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
-        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: 'web' });
-        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies);
+        if (!session.state) throw new Error('WeChat login session is missing the OAuth state');
+        const qimei36 = session.qimei36 || randomHex(18);
+        session.qimei36 = qimei36;
+        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: session.state });
+        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {
+            headers: {
+                'User-Agent': USER_AGENT,
+                Referer: CALLBACK_REFERER,
+                Cookie: `${cookieHeader(session.cookies)}; guid=${session.state}; qimei36=${qimei36}`,
+            },
+        });
         if (callback.status < 200 || callback.status >= 400) throw new Error(`WeChat authorization callback failed (HTTP ${callback.status})`);
         const nickname = extractNickname(callback.body);
         const openid = requiredCookie(session.cookies, 'openid');

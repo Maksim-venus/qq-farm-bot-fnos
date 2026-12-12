@@ -68,3 +68,6 @@ fnos/out/
 # 云端数据站密钥（绝不入库）
 secrets/
 cloud-data-auth.env
+
+# 本地诊断脚本产物（二维码、抓包、临时对照文件）
+tools/out/

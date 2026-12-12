@@ -32,6 +32,8 @@ test('WeChat confirm fetches user info and uses nick_name for the session nickna
                 ['refreshtoken', 'refresh-token-value'],
             ]),
             uuid: 'uuid',
+            state: 'a'.repeat(32),
+            qimei36: 'b'.repeat(36),
             oauthCode: 'oauth-code',
         };
 
@@ -42,6 +44,16 @@ test('WeChat confirm fetches user info and uses nick_name for the session nickna
             '/pc_yyb_auth/pcyyb_get_wx_login_buffer_auth',
             '/pc_yyb/pcyyb_get_user_info',
         ]);
+        // 腾讯 2026-12-11 起 pcyyb_oauth 校验官方客户端特征与 guid/qimei36 Cookie。
+        const callbackUrl = new URL(calls[0].url);
+        assert.equal(callbackUrl.searchParams.get('state'), session.state);
+        assert.match(callbackUrl.searchParams.get('state') || '', /^[0-9a-f]{32}$/);
+        const callbackHeaders = calls[0].init.headers;
+        assert.match(callbackHeaders.get('User-Agent') || '', /YYBAppClient\//);
+        assert.equal(callbackHeaders.get('Referer'), 'https://open.weixin.qq.com/');
+        const callbackCookie = callbackHeaders.get('Cookie') || '';
+        assert.match(callbackCookie, /(^|; )guid=[0-9a-f]{32}(;|$)/);
+        assert.match(callbackCookie, /(^|; )qimei36=[0-9a-f]{36}(;|$)/);
         assert.equal(session.nickname, 'wechat-nickname');
         const infoHeaders = calls[2].init.headers;
         const timestamp = infoHeaders.get('Ual-Access-Timestamp');
