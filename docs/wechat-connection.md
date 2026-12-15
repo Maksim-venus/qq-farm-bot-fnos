@@ -1,5 +1,14 @@
 # 微信连接适配与掉线诊断
 
+## 2026-12-15 subscribe 连接保活修复
+
+12-12 的修复在 12-15 再次 403（YYB-Go-Enhanced [#202](https://github.com/525815266/YYB-Go-Enhanced/issues/202)/[#203](https://github.com/525815266/YYB-Go-Enhanced/issues/203)，生态同日全挂）。官方 AndrowsSvr 客户端的完整协议：
+
+1. 扫码前连接 `wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe`，发送 `{"guid":"<32hex>","type":1,"qimei36":"<36hex>"}`，等待 ack `{"Ret":0,"Msg":"ok"}`（type=1 + qimei36，不是上游 v0.3.22 代码里的 type=2）；
+2. **该 wss 连接必须保持在线**，`pcyyb_oauth` 回调才放行；连接断开 50ms 内即回到 403 `-107`。
+
+实现：`createQrSession` 建立 subscribe 连接并保持存活（挂在 `WxLoginSession.subscribeSocket`），`confirm` 回调完成后关闭，`destroy` 兜底关闭；UA 同步更新为 12-14 的 CefView 变体。真机回归（2026-12-15 20:44）：登记 ack ok → 扫码 → callback 302 `RC_SUCCESS`；core 507/507 通过。
+
 ## 2026-12-12 pcyyb_oauth 回调 403 修复
 
 「WeChat authorization callback failed (HTTP 403)」根因：腾讯 2026-12-11 起 `pcyyb_oauth` 网关校验回调请求的官方应用宝客户端特征，旧实现的裸 `Mozilla/5.0` UA、写死 `state=web`、无 `guid`/`qimei36` Cookie 一律返回 403 `RC_NO_AUTH_ERR (-107)`。与生态内 YYB-Go-Enhanced [#198](https://github.com/525815266/YYB-Go-Enhanced/issues/198)/[#197](https://github.com/525815266/YYB-Go-Enhanced/issues/197) 同期发生，对齐其 v0.3.21 修复：

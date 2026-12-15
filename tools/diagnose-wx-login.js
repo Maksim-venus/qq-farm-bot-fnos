@@ -29,14 +29,53 @@ const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
 const QR_POLL_URL = 'https://long.open.weixin.qq.com/connect/l/qrconnect';
 const CALLBACK_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_oauth';
 const CALLBACK_REFERER = 'https://open.weixin.qq.com/';
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0 CefView/1.0 (Windows; en-us) YYBAppClient/5.10.7600.6722 Safari/537.36';
+const APPSTORE_SUBSCRIBE_URL = 'wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe';
 const OUT_DIR = path.join(__dirname, 'out');
 
 const cookies = new Map();
-// 腾讯 2026-12-11 起 pcyyb_oauth 网关校验回调请求的客户端特征：
-// guid（= OAuth state）与 qimei36 必须随 Cookie 提交，否则 403（RC_NO_AUTH_ERR -107）。
-const STATE = crypto.randomBytes(16).toString('hex');
+// 腾讯 pcyyb_oauth 网关校验回调请求的客户端特征（2026-12-15 起）：
+// 1) guid 必须经 subscribe 通道登记；
+// 2) 以该 guid 注册的 wss subscribe 连接必须保持在线，回调才放行（断开 50ms 内即 403）。
+let STATE = '';
+let SUBSCRIBE_WS = null;
 const QIMEI36 = crypto.randomBytes(18).toString('hex');
+
+async function openSubscribe(guid, qimei36) {
+    const ws = new WebSocket(APPSTORE_SUBSCRIBE_URL, { headers: { 'User-Agent': USER_AGENT } });
+    await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('subscribe handshake timed out')), 15000);
+        ws.addEventListener('message', event => {
+            const data = typeof event.data === 'string' ? event.data : String(event.data);
+            if (data.includes('"Ret":0') || data.includes('"ret":0')) { clearTimeout(timer); resolve(); }
+        });
+        ws.addEventListener('open', () => {
+            // 官方 AndrowsSvr 登记帧：type=1 + qimei36，服务器回 {"Ret":0,"Msg":"ok"}。
+            ws.send(JSON.stringify({ guid, type: 1, qimei36 }));
+        });
+        ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('subscribe handshake failed')); });
+    });
+    return ws;
+}
+
+async function mintGuid(qimei36) {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const guid = crypto.randomBytes(16);
+        guid[6] = (guid[6] & 0x0f) | 0x40;
+        guid[8] = (guid[8] & 0x3f) | 0x80;
+        const value = guid.toString('hex');
+        try {
+            SUBSCRIBE_WS = await openSubscribe(value, qimei36);
+            console.log(`  设备 guid 已登记（ack ok，连接保持在线）: ${value}`);
+            return value;
+        } catch (error) {
+            lastErr = error;
+            if (attempt === 0) await new Promise(r => setTimeout(r, 300));
+        }
+    }
+    throw lastErr;
+}
 
 function storeCookies(headers) {
     let values = [];
@@ -87,6 +126,11 @@ function sleep(ms) {
 
 async function main() {
     console.log('=== 微信扫码登录诊断 ===');
+    console.log('');
+
+    // 步骤 0：登记设备 guid
+    console.log('[0/4] 登记设备 guid（subscribe 通道）');
+    STATE = await mintGuid(QIMEI36);
     console.log('');
 
     // 步骤 1：建立会话
@@ -180,6 +224,7 @@ async function main() {
         Cookie: `${cookieHeader()}; guid=${STATE}; qimei36=${QIMEI36}`,
     });
     dump('callback', callback);
+    try { SUBSCRIBE_WS?.close(); } catch { /* ignore */ }
 
     console.log('');
     console.log('=== 结论 ===');
