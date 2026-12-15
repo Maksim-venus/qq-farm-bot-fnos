@@ -9,10 +9,12 @@ const CALLBACK_REFERER = 'https://open.weixin.qq.com/';
 const LOGIN_BUFFER_URL = 'https://yybadaccess.3g.qq.com/pc_yyb_auth/pcyyb_get_wx_login_buffer_auth';
 const USER_INFO_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_get_user_info';
 const OAUTH_APP_ID = 'wxd44977328b36e647';
-// 腾讯 2026-12-11 起 pcyyb_oauth 网关校验官方应用宝客户端特征（YYB-Go-Enhanced
-// #198/#197）：裸 Mozilla/5.0 + state=web 的回调会被 403（RC_NO_AUTH_ERR -107）。
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
+// 腾讯 pcyyb_oauth 网关校验官方应用宝客户端特征（YYB-Go-Enhanced #198/#199）：
+// 1) UA 需带 YYBAppClient 标识（2026-12-14 起为 CefView 变体）；
+// 2) 回调 guid 必须先经 subscribe 通道登记，否则 403（RC_NO_AUTH_ERR -107）。
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0 CefView/1.0 (Windows; en-us) YYBAppClient/5.10.7600.6722 Safari/537.36';
 const LOGIN_BUFFER_ACCESS_KEY = 'wgrdg373hy26ww2';
+const APPSTORE_SUBSCRIBE_URL = 'wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe';
 
 export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'expired';
 
@@ -23,6 +25,10 @@ export interface WxLoginSession {
     state?: string;
     /** 回调网关校验要求的 36 位十六进制设备标识。 */
     qimei36?: string;
+    /** 设备 guid 是否已完成 subscribe 登记。 */
+    guidRegistered?: boolean;
+    /** 保持存活的 subscribe 连接：网关要求回调期间该连接在线。 */
+    subscribeSocket?: WebSocket;
     oauthCode?: string;
     openid?: string;
     nickname?: string;
@@ -174,10 +180,66 @@ function randomHex(bytes: number): string {
     return crypto.randomBytes(bytes).toString('hex');
 }
 
+/**
+ * 建立并保持应用宝 subscribe 连接（2026-12-15 网关行为，见 YYB-Go-Enhanced #202/#203）：
+ * 官方 AndrowsSvr 客户端扫码前连接 wss://…/pcyyb/subscribe，发送
+ * {"guid":"<32hex>","type":1,"qimei36":"<36hex>"} 并等待 ack {"Ret":0,"Msg":"ok"}；
+ * 该连接必须保持在线，pcyyb_oauth 回调才放行（断开 50ms 内即 403）。
+ * 返回保持存活的连接，调用方在回调完成后负责 close。
+ */
+async function openAppstoreSubscribe(guid: string, qimei36: string): Promise<WebSocket> {
+    const timeout = 15_000;
+    const ws = new WebSocket(APPSTORE_SUBSCRIBE_URL, { headers: { 'user-agent': USER_AGENT } } as any);
+    await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('subscribe handshake timed out')), timeout);
+        ws.addEventListener('message', event => {
+            const data = typeof event.data === 'string' ? event.data : String(event.data);
+            if (data.includes('"Ret":0') || data.includes('"ret":0')) {
+                clearTimeout(timer);
+                resolve();
+            }
+        });
+        ws.addEventListener('open', () => {
+            ws.send(JSON.stringify({ guid, type: 1, qimei36 }));
+        });
+        ws.addEventListener('error', () => {
+            clearTimeout(timer);
+            reject(new Error('subscribe handshake failed'));
+        });
+    });
+    return ws;
+}
+
+async function mintAppstoreGuid(qimei36: string): Promise<{ guid: string; socket: WebSocket }> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const guid = newAppstoreGuid();
+        let socket: WebSocket;
+        try {
+            socket = await openAppstoreSubscribe(guid, qimei36);
+        } catch (error) {
+            lastError = error;
+            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 300));
+            continue;
+        }
+        return { guid, socket };
+    }
+    throw lastError instanceof Error ? lastError : new Error('Unable to register the appstore device guid');
+}
+
+/** UUIDv4 布局的 32 位十六进制设备 guid（对齐上游 newAppstoreGUID）。 */
+function newAppstoreGuid(): string {
+    const bytes = crypto.randomBytes(16);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    return bytes.toString('hex');
+}
+
 export class WxLoginService {
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
-        const state = randomHex(16);
+        const qimei36 = randomHex(18);
+        const { guid: state, socket } = await mintAppstoreGuid(qimei36);
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
@@ -187,13 +249,18 @@ export class WxLoginService {
             fast_login: '1',
             self_redirect: 'true',
         });
-        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
-        if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
-        const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
-        if (!uuid) throw new Error('Unable to parse the WeChat QR session');
-        const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
-        if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
-        return { session: { cookies, uuid, state, qimei36: randomHex(18) }, qr: qr.body };
+        try {
+            const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
+            if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
+            const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
+            if (!uuid) throw new Error('Unable to parse the WeChat QR session');
+            const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
+            if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
+            return { session: { cookies, uuid, state, guidRegistered: true, subscribeSocket: socket, qimei36 }, qr: qr.body };
+        } catch (error) {
+            try { socket.close(); } catch { /* ignore */ }
+            throw error;
+        }
     }
 
     async poll(session: WxLoginSession): Promise<ScanStatus> {
@@ -221,6 +288,21 @@ export class WxLoginService {
         if (!session.state) throw new Error('WeChat login session is missing the OAuth state');
         const qimei36 = session.qimei36 || randomHex(18);
         session.qimei36 = qimei36;
+        // guid 未登记时补建 subscribe 连接（诊断脚本直连 confirm 等场景）。
+        if (session.guidRegistered !== true) {
+            session.subscribeSocket = await openAppstoreSubscribe(session.state, qimei36).catch(() => undefined);
+            session.guidRegistered = session.subscribeSocket !== undefined;
+        }
+        try {
+            return await this.exchangeCallback(session, qimei36);
+        } finally {
+            // 回调完成（无论成败）后关闭 subscribe 连接。
+            try { session.subscribeSocket?.close(); } catch { /* ignore */ }
+            session.subscribeSocket = undefined;
+        }
+    }
+
+    private async exchangeCallback(session: WxLoginSession, qimei36: string): Promise<{ openid: string; loginBuffer: string }> {
         const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: session.state });
         const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {
             headers: {
@@ -270,5 +352,7 @@ export class WxLoginService {
         session.openid = undefined;
         session.nickname = undefined;
         session.loginBuffer = undefined;
+        try { session.subscribeSocket?.close(); } catch { /* ignore */ }
+        session.subscribeSocket = undefined;
     }
 }
