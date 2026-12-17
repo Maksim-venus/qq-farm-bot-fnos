@@ -27,8 +27,6 @@ export interface WxLoginSession {
     qimei36?: string;
     /** 设备 guid 是否已完成 subscribe 登记。 */
     guidRegistered?: boolean;
-    /** 保持存活的 subscribe 连接：网关要求回调期间该连接在线。 */
-    subscribeSocket?: WebSocket;
     oauthCode?: string;
     openid?: string;
     nickname?: string;
@@ -181,50 +179,199 @@ function randomHex(bytes: number): string {
 }
 
 /**
- * 建立并保持应用宝 subscribe 连接（2026-12-15 网关行为，见 YYB-Go-Enhanced #202/#203）：
- * 官方 AndrowsSvr 客户端扫码前连接 wss://…/pcyyb/subscribe，发送
- * {"guid":"<32hex>","type":1,"qimei36":"<36hex>"} 并等待 ack {"Ret":0,"Msg":"ok"}；
- * 该连接必须保持在线，pcyyb_oauth 回调才放行（断开 50ms 内即 403）。
- * 返回保持存活的连接，调用方在回调完成后负责 close。
+ * 常驻应用宝订阅守护（对齐 YYB-Go-Enhanced v0.3.23 appstore_subscription.go）。
+ *
+ * 2026-12-15 起网关要求：以该 guid 注册的 wss subscribe 连接必须保持在线，
+ * pcyyb_oauth 回调才放行（断开 50ms 内即 403 -107）。官方 AndrowsSvr 客户端协议：
+ *  1. 连接后发送 type=1 登记帧 {"guid","type":1,"qimei36"}，等待 {"Ret":0,"Msg":"ok"}；
+ *  2. 周期心跳（默认 300s）：WS Ping 帧（payload {"guid","type":2}）+
+ *     type=5 设备属性上报帧，等待 Pong；
+ *  3. 连接断开后自动指数退避重连（1s→30s）。
  */
-async function openAppstoreSubscribe(guid: string, qimei36: string): Promise<WebSocket> {
-    const timeout = 15_000;
+const APPSTORE_ATTRIBUTE_GUID_VERSION = '5.10.7600.6722';
+
+interface AppstoreSubscription {
+    guid: string;
+    qimei36: string;
+    socket: WebSocket;
+    connected: boolean;
+    lastPingAt: number;
+    reconnectTimer?: NodeJS.Timeout;
+    pingTimer?: NodeJS.Timeout;
+    closed: boolean;
+    backoffMs: number;
+}
+
+const appstoreSubscriptions = new Map<string, AppstoreSubscription>();
+const APPSTORE_PING_INTERVAL_MS = 300_000;
+const APPSTORE_PONG_TIMEOUT_MS = 15_000;
+const APPSTORE_MAX_SUBSCRIPTIONS = 64;
+
+/** 应用宝渠道统一设备 qimei36（官方客户端值，登记/OAuth/回调三处一致）。 */
+export const APPSTORE_QIMEI36 = '40c13e04ccc4ffd286e095a9300015718618';
+
+function appstoreAttributePayload(guid: string, qimei36: string): string {
+    const now = Math.floor(Date.now() / 1000);
+    return JSON.stringify({
+        attr: {
+            env_info: {
+                abox_version: '5.10.1399.1196',
+                androws_version: APPSTORE_ATTRIBUTE_GUID_VERSION,
+                architecture: 'x64',
+                architecture_machine: 'x64',
+                client_type: 0,
+                cpu_core_number: 8,
+                cpu_model: 'Intel(R) Core(TM) i7 CPU',
+                cpu_vendor: 'GenuineIntel',
+                directx_version: '',
+                graphics_model: '',
+                graphics_vendor: '',
+                guid,
+                hyperv_env_state: 0,
+                hyperv_fix_reboot_state: -2,
+                hyperv_state: 0,
+                image_version: '5.10.7600.2878',
+                is_auto_pre_download: 1,
+                is_open_market: 1,
+                is_support_hyperv: 1,
+                locale: 'zh-CN',
+                login_openid: '',
+                login_type: '',
+                main_version: '5.10.76.60',
+                max_disk_size: 0,
+                media_channel: '2100100012',
+                oem_type: 0,
+                physical_cpu_core_number: 8,
+                physical_memory: 16,
+                qimei: qimei36,
+                region: 'CN',
+                system_version: '10.0.26300',
+                vt_state: 1,
+                yyb_install_time: now,
+                yyb_open_time: now,
+            },
+            ext_info: { cmd_attr: '{"window_status":"1"}' },
+            installed_game_list: [],
+            running_game_list: [],
+        },
+        guid,
+        type: 5,
+    });
+}
+
+function stopSubscription(sub: AppstoreSubscription): void {
+    sub.closed = true;
+    if (sub.reconnectTimer) clearTimeout(sub.reconnectTimer);
+    if (sub.pingTimer) clearInterval(sub.pingTimer);
+    try { sub.socket.close(); } catch { /* ignore */ }
+}
+
+/** 建立一条订阅连接：握手 → type=1 登记 → 启动心跳。成功 resolve 已就绪的订阅。 */
+async function connectSubscription(guid: string, qimei36: string): Promise<AppstoreSubscription> {
+    const sub: AppstoreSubscription = { guid, qimei36, socket: undefined as unknown as WebSocket, connected: false, lastPingAt: 0, closed: false, backoffMs: 1000 };
+    await openSubscriptionSession(sub);
+    startPingLoop(sub);
+    return sub;
+}
+
+async function openSubscriptionSession(sub: AppstoreSubscription): Promise<void> {
     const ws = new WebSocket(APPSTORE_SUBSCRIBE_URL, { headers: { 'user-agent': USER_AGENT } } as any);
+    sub.socket = ws;
     await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('subscribe handshake timed out')), timeout);
+        const timeout = setTimeout(() => reject(new Error('subscribe handshake timed out')), 15_000);
+        ws.addEventListener('open', () => {
+            // 官方 AndrowsSvr 登记帧：type=1 + qimei36，服务器回 {"Ret":0,"Msg":"ok"}。
+            ws.send(JSON.stringify({ guid: sub.guid, type: 1, qimei36: sub.qimei36 }));
+        });
         ws.addEventListener('message', event => {
             const data = typeof event.data === 'string' ? event.data : String(event.data);
             if (data.includes('"Ret":0') || data.includes('"ret":0')) {
-                clearTimeout(timer);
+                clearTimeout(timeout);
+                sub.connected = true;
+                sub.backoffMs = 1000;
                 resolve();
             }
         });
-        ws.addEventListener('open', () => {
-            ws.send(JSON.stringify({ guid, type: 1, qimei36 }));
-        });
         ws.addEventListener('error', () => {
-            clearTimeout(timer);
+            clearTimeout(timeout);
             reject(new Error('subscribe handshake failed'));
         });
+        ws.addEventListener('close', () => {
+            sub.connected = false;
+            clearTimeout(timeout);
+            scheduleReconnect(sub);
+        });
     });
-    return ws;
 }
 
-async function mintAppstoreGuid(qimei36: string): Promise<{ guid: string; socket: WebSocket }> {
+function scheduleReconnect(sub: AppstoreSubscription): void {
+    if (sub.closed) return;
+    if (sub.pingTimer) { clearInterval(sub.pingTimer); sub.pingTimer = undefined; }
+    sub.reconnectTimer = setTimeout(() => {
+        sub.reconnectTimer = undefined;
+        if (sub.closed) return;
+        openSubscriptionSession(sub)
+            .then(() => startPingLoop(sub))
+            .catch(() => {
+                sub.backoffMs = Math.min(sub.backoffMs * 2, 30_000);
+                scheduleReconnect(sub);
+            });
+    }, sub.backoffMs);
+}
+
+function startPingLoop(sub: AppstoreSubscription): void {
+    if (sub.pingTimer) clearInterval(sub.pingTimer);
+    sub.pingTimer = setInterval(() => {
+        if (!sub.connected) return;
+        try {
+            // 心跳：WS Ping 帧（payload type=2）+ type=5 设备属性上报帧。
+            (sub.socket as any).ping(JSON.stringify({ guid: sub.guid, type: 2 }));
+            sub.socket.send(appstoreAttributePayload(sub.guid, sub.qimei36));
+            sub.lastPingAt = Date.now();
+        } catch {
+            sub.connected = false;
+        }
+    }, APPSTORE_PING_INTERVAL_MS);
+}
+
+/**
+ * 取一条已登记的订阅守护：同 guid 复用现有连接，否则新建。
+ * 回调完成后调用 releaseAppstoreSubscription 释放引用（LRU 上限淘汰）。
+ */
+async function acquireAppstoreSubscription(guid: string, qimei36: string): Promise<AppstoreSubscription> {
+    const key = `pcyyb:${guid}`;
+    const existing = appstoreSubscriptions.get(key);
+    if (existing && existing.connected) return existing;
+    if (existing) stopSubscription(existing);
+    appstoreSubscriptions.delete(key);
+    while (appstoreSubscriptions.size >= APPSTORE_MAX_SUBSCRIPTIONS) {
+        const oldest = appstoreSubscriptions.keys().next().value;
+        if (oldest === undefined) break;
+        const victim = appstoreSubscriptions.get(oldest);
+        appstoreSubscriptions.delete(oldest);
+        if (victim) stopSubscription(victim);
+    }
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
-        const guid = newAppstoreGuid();
-        let socket: WebSocket;
         try {
-            socket = await openAppstoreSubscribe(guid, qimei36);
+            const sub = await connectSubscription(guid, qimei36);
+            appstoreSubscriptions.set(key, sub);
+            return sub;
         } catch (error) {
             lastError = error;
             if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 300));
-            continue;
         }
-        return { guid, socket };
     }
     throw lastError instanceof Error ? lastError : new Error('Unable to register the appstore device guid');
+}
+
+function releaseAppstoreSubscription(guid: string): void {
+    const key = `pcyyb:${guid}`;
+    const sub = appstoreSubscriptions.get(key);
+    if (sub) {
+        appstoreSubscriptions.delete(key);
+        stopSubscription(sub);
+    }
 }
 
 /** UUIDv4 布局的 32 位十六进制设备 guid（对齐上游 newAppstoreGUID）。 */
@@ -238,8 +385,9 @@ function newAppstoreGuid(): string {
 export class WxLoginService {
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
-        const qimei36 = randomHex(18);
-        const { guid: state, socket } = await mintAppstoreGuid(qimei36);
+        const qimei36 = APPSTORE_QIMEI36;
+        const state = newAppstoreGuid();
+        await acquireAppstoreSubscription(state, qimei36);
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
@@ -249,18 +397,13 @@ export class WxLoginService {
             fast_login: '1',
             self_redirect: 'true',
         });
-        try {
-            const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
-            if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
-            const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
-            if (!uuid) throw new Error('Unable to parse the WeChat QR session');
-            const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
-            if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
-            return { session: { cookies, uuid, state, guidRegistered: true, subscribeSocket: socket, qimei36 }, qr: qr.body };
-        } catch (error) {
-            try { socket.close(); } catch { /* ignore */ }
-            throw error;
-        }
+        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
+        if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
+        const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
+        if (!uuid) throw new Error('Unable to parse the WeChat QR session');
+        const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
+        if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
+        return { session: { cookies, uuid, state, guidRegistered: true, qimei36 }, qr: qr.body };
     }
 
     async poll(session: WxLoginSession): Promise<ScanStatus> {
@@ -286,19 +429,18 @@ export class WxLoginService {
     async confirm(session: WxLoginSession): Promise<{ openid: string; loginBuffer: string }> {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
         if (!session.state) throw new Error('WeChat login session is missing the OAuth state');
-        const qimei36 = session.qimei36 || randomHex(18);
+        const qimei36 = session.qimei36 || APPSTORE_QIMEI36;
         session.qimei36 = qimei36;
-        // guid 未登记时补建 subscribe 连接（诊断脚本直连 confirm 等场景）。
+        // guid 未登记时补建订阅守护（诊断脚本直连 confirm 等场景）。
         if (session.guidRegistered !== true) {
-            session.subscribeSocket = await openAppstoreSubscribe(session.state, qimei36).catch(() => undefined);
-            session.guidRegistered = session.subscribeSocket !== undefined;
+            await acquireAppstoreSubscription(session.state, qimei36);
+            session.guidRegistered = true;
         }
         try {
             return await this.exchangeCallback(session, qimei36);
         } finally {
-            // 回调完成（无论成败）后关闭 subscribe 连接。
-            try { session.subscribeSocket?.close(); } catch { /* ignore */ }
-            session.subscribeSocket = undefined;
+            // 回调完成后释放该 guid 的订阅守护。
+            releaseAppstoreSubscription(session.state);
         }
     }
 
@@ -352,7 +494,6 @@ export class WxLoginService {
         session.openid = undefined;
         session.nickname = undefined;
         session.loginBuffer = undefined;
-        try { session.subscribeSocket?.close(); } catch { /* ignore */ }
-        session.subscribeSocket = undefined;
+        if (session.state) releaseAppstoreSubscription(session.state);
     }
 }

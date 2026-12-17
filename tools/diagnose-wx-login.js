@@ -34,12 +34,62 @@ const APPSTORE_SUBSCRIBE_URL = 'wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe';
 const OUT_DIR = path.join(__dirname, 'out');
 
 const cookies = new Map();
-// 腾讯 pcyyb_oauth 网关校验回调请求的客户端特征（2026-12-15 起）：
-// 1) guid 必须经 subscribe 通道登记；
-// 2) 以该 guid 注册的 wss subscribe 连接必须保持在线，回调才放行（断开 50ms 内即 403）。
+// 腾讯 pcyyb_oauth 网关校验（2026-12-15 起，对齐 YYB-Go-Enhanced v0.3.23）：
+// 1) guid 经 subscribe 通道 type=1 登记帧（带 qimei36）登记，等 ack {"Ret":0}；
+// 2) 该 wss 连接必须保持在线（300s 心跳：WS Ping type=2 + type=5 属性上报）；
+// 3) qimei36 用官方客户端固定值，登记/OAuth/回调三处一致。
+const APPSTORE_QIMEI36 = '40c13e04ccc4ffd286e095a9300015718618';
 let STATE = '';
 let SUBSCRIBE_WS = null;
-const QIMEI36 = crypto.randomBytes(18).toString('hex');
+
+function appstoreAttributePayload(guid, qimei36) {
+    const now = Math.floor(Date.now() / 1000);
+    return JSON.stringify({
+        attr: {
+            env_info: {
+                abox_version: '5.10.1399.1196',
+                androws_version: '5.10.7600.6722',
+                architecture: 'x64',
+                architecture_machine: 'x64',
+                client_type: 0,
+                cpu_core_number: 8,
+                cpu_model: 'Intel(R) Core(TM) i7 CPU',
+                cpu_vendor: 'GenuineIntel',
+                directx_version: '',
+                graphics_model: '',
+                graphics_vendor: '',
+                guid,
+                hyperv_env_state: 0,
+                hyperv_fix_reboot_state: -2,
+                hyperv_state: 0,
+                image_version: '5.10.7600.2878',
+                is_auto_pre_download: 1,
+                is_open_market: 1,
+                is_support_hyperv: 1,
+                locale: 'zh-CN',
+                login_openid: '',
+                login_type: '',
+                main_version: '5.10.76.60',
+                max_disk_size: 0,
+                media_channel: '2100100012',
+                oem_type: 0,
+                physical_cpu_core_number: 8,
+                physical_memory: 16,
+                qimei: qimei36,
+                region: 'CN',
+                system_version: '10.0.26300',
+                vt_state: 1,
+                yyb_install_time: now,
+                yyb_open_time: now,
+            },
+            ext_info: { cmd_attr: '{"window_status":"1"}' },
+            installed_game_list: [],
+            running_game_list: [],
+        },
+        guid,
+        type: 5,
+    });
+}
 
 async function openSubscribe(guid, qimei36) {
     const ws = new WebSocket(APPSTORE_SUBSCRIBE_URL, { headers: { 'User-Agent': USER_AGENT } });
@@ -55,6 +105,14 @@ async function openSubscribe(guid, qimei36) {
         });
         ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('subscribe handshake failed')); });
     });
+    // 300s 心跳：WS Ping（payload type=2）+ type=5 设备属性上报。
+    const pingTimer = setInterval(() => {
+        try {
+            ws.ping(JSON.stringify({ guid, type: 2 }));
+            ws.send(appstoreAttributePayload(guid, qimei36));
+        } catch { clearInterval(pingTimer); }
+    }, 300000);
+    ws._pingTimer = pingTimer;
     return ws;
 }
 
@@ -67,7 +125,7 @@ async function mintGuid(qimei36) {
         const value = guid.toString('hex');
         try {
             SUBSCRIBE_WS = await openSubscribe(value, qimei36);
-            console.log(`  设备 guid 已登记（ack ok，连接保持在线）: ${value}`);
+            console.log(`  设备 guid 已登记（ack ok，守护连接 + 300s 心跳在线）: ${value}`);
             return value;
         } catch (error) {
             lastErr = error;
@@ -130,7 +188,7 @@ async function main() {
 
     // 步骤 0：登记设备 guid
     console.log('[0/4] 登记设备 guid（subscribe 通道）');
-    STATE = await mintGuid(QIMEI36);
+    STATE = await mintGuid(APPSTORE_QIMEI36);
     console.log('');
 
     // 步骤 1：建立会话
@@ -221,7 +279,7 @@ async function main() {
     const cbParams = new URLSearchParams({ login_type: 'WX', code: oauthCode, state: STATE });
     const callback = await httpGet(`${CALLBACK_URL}?${cbParams}`, 35000, {
         Referer: CALLBACK_REFERER,
-        Cookie: `${cookieHeader()}; guid=${STATE}; qimei36=${QIMEI36}`,
+        Cookie: `${cookieHeader()}; guid=${STATE}; qimei36=${APPSTORE_QIMEI36}`,
     });
     dump('callback', callback);
     try { SUBSCRIBE_WS?.close(); } catch { /* ignore */ }
