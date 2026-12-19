@@ -9,6 +9,7 @@ const { readKnownFriendGidsCache, writeKnownFriendGidsCache } = require('./gid-c
 const { normalizeFnosAltAccount } = require('../../services/farm/fnos-alt-account');
 // 图鉴奖励领取 / 自动完成图鉴（奶茶扩展功能已于 2026-11-15 下架）
 const { normalizeFnosIllustratedAuto } = require('../../services/fnos-illustrated-auto');
+const { normalizeFnosQiongniangAuto } = require('../../services/fnos-qiongniang-activity');
 
 const {
     globalConfig,
@@ -129,6 +130,7 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         // 大号/小号
         fnosAltAccount: { ...cfg.fnosAltAccount },
         fnosIllustratedAuto: { ...cfg.fnosIllustratedAuto }, // 图鉴奖励领取 / 自动完成图鉴
+        fnosQiongniangAuto: { ...cfg.fnosQiongniangAuto },
         fnosStealRatio: { ...cfg.fnosStealRatio }, // 偷收比
         fnosQuietPriority: { ...cfg.fnosQuietPriority }, // 自己收菜优先 / 空闲时只保留心跳
         fnosRanch: { ...cfg.fnosRanch }, // 2026-11-16 牧场增强
@@ -317,6 +319,13 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
         next.fnosIllustratedAuto = normalizeFnosIllustratedAuto(cfg.fnosIllustratedAuto, next.fnosIllustratedAuto);
         if (JSON.stringify(next.fnosIllustratedAuto) !== beforeIll) {
             try { require('../../services/fnos-illustrated-auto').onFnosIllustratedAutoConfigChanged(); } catch { /* ignore */ }
+        }
+    }
+    if (cfg.fnosQiongniangAuto !== undefined && cfg.fnosQiongniangAuto !== null) {
+        const beforeQiongniang = JSON.stringify(next.fnosQiongniangAuto || null);
+        next.fnosQiongniangAuto = normalizeFnosQiongniangAuto(cfg.fnosQiongniangAuto, next.fnosQiongniangAuto);
+        if (JSON.stringify(next.fnosQiongniangAuto) !== beforeQiongniang) {
+            try { require('../../services/fnos-qiongniang-activity').onFnosQiongniangConfigChanged(); } catch { /* ignore */ }
         }
     }
     // 2026-11-16 牧场增强（等大号、图鉴、轮换值守、好友牧场）

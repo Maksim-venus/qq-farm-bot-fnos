@@ -363,6 +363,7 @@ function createDataProvider(options: DataProviderOptions) {
                 'autoAcceptHarvestStealSteal',
                 'fnosAltAccount', // 大号/小号
                 'fnosIllustratedAuto', // 图鉴奖励领取 / 自动完成图鉴
+                'fnosQiongniangAuto',
                 'fnosStealRatio', // 偷收比
                 'fnosQuietPriority', // 自己收菜优先 / 空闲时只保留心跳
                 'fnosRanch', // 2026-11-16 牧场增强

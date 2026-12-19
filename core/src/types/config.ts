@@ -119,6 +119,10 @@ export interface AccountConfig {
     autoClaimRewards: boolean;
     autoComplete: boolean;
   };
+  /** 琼酿换万金自动领种子、酿造、升级与分享出售（见 services/fnos-qiongniang-activity.ts） */
+  fnosQiongniangAuto?: {
+    enabled: boolean;
+  };
   /**
    * 在线期间来偷菜的自动删除（键名沿用旧的 fnosStealRatio）。
    * 2026-11-23 起偷收比阈值 / 忽略申请 / Bark / 筛选 / 自动删除已下架，旧字段读取时丢弃。

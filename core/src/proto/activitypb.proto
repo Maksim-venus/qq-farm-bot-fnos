@@ -236,6 +236,7 @@ message QingMeiBrewData {
     int64 base_price = 7;
     repeated int64 ingredient_item_ids = 8 [packed = true];
     int64 guaranteed_price = 9;
+    int64 reward_item_id = 10;
 }
 
 message QixiBridgeStage {
