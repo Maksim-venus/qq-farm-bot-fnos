@@ -47,7 +47,7 @@ function visitStrategyRef(): any {
 
 // 节奏参数。服务端对进出好友农场似乎有速率/配额限制：早期版本一轮连探 60~75 位（约 3 RPC/s）之后，
 // 网关会对所有请求彻底静默（pending 挂十几秒、无任何入站数据），最后心跳三连失败掉线。
-//
+
 // 真正的安全线是「瞬时速率」——批内 SYNC_GAP_MS 固定 2 秒不动，一位好友两个 RPC，约 0.9 RPC/s。
 // 轮次配额和轮间间隔则是自适应的（见 planNextSyncPacing）：干净跑完一轮就加速加量，
 // 一旦让路就立刻回到基线并且当天不再上调。这样 200 位好友在健康连接上半小时内补齐，
@@ -234,7 +234,7 @@ async function runFriendPetSyncRound(): Promise<FriendPetSyncResult> {
     if (isFullSyncDoneToday()) return { outcome: 'fresh', reason: 'done_today' };
     // 安静时段不进好友农场，与 checkFriends 保持一致；窗口结束后下一次定时检查会接上
     if (visitStrategyRef().inFriendQuietHours()) return { outcome: 'skipped', reason: 'quiet_hours' };
-    // [fnos-fork] 空闲时只保留心跳 / 自己收菜优先：静默中或自家作物正在成熟时跳过本轮
+    // 空闲时只保留心跳 / 自己收菜优先：静默中或自家作物正在成熟时跳过本轮
     if (require('../fnos-quiet-priority').shouldPauseBackgroundSync()) return { outcome: 'skipped', reason: 'quiet_hours' };
 
     const state: any = getUserState();
@@ -400,7 +400,7 @@ function scheduleNextSyncRound(delayMs: number): void {
     if (!syncTimerActive) return;
     const generation = syncGeneration;
     petSyncScheduler.setTimeoutTask('friend_pet_sync_round', Math.max(1000, delayMs), async () => {
-        // [fnos-fork] 2026-11-17 宠物同步是杂项：自家收获 / 偷菜 / 帮忙即将到点或好友巡查在跑时先不做，30 秒后再看
+        // 2026-11-17 宠物同步是杂项：自家收获 / 偷菜 / 帮忙即将到点或好友巡查在跑时先不做，30 秒后再看
         let fnosMiscWait = false;
         try { fnosMiscWait = !!require('../fnos-timetable').miscShouldWait(); } catch { fnosMiscWait = false; }
         if (fnosMiscWait) { scheduleNextSyncRound(30_000); return; }

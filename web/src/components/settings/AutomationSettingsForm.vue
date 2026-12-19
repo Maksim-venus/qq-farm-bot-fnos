@@ -24,7 +24,7 @@ export type AutomationSettingsFormModel = Pick<
   | 'autoAcceptHarvestStealHarvest'
   | 'autoAcceptHarvestStealSteal'
 > & { emailClaimHour: number | string }
-& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands'>> // [fnos-fork] 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地
+& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands'>> // 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地
 
 withDefaults(defineProps<{
   inRanch?: boolean
@@ -70,7 +70,7 @@ const ranchSwitches = [
   ['ranch_share', '每日分享礼包'],
   ['ranch_daily_benefit', '每日商城福利'],
 ] as const
-// [fnos-fork] 2026-11-17 给好友加牧草的来源
+// 2026-11-17 给好友加牧草的来源
 const fnosFriendFeedSources = [
   { value: 'warehouse', label: '仓库牧草（默认）' },
   { value: 'gold', label: '金币（约 60/份）' },
@@ -139,9 +139,9 @@ const ranchFeedStages = [
             </div>
             <div class="automation-setting-item">
               <BaseInput v-model.number="settings.automation.ranch_check_minutes" class="w-full" label="巡查间隔（分钟）" type="number" min="1" max="60" step="1" />
-              <!-- [fnos-fork] 2026-11-17 农牧严格交替后此项不再决定何时进牧场 -->
+              <!-- 2026-11-17 农牧严格交替后此项不再决定何时进牧场 -->
               <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                [fnos-fork] 现在农场一轮做完就进牧场、牧场一轮做完就回农场，这一项不再决定何时进牧场（保留只为兼容旧配置）。
+                现在农场一轮做完就进牧场、牧场一轮做完就回农场，这一项不再决定何时进牧场（保留只为兼容旧配置）。
               </p>
             </div>
           </div>
@@ -185,7 +185,7 @@ const ranchFeedStages = [
           />
         </section>
 
-        <!-- [fnos-fork] 2026-11-16 牧场增强：轮换值守、小号等大号、牧场图鉴、好友牧场（2026-11-17 起随上游移到「牧场 → 策略」页，随「保存牧场策略」保存到 fnosRanch） -->
+        <!-- 2026-11-16 牧场增强：轮换值守、小号等大号、牧场图鉴、好友牧场（2026-11-17 起随后移到「牧场 → 策略」页，随「保存牧场策略」保存到 fnosRanch） -->
         <section v-if="panel === 'automation' && settings.fnosRanch" class="farm-card rounded-2xl p-4" data-testid="fnos-ranch">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400">
@@ -200,7 +200,7 @@ const ranchFeedStages = [
               </p>
             </div>
           </div>
-          <!-- [fnos-fork] 2026-12-09 云端作物/种子/物品对照数据：版本与最后同步时间 -->
+          <!-- 2026-12-09 云端作物/种子/物品对照数据：版本与最后同步时间 -->
           <FnosGameDataStatus class="mb-3" />
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="automation-setting-item">
@@ -210,32 +210,32 @@ const ranchFeedStages = [
               <BaseInput v-model.number="settings.fnosRanch.altHoldFallbackMinutes" class="w-full" label="农场超时为 0 时牧场最长等（分钟）" type="number" min="5" max="720" step="5" :disabled="!settings.fnosRanch.altHold" />
             </div>
             <div class="automation-setting-item">
-              <!-- [fnos-fork] 2026-11-17 普通图鉴 + 巨大图鉴（重量分等级奖励），默认开，约 30 分钟检查一次，有红点时提前 -->
+              <!-- 2026-11-17 普通图鉴 + 巨大图鉴（重量分等级奖励），默认开，约 30 分钟检查一次，有红点时提前 -->
               <BaseSwitch v-model="settings.fnosRanch.illustratedAutoClaim" label="牧场图鉴 / 巨大图鉴奖励自动领取" title="普通图鉴等级奖励和巨大图鉴重量分奖励；约 30 分钟随牧场巡查检查一次，收到图鉴红点时提前，「空闲时只保留心跳」期间暂停" />
             </div>
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.illustratedAutoComplete" label="自动完成牧场图鉴（买幼崽优先缺的）" />
             </div>
             <div class="automation-setting-item">
-              <!-- [fnos-fork] 牧歌初启成长手册：已完成任务奖励 + 积分档位奖励，默认开 -->
+              <!-- 牧歌初启成长手册：已完成任务奖励 + 积分档位奖励，默认开 -->
               <BaseSwitch v-model="settings.fnosRanch.mugeAutoClaim" label="牧歌初启成长手册奖励自动领取" title="成长手册里所有已完成任务的奖励和积分档位奖励；约 30 分钟随牧场巡查检查一次，活动未开始 / 已结束 / 已领完时静默" />
             </div>
             <div class="automation-setting-item">
-              <!-- [fnos-fork] 2026-12-09 以薯换福（农场活动）：只领每日免费红薯种子，默认开；兑换 / 卖蜜薯抓包里没有，未做 -->
+              <!-- 2026-12-09 以薯换福（农场活动）：只领每日免费红薯种子，默认开；兑换 / 卖蜜薯抓包里没有，未做 -->
               <BaseSwitch v-model="settings.fnosRanch.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" title="农场活动「以薯换福」每天可免费领一次红薯种子（不消耗任何东西）；账号运行时约 30 分钟检查一次，当天领过 / 活动已结束（2026-12-09 23:59:59）后不再请求" data-testid="fnos-yishu-seed" />
             </div>
             <div class="automation-setting-item">
-              <!-- [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及季度奖励）自动领取，默认开 -->
+              <!-- 2026-12-09 节令日历：开放中节令的基础奖励（及季度奖励）自动领取，默认开 -->
               <BaseSwitch v-model="settings.fnosRanch.solarAutoClaim" label="节令日历：节令奖励自动领取" title="每个节令开放期间（约 7 天）可免费领一次基础奖励，季度奖励在服务器标记可领时一起领；节令 0 点开放后几分钟内领取，没有可领的就睡到下一个节令开放" data-testid="fnos-solar-claim" />
             </div>
             <div class="automation-setting-item">
-              <!-- [fnos-fork] 2026-12-09 节令日历：按官方配置答案自动答题，默认开；没有答案 / 答错过的题不猜 -->
+              <!-- 2026-12-09 节令日历：按官方配置答案自动答题，默认开；没有答案 / 答错过的题不猜 -->
               <BaseSwitch v-model="settings.fnosRanch.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按游戏官方配置里的正确答案作答，答对再领一份奖励；配置里没有答案、或这个答案被服务器判错过时跳过并写日志，不随机猜" data-testid="fnos-solar-answer" />
             </div>
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.friendFeed" label="给好友加牧草" />
             </div>
-            <!-- [fnos-fork] 2026-11-17 加草来源：默认用农场仓库牧草（7001），可改金币 -->
+            <!-- 2026-11-17 加草来源：默认用农场仓库牧草（7001），可改金币 -->
             <div class="automation-setting-item">
               <BaseSelect v-model="settings.fnosRanch.friendFeedSource" label="加草来源" :options="fnosFriendFeedSources" :disabled="!settings.fnosRanch.friendFeed" />
             </div>
@@ -288,7 +288,7 @@ const ranchFeedStages = [
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.automation.land_upgrade" class="automation-setting-item" label="自动升级土地" />
             </div>
-            <!-- [fnos-fork] 2026-11-16 最后 X 块地只种牧草 -->
+            <!-- 2026-11-16 最后 X 块地只种牧草 -->
             <template v-if="settings.fnosGrassLands">
               <div class="automation-setting-item" data-testid="fnos-grass-lands">
                 <BaseInput v-model.number="settings.fnosGrassLands.count" class="w-full" label="最后 X 块地只种牧草（0=关闭）" type="number" min="0" max="24" step="1" />
@@ -563,7 +563,7 @@ const ranchFeedStages = [
           </p>
         </section>
 
-        <!-- [fnos-fork] 自己收菜优先 / 空闲时只保留心跳（2026-11-16 加入，随「保存自动控制」一起保存） -->
+        <!-- 自己收菜优先 / 空闲时只保留心跳（2026-11-16 加入，随「保存自动控制」一起保存） -->
         <section v-if="settings.fnosQuietPriority" class="farm-card rounded-2xl p-4" data-testid="fnos-quiet-priority">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-900/25 dark:text-emerald-400">
@@ -594,12 +594,12 @@ const ranchFeedStages = [
             自己收菜优先：按自家作物的成熟时间准点巡田；成熟前后十几秒内好友巡查先暂停让路；收完后下一块几秒内（上面的秒数）也要成熟时，先不补种，等那块成熟一起收、一起种（最多连续合并 3 次）。
             大小号协作里开启「成熟作物先留给大号偷」的小号不受影响：仍然等大号偷过（或超时）才收，不抢点、不合并。
           </p>
-          <!-- [fnos-fork] 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数 -->
+          <!-- 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数 -->
           <div class="grid grid-cols-1 mt-3 gap-2 sm:grid-cols-2" data-testid="fnos-timetable">
             <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosQuietPriority.timetableSteal" class="automation-setting-item" label="按时间表偷菜" />
             </div>
-            <!-- [fnos-fork] 2026-11-17 用户要求「扫描频率做成可填写的，默认 5 分钟」：直接填分钟数（1～60） -->
+            <!-- 2026-11-17 用户要求「扫描频率做成可填写的，默认 5 分钟」：直接填分钟数（1～60） -->
             <BaseInput v-model.number="settings.fnosQuietPriority.friendScanMinutes" label="好友列表扫描间隔 (分钟，默认 5)" type="number" min="1" max="60" step="1" placeholder="5" data-testid="fnos-friend-scan-minutes" />
             <BaseInput v-model.number="settings.fnosQuietPriority.ownLeadSec" label="自家到期前提前 (秒)" type="number" min="0" max="10" />
           </div>
@@ -618,7 +618,7 @@ const ranchFeedStages = [
           </p>
         </section>
 
-        <!-- [fnos-fork] 图鉴（2026-10-28 加入，2026-11-15 从「活动设置」移到这里，随「保存自动控制」一起保存） -->
+        <!-- 图鉴（2026-10-28 加入，2026-11-15 从「活动设置」移到这里，随「保存自动控制」一起保存） -->
         <section v-if="settings.fnosIllustratedAuto" class="farm-card rounded-2xl p-4" data-testid="fnos-illustrated-auto">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400">
@@ -629,7 +629,7 @@ const ranchFeedStages = [
                 图鉴
               </h4>
               <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                <!-- [fnos-fork] 2026-11-17 -->
+                <!-- 2026-11-17 -->
                 账号运行时约每 30 分钟检查一次作物图鉴和变异图鉴的可领奖励（收到图鉴红点时提前；自动完成图鉴约每 10 分钟），保存后约 12 秒先执行一次；牧场图鉴 / 巨大图鉴在牧场空间「飞牛增强」里
               </p>
             </div>

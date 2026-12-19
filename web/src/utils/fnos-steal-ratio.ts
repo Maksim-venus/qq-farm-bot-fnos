@@ -1,5 +1,5 @@
 /**
- * [fnos-fork] 在线期间来偷菜的自动删除（文件名沿用旧的 steal-ratio）
+ * 在线期间来偷菜的自动删除（文件名沿用旧的 steal-ratio）
  *
  * 2026-11-23 起偷收比阈值 / 忽略申请 / Bark / 好友页筛选 / 自动删除已下架，
  * 旧配置里的这些字段读取时直接丢弃，只认 autoDeleteOnlineStealer。

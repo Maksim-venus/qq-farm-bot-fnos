@@ -1,4 +1,4 @@
-// [fnos-fork] 地块卡片单块施肥按钮：禁用规则与挂载方式。
+// 地块卡片单块施肥按钮：禁用规则与挂载方式。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -55,7 +55,7 @@ test('card buttons are mounted through the card slot, gated by the manual-fertil
   assert.match(card, /<slot name="actions" \/>/)
   assert.match(panel, /<template v-if="showManualFertilizerButtons && !selecting" #actions>\s*<FnosLandFertilizeButtons/)
   assert.match(panel, /show_manual_fertilizer !== false/)
-  // 单块施肥沿用上游指定土地的施肥接口，只传这一块地。
+  // 单块施肥沿用原有指定土地的施肥接口，只传这一块地。
   assert.match(buttons, /farmStore\.fertilizeAll\(accountId, type, \[landId\]\)/)
   // 按钮点击不能冒泡成「打开土地详情」。
   assert.match(buttons, /@click\.stop="fertilize\(/)

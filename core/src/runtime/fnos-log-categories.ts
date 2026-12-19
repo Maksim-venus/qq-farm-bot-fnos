@@ -1,10 +1,10 @@
 /**
- * [fnos-fork] 运行日志分类：把「偷菜日志」「报错日志」从全量运行日志里拆出来。
+ * 运行日志分类：把「偷菜日志」「报错日志」从全量运行日志里拆出来。
  *
- * - 全量日志（globalLogs）仍由上游维护，最多 1000 条，不受影响；
+ * - 全量日志（globalLogs）仍由原有维护，最多 1000 条，不受影响；
  * - 这里为每个分类各维护一个独立的内存环形缓冲（各 1000 条），
  *   所以分类视图不会被刷屏的普通日志挤掉；
- * - 只在内存里，不写任何新文件（app.log 仍是上游原样）。
+ * - 只在内存里，不写任何新文件（app.log 仍是原有实现）。
  *
  * 分类规则（偷菜）：
  *   1. meta.event = 照顾好友 且 meta.actions 里有「偷N」；
@@ -21,7 +21,7 @@ export type FnosErrorLevel = 'error' | 'warn' | '';
 
 export const FNOS_LOG_CATEGORY_CAP = 1000;
 
-const STEAL_EVENTS = new Set(['偷菜后出售', '小号留菜', 'ranch_steal']); // [fnos-fork] 2026-11-17 牧场偷取也进偷菜日志
+const STEAL_EVENTS = new Set(['偷菜后出售', '小号留菜', 'ranch_steal']); // 2026-11-17 牧场偷取也进偷菜日志
 const STEAL_ACTION_RE = /^偷\d/;
 const STEAL_MSG_RE = /偷\d|偷取|偷菜|被偷|偷大号/;
 const ERROR_RESULTS = new Set(['error', 'failed', 'fail']);
@@ -109,11 +109,11 @@ export function clearFnosCategoryLogs(accountId = ''): void {
     }
 }
 
-// ============ [fnos-fork] 2026-11-17 农场 / 牧场日志分开 ============
-export type FnosLogSpace = 'farm' | 'ranch' | 'all' | ''; // [fnos-fork] all = 农场、牧场各取一份再合并（运行日志「全部」）
+// ============ 2026-11-17 农场 / 牧场日志分开 ============
+export type FnosLogSpace = 'farm' | 'ranch' | 'all' | ''; // all = 农场、牧场各取一份再合并（运行日志「全部」）
 
 /**
- * 牧场日志：meta.module = ranch，或 meta.event 以 ranch_ / fnos牧场 / fnos好友牧场 开头（上游 PR #139 起牧场任务、分享礼包也改为 module=ranch；
+ * 牧场日志：meta.module = ranch，或 meta.event 以 ranch_ / fnos牧场 / fnos好友牧场 开头（功能 PR #139 起牧场任务、分享礼包也改为 module=ranch；
  * 旧日志仍按 event 归到牧场），或 tag = 牧场。其余都算农场日志（含好友、仓库、任务、系统）。
  */
 export function isFnosRanchLog(entry: any): boolean {

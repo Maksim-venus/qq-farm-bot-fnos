@@ -183,7 +183,7 @@ function log(arg1: string, arg2: string | object | null, arg3: any = null): void
     const safeMeta = normalizeMeta(meta);
     if (!safeMeta.module) safeMeta.module = inferModuleFromTag(tag);
     const displayTag = resolveModuleTag(safeMeta.module);
-    const finalMsg = require('./fnos-log-throttle').fnosThrottleLogMessage(displayTag, rawMsg, safeMeta); // [fnos-fork] 刷屏提示每小时只记一次
+    const finalMsg = require('./fnos-log-throttle').fnosThrottleLogMessage(displayTag, rawMsg, safeMeta); // 刷屏提示每小时只记一次
     if (finalMsg === null) return;
     const msg: string = finalMsg;
     coreLogger.info(msg, { tag: displayTag, ...safeMeta });
@@ -197,7 +197,7 @@ function logWarn(arg1: string, arg2: string | object | null, arg3: any = null): 
     const safeMeta = normalizeMeta(meta);
     if (!safeMeta.module) safeMeta.module = inferModuleFromTag(tag);
     const displayTag = resolveModuleTag(safeMeta.module);
-    const finalMsg = require('./fnos-log-throttle').fnosThrottleLogMessage(displayTag, rawMsg, safeMeta); // [fnos-fork] 刷屏提示每小时只记一次
+    const finalMsg = require('./fnos-log-throttle').fnosThrottleLogMessage(displayTag, rawMsg, safeMeta); // 刷屏提示每小时只记一次
     if (finalMsg === null) return;
     const msg: string = finalMsg;
     coreLogger.warn(msg, { tag: displayTag, ...safeMeta });

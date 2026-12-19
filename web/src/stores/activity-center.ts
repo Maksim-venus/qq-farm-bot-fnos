@@ -309,7 +309,7 @@ export interface WeatherActivityDto {
     darkCloudBottle: ActivityItemDto
     lightningSense: ActivityItemDto & { effectPerItemPercent?: number, effectPercent?: number, passive?: boolean, active?: boolean }
   }
-  // The upstream layout calls these id/type. For the capture-verified local DTO,
+  // The original layout calls these id/type. For the capture-verified local DTO,
   // id is WeatherStatus.weather_type (field 1) and type is status (field 2).
   weather: { id: string, type: string, typeName: string | null, statusName: string, beginTime: number | null, endTime: number | null, active: boolean } | null
   friends: WeatherFriendDto[]
@@ -1246,8 +1246,8 @@ function normalizeWeather(value: unknown): WeatherActivityDto | null {
   const localInventory = records(raw.inventory)
   const localActivity = record(raw.activity)
   const localOwnWeather = record(first(raw.ownWeather, raw.own_weather))
-  // The capture-verified service exposes a richer DTO than the upstream view.
-  // Adapt it here so the upstream layout can be retained without changing the
+  // The capture-verified service exposes a richer DTO than the original view.
+  // Adapt it here so the original layout can be retained without changing the
   // verified field-107 collection and field-140 research operations.
   if (Array.isArray(raw.inventory) || Object.keys(localOwnWeather).length > 0) {
     const itemNames: Record<string, string> = {

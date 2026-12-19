@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// [fnos-fork] 地块卡片上的「普通肥」「有机肥」按钮：点一下只给这一块地施肥。
-// 上游 PR #105 把单块施肥移到了「选择土地」批量模式，这里在卡片上补回直达入口，上游的选地施肥、一键施肥保持不变。
+// 地块卡片上的「普通肥」「有机肥」按钮：点一下只给这一块地施肥。
+// 功能 PR #105 把单块施肥移到了「选择土地」批量模式，这里在卡片上补回直达入口，原有的选地施肥、一键施肥保持不变。
 import type { FnosCardFertilizerType } from '@/utils/fnos-land-fertilize'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
@@ -140,7 +140,7 @@ async function fertilize(type: FnosCardFertilizerType, name: string) {
   cursor: not-allowed;
   opacity: 0.6;
 }
-/* 很窄的卡片只留图标，避免撑破卡片；[fnos-fork] 土地详情改成 6×4 方块后放宽到 140px，文字不再被截成「普…」 */
+/* 很窄的卡片只留图标，避免撑破卡片；土地详情改成 6×4 方块后放宽到 140px，文字不再被截成「普…」 */
 @container (max-width: 140px) {
   .fnos-fert__label {
     display: none;

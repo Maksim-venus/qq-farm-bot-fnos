@@ -1,4 +1,4 @@
-// [fnos-fork] 游戏公告：已读/类型文案、图片走网关前缀、弹窗不用 v-html
+// 游戏公告：已读/类型文案、图片走网关前缀、弹窗不用 v-html
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

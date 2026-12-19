@@ -1,4 +1,4 @@
-// [fnos-fork] 2026.10.21.3 大小号协作：不偷大号的菜、只给大号放捣乱。
+// 2026.10.21.3 大小号协作：不偷大号的菜、只给大号放捣乱。
 // 真实 store（不 mock 配置读取）+ 真实 friend/scheduler、visit-plan、visit-strategy，只模拟网络（friend/api）。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,12 +25,12 @@ require.cache[dist('utils/utils')] = { id: dist('utils/utils'), filename: dist('
     log: (t, m) => logs.push(`${t}|${m}`), logWarn: (t, m) => logs.push(`${t}|WARN|${m}`),
 } };
 require.cache[dist('utils/network')] = { id: dist('utils/network'), filename: dist('utils/network'), loaded: true,
-    exports: { getUserState: () => ({ gid: MY_GID, accountId: '5', exp: 0 }), networkEvents: new EventEmitter(), getGatewayLoad: () => ({ heartbeatMisses: 0, oldestPendingAgeMs: 0 }) /* 上游 #148 好友巡查检查网关健康 */, sendMsgAsync: async () => { throw new Error('不应直接发网络请求'); } } };
+    exports: { getUserState: () => ({ gid: MY_GID, accountId: '5', exp: 0 }), networkEvents: new EventEmitter(), getGatewayLoad: () => ({ heartbeatMisses: 0, oldestPendingAgeMs: 0 }) /* 功能 #148 好友巡查检查网关健康 */, sendMsgAsync: async () => { throw new Error('不应直接发网络请求'); } } };
 require.cache[dist('services/stats')] = { id: dist('services/stats'), filename: dist('services/stats'), loaded: true, exports: { recordOperation: () => {} } };
 require.cache[dist('services/warehouse')] = { id: dist('services/warehouse'), filename: dist('services/warehouse'), loaded: true, exports: { sellAllFruits: async () => {} } };
 require.cache[dist('services/career')] = { id: dist('services/career'), filename: dist('services/career'), loaded: true, exports: { getCareerInfo: async () => null, getCareerInfoOrNull: () => null } };
 
-// 上游对同一份土地快照的帮忙有去重缓存，每个用例用不同的 round（第 3 块地的 dry_num）生成不同快照
+// 原有对同一份土地快照的帮忙有去重缓存，每个用例用不同的 round（第 3 块地的 dry_num）生成不同快照
 let round = 0;
 // 服务端只下发剩余阶段，phases[0] 为当前阶段
 const PLANT = 2020002;
@@ -66,7 +66,7 @@ function reset() { calls.length = 0; logs.length = 0; coop.resetFnosAltCoopRunti
 
 test.after(() => fs.rmSync(DATA_DIR, { recursive: true, force: true }));
 
-// [fnos-fork] 上游 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
+// 原有 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
 function readAccountConfigFile(dataDir, id) {
     const name = /^\d+$/.test(id) ? id : `id-${Buffer.from(id, 'utf8').toString('hex')}`;
     return JSON.parse(fs.readFileSync(path.join(dataDir, 'account-configs', `${name}.json`), 'utf8'));
@@ -95,7 +95,7 @@ function setupFarms() {
     ] };
 }
 
-test('选项都关：与上游一致，大号和其他好友都偷、帮、放（自动捣乱开着时）', async () => {
+test('选项都关：与原有行为一致，大号和其他好友都偷、帮、放（自动捣乱开着时）', async () => {
     reset(); setupFarms();
     setAutomation({ friend: true, friend_steal: true, friend_help: true, friend_bad: true });
     apply({ fnosAltAccount: { enabled: true, masterGid: MASTER, masterName: 'Maksim', timeoutMinutes: 0, skipStealMaster: false, badOnlyMaster: false } });
@@ -119,8 +119,8 @@ test('只给大号放捣乱：其他好友不放；「自动捣乱」关着也�
     reset(); setupFarms();
     setAutomation({ friend: true, friend_steal: true, friend_help: true, friend_bad: false });
     apply({ fnosAltAccount: { skipStealMaster: true, badOnlyMaster: true } });
-    apply({ fnosQuietPriority: { timetableSteal: false } }); // [fnos-fork] 2026-11-17 本用例验证上游等价行为：关掉「按时间表偷菜」的探成熟时间
-    // 其他好友没有偷/帮需求时上游会把他当纯捣乱对象；本选项下不能去
+    apply({ fnosQuietPriority: { timetableSteal: false } }); // 2026-11-17 本用例验证原有等价行为：关掉「按时间表偷菜」的探成熟时间
+    // 其他好友没有偷/帮需求时原有会把他当纯捣乱对象；本选项下不能去
     friendsReply.game_friends.push(friendEntry(4300000999, '纯捣乱候选', { steal_plant_num: 0, dry_num: 0, weed_num: 0, insect_num: 0 }));
     farms[4300000999] = [growing(1)];
     await scheduler.checkFriends();
@@ -141,7 +141,7 @@ test('只给大号放捣乱：其他好友不放；「自动捣乱」关着也�
     assert.ok(calls.includes(`enter:${MASTER}`), calls.join('\n'));
 });
 
-test('[fnos-fork] 关闭「成熟作物先留给大号偷」不影响「不偷大号的菜」「只给大号放捣乱」', async () => {
+test('关闭「成熟作物先留给大号偷」不影响「不偷大号的菜」「只给大号放捣乱」', async () => {
     reset(); setupFarms();
     setAutomation({ friend: true, friend_steal: true, friend_help: true, friend_bad: false });
     apply({ fnosAltAccount: { enabled: true, masterGid: MASTER, masterName: 'Maksim', holdForMaster: false, skipStealMaster: true, badOnlyMaster: true } });
@@ -171,7 +171,7 @@ test('adjustVisitPlanForAltCoop：大号不在好友列表时写日志，不影�
     assert.ok(logs.some(l => l.includes('好友列表里没有大号')));
 });
 
-test('[fnos-fork] 2026-11-17 按时间表偷菜：自家一轮做完后好友状态轮巡进去探成熟时间（只进不捣乱）；「不偷大号」时不为偷去探大号；到点直接去且仍守大小号规则', async () => {
+test('2026-11-17 按时间表偷菜：自家一轮做完后好友状态轮巡进去探成熟时间（只进不捣乱）；「不偷大号」时不为偷去探大号；到点直接去且仍守大小号规则', async () => {
     reset(); setupFarms();
     setAutomation({ friend: true, friend_steal: true, friend_help: true, friend_bad: false });
     apply({ fnosAltAccount: { enabled: true, masterGid: MASTER, masterName: 'Maksim', skipStealMaster: true, badOnlyMaster: true } });

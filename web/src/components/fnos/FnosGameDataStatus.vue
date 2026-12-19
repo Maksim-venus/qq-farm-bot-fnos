@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * [fnos-fork] 云端作物/种子/物品对照数据状态（2026-12-09）：显示数据版本和最后同步时间。
+ * 云端作物/种子/物品对照数据状态（2026-12-09）：显示数据版本和最后同步时间。
  * 后端每 6 小时检查一次云端，有新数据才缓存到本机；这里只读状态，点「立即检查」触发一次。
  */
 import type { FnosGameDataStatus } from '@/utils/fnos-game-data'

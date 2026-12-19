@@ -175,7 +175,7 @@ function getLandCoordinateKey(gridX: number, gridY: number): string {
     return `${gridX},${gridY}`;
 }
 
-// [fnos-fork] 云端对照数据：当前已叠加的清单与版本（2026-12-09）
+// 云端对照数据：当前已叠加的清单与版本（2026-12-09）
 let appliedCloudManifest: any | null = null;
 let appliedCloudStamp = 0;
 
@@ -352,7 +352,7 @@ function loadConfigs(): void {
             imageDirScanFailed = true;
             console.warn('[配置] 加载物品图片目录失败:', e.message);
         }
-        // [fnos-fork] 云端同步下来的图标（只存与内置不同或内置没有的），同一地址由后端优先返回缓存文件。
+        // 云端同步下来的图标（只存与内置不同或内置没有的），同一地址由后端优先返回缓存文件。
         for (const id of cloudGameData.listCloudIconIds()) itemImageIds.add(id);
         for (const item of itemInfoMap.values()) {
             if (!itemImageIds.has(item.id)) continue;
@@ -402,7 +402,7 @@ function getPlantBySeedId(seedId: number): PlantItem | undefined {
     return seedToPlant.get(seedId);
 }
 
-// [fnos-fork] 配置里查不到的 id 统一显示「未知作物 #id」等，界面和日志照常显示（2026-12-09）。
+// 配置里查不到的 id 统一显示「未知作物 #id」等，界面和日志照常显示（2026-12-09）。
 function unknownPlantName(plantId: number | string): string {
     return `未知作物 #${Number(plantId) || 0}`;
 }
@@ -830,7 +830,7 @@ function reloadConfigsIfCloudChanged(): boolean {
 
 // 启动时加载配置
 loadConfigs();
-// [fnos-fork] 账号 worker 不联网同步，靠这里每 5 分钟检查一次主进程写下的云端缓存。
+// 账号 worker 不联网同步，靠这里每 5 分钟检查一次主进程写下的云端缓存。
 if (cloudGameData.isCloudGameDataEnabled() && !process.env.NODE_TEST_CONTEXT) {
     const timer = setInterval(() => {
         try { reloadConfigsIfCloudChanged(); } catch (e: any) { console.warn('[配置] 重载云端对照数据失败:', e.message); }

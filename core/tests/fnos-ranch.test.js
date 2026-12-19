@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-16 牧场增强：小号等大号、牧场图鉴、上游好友牧场自动化的大小号规则与额外动作（帮生产 / 加牧草）、设置持久化。
+// 2026-11-16 牧场增强：小号等大号、牧场图鉴、原有好友牧场自动化的大小号规则与额外动作（帮生产 / 加牧草）、设置持久化。
 // 真实 store / fnos-fork-config / fnos-ranch，只 mock 网络与日志。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,7 +25,7 @@ const apply = cfg => store.applyConfigSnapshot(cfg, { accountId: '7' });
 
 test.after(() => fs.rmSync(DATA_DIR, { recursive: true, force: true }));
 
-test('normalize：默认值与范围夹取、旧字段（被上游取代）丢弃；真实 store 默认带 fnosRanch', () => {
+test('normalize：默认值与范围夹取、旧字段（被原有实现取代）丢弃；真实 store 默认带 fnosRanch', () => {
     const d = ranch.normalizeFnosRanch(undefined);
     assert.deepEqual(d, { altHold: true, altHoldFallbackMinutes: 60, illustratedAutoClaim: true, illustratedAutoComplete: false, mugeAutoClaim: true, yishuAutoClaimSeed: true, solarAutoClaim: true, solarAutoAnswer: true,
         friendFeed: false, friendFeedSource: 'warehouse', friendFeedPerTime: 10, friendFeedGoldKeep: 10000 });
@@ -34,7 +34,7 @@ test('normalize：默认值与范围夹取、旧字段（被上游取代）丢�
     assert.equal(c.altHoldFallbackMinutes, 5);
     assert.equal(c.friendFeedPerTime, 1);
     assert.equal(c.friendFeedGoldKeep, 0);
-    assert.equal('friendHelpProduce' in c, false); // 2026-11-25 并入上游 ranch_friend_produce，旧字段丢弃
+    assert.equal('friendHelpProduce' in c, false); // 2026-11-25 并入原有 ranch_friend_produce，旧字段丢弃
     for (const k of ranch.REMOVED_FNOS_RANCH_KEYS) assert.equal(k in c, false, k);
     assert.deepEqual(store.getConfigSnapshot('7').fnosRanch, d);
 });
@@ -82,7 +82,7 @@ test('planOwnHarvest：非小号照常一键收；小号货架等大号时只收
     apply({ fnosAltAccount: { enabled: false, holdForMaster: true } });
 });
 
-test('pickAnimalForBook：开启且有缺失产物时优先选缺的（最便宜）；否则交还上游', () => {
+test('pickAnimalForBook：开启且有缺失产物时优先选缺的（最便宜）；否则交还原有策略', () => {
     const goods = [
         { id: 1, price: { count: 50 }, animal: { id: 60002, product_item: { id: 2060002 } } },
         { id: 2, price: { count: 10 }, animal: { id: 60003, product_item: { id: 2060003 } } },
@@ -134,7 +134,7 @@ test('fnosRanch 持久化：新进程读回；磁盘上的旧字段启动时清�
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('friendActionAllowed：上游好友互动的大小号规则（类比农场）', () => {
+test('friendActionAllowed：原有好友互动的大小号规则（类比农场）', () => {
     const allow = (gid, action, alt, relatedGids = []) => ranch.friendActionAllowed({ gid, action, alt, relatedGids });
     // 普通账号：只是不给自己的小号放蚊子
     assert.equal(allow(5, 'putMosquito', null, [5]), false);
@@ -162,7 +162,7 @@ test('friendActionAllowed：上游好友互动的大小号规则（类比农场�
 });
 
 test('好友额外动作纯函数：加牧草按金币保留值和容量', () => {
-    assert.equal(ranch.helpableAnimals, undefined); // 2026-11-25 fork 帮忙生产已删除
+    assert.equal(ranch.helpableAnimals, undefined); // 2026-11-25 飞牛 帮忙生产已删除
     assert.equal(ranch.helpFriendProduce, undefined);
     const cfg = { friendFeedPerTime: 10, friendFeedGoldKeep: 10000 };
     assert.equal(ranch.FEED_GOLD_PER_UNIT, 60);
@@ -175,7 +175,7 @@ test('好友额外动作纯函数：加牧草按金币保留值和容量', () =>
     assert.deepEqual(ranch.friendFeedMachine(entry), { id: '10002', capacity: 100, feedCount: 97 });
 });
 
-test('上游 automateFriend + [fnos-fork]：大号（小号视角）不偷不清只放蚊子；其他好友先偷、再帮生产（只走上游 produceFriend）、再清；加牧草扣金币', async () => {
+test('原有 automateFriend + ：大号（小号视角）不偷不清只放蚊子；其他好友先偷、再帮生产（只走原有 produceFriend）、再清；加牧草扣金币', async () => {
     ranch.resetFnosRanchRuntime();
     apply({ fnosAltAccount: { enabled: true, masterGid: 3, masterName: '大号', holdForMaster: false, skipStealMaster: true, badOnlyMaster: true },
         fnosRanch: { friendFeed: true, friendFeedSource: 'gold', friendFeedPerTime: 10, friendFeedGoldKeep: 10000 } });
@@ -211,33 +211,33 @@ test('上游 automateFriend + [fnos-fork]：大号（小号视角）不偷不清
     const fr = require('../dist/services/ranch/fnos-ranch');
     const friends = require('../dist/services/ranch/friends');
     fr.beginFriendPhase({ gold: 48929 });
-    // 2026-11-25 帮忙生产只剩上游「自动帮忙生产」（ranch_friend_produce → produceFriend）
+    // 2026-11-25 帮忙生产只剩原有「自动帮忙生产」（ranch_friend_produce → produceFriend）
     const all = () => true;
     // 1）大号 3
     world = fresh();
     let r = await friends.automateFriend(3, fr.wrapFriendWanted(3, all));
     let writes = sent.filter(([x]) => ['clean', 'produce', 'steal', 'putMosquito', 'addGrass'].includes(x)).map(([x]) => x);
     assert.deepEqual(writes, ['produce', 'putMosquito', 'putMosquito', 'addGrass']); // 已有 1 只别人的蚊子 → 上限 3 还能放 2
-    assert.deepEqual(sent.find(([x]) => x === 'produce')[1], { host_gid: '3', targets: [] }); // 上游 produceFriend：只指定主人，由服务端挑就绪动物
+    assert.deepEqual(sent.find(([x]) => x === 'produce')[1], { host_gid: '3', targets: [] }); // 原有 produceFriend：只指定主人，由服务端挑就绪动物
     assert.deepEqual(sent.find(([x]) => x === 'addGrass')[1], { instance_id: '10002', add_count: 3, use_gold: true, host_gid: '3' });
     assert.ok(r.results.some(o => o.action === 'produceFriend') && r.results.some(o => o.action === 'fnosFeedFriend'));
     assert.ok(!r.results.some(o => o.action === 'fnosHelpProduce'));
     assert.equal(fr._rt.wallet.gold, 48929 - 180);
-    // 2）普通好友 9：上游 #185/#187 先偷、再帮生产、再清理，不放蚊子
+    // 2）普通好友 9：功能 #185/#187 先偷、再帮生产、再清理，不放蚊子
     sent.length = 0;
     world = fresh();
     r = await friends.automateFriend(9, fr.wrapFriendWanted(9, all));
     writes = sent.filter(([x]) => ['clean', 'produce', 'steal', 'putMosquito', 'addGrass'].includes(x)).map(([x]) => x);
     assert.deepEqual(writes, ['steal', 'produce', 'clean', 'addGrass']);
     assert.ok(sent.findIndex(([x]) => x === 'steal') < sent.findIndex(([x]) => x === 'produce'));
-    // 3）上游帮忙生产、加牧草都关着 → 不发（旧 fork 字段即使带上也不再生效）
+    // 3）原有帮忙生产、加牧草都关着 → 不发（旧 飞牛 字段即使带上也不再生效）
     apply({ fnosRanch: { friendHelpProduce: true, friendFeed: false } });
     sent.length = 0;
     world = fresh();
     await friends.automateFriend(9, fr.wrapFriendWanted(9, a => a === 'steal'));
     writes = sent.filter(([x]) => ['clean', 'produce', 'steal', 'putMosquito', 'addGrass'].includes(x)).map(([x]) => x);
     assert.deepEqual(writes, ['steal']);
-    // 4）上游「帮忙生产」开关打开：只走上游一次 produce
+    // 4）原有「帮忙生产」开关打开：只走原有一次 produce
     sent.length = 0;
     world = fresh();
     r = await friends.automateFriend(9, fr.wrapFriendWanted(9, a => a === 'produceFriend'));
@@ -247,7 +247,7 @@ test('上游 automateFriend + [fnos-fork]：大号（小号视角）不偷不清
     apply({ fnosAltAccount: { enabled: false, skipStealMaster: false, badOnlyMaster: false } });
 });
 
-// [fnos-fork] 2026-11-17 牧场好友列表行内「偷取 / 捣乱」按钮：置灰原因与「捣乱」放蚊子计划
+// 2026-11-17 牧场好友列表行内「偷取 / 捣乱」按钮：置灰原因与「捣乱」放蚊子计划
 test('friendActionBlockReason：手动按钮置灰原因与 friendActionAllowed 一致', () => {
     const why = (gid, action, alt, relatedGids = []) => ranch.friendActionBlockReason({ gid, action, alt, relatedGids });
     const small = { enabled: true, masterGid: 2002, skipStealMaster: true, badOnlyMaster: false };
@@ -275,7 +275,7 @@ test('badPlan：放满各栏舍蚊子，受每日剩余次数限制', () => {
     assert.equal(friends.badPlan(ranches, '2002', { putMosquito: 0 }).count, 0);
 });
 
-test('[fnos-fork] 2026-11-17 给好友加牧草来源：默认仓库牧草 7001（不带 use_gold），不够只加够库存后暂停并记日志，不改用金币；instance_id 取自好友 facilities', async () => {
+test('2026-11-17 给好友加牧草来源：默认仓库牧草 7001（不带 use_gold），不够只加够库存后暂停并记日志，不改用金币；instance_id 取自好友 facilities', async () => {
     // normalize：旧配置缺字段 → warehouse；无效值 → 沿用已存值
     assert.equal(ranch.normalizeFnosRanch({ friendFeed: true }).friendFeedSource, 'warehouse');
     assert.equal(ranch.normalizeFnosRanch({ friendFeedSource: 'gold' }).friendFeedSource, 'gold');
@@ -332,7 +332,7 @@ test('[fnos-fork] 2026-11-17 给好友加牧草来源：默认仓库牧草 7001�
     apply({ fnosRanch: { friendFeed: false } });
 });
 
-test('[fnos-fork] 2026-11-25 帮忙生产并入上游：旧 friendHelpProduce=true 且上游开关未设置 → ranch_friend_produce 打开，旧字段丢弃', () => {
+test('2026-11-25 帮忙生产并入原有：旧 friendHelpProduce=true 且原有开关未设置 → ranch_friend_produce 打开，旧字段丢弃', () => {
     // 纯函数
     assert.deepEqual(ranch.migrateFnosHelpProduce({ fnosRanch: { friendHelpProduce: true } }), { ranch_friend_produce: true });
     assert.deepEqual(ranch.migrateFnosHelpProduce({ automation: { ranch_harvest: false }, fnosRanch: { friendHelpProduce: true } }), { ranch_harvest: false, ranch_friend_produce: true });
@@ -362,17 +362,17 @@ test('[fnos-fork] 2026-11-25 帮忙生产并入上游：旧 friendHelpProduce=tr
         edit(holder);
         fs.writeFileSync(file, JSON.stringify(j));
     };
-    // m1：旧版只开着 fork 开关，上游字段不存在 → 迁移为开
+    // m1：旧版只开着 飞牛 开关，原有字段不存在 → 迁移为开
     patch('m1', h => { h.fnosRanch.friendHelpProduce = true; if (h.automation) delete h.automation.ranch_friend_produce; });
-    // m2：fork 开着，但上游已显式关 → 尊重上游
+    // m2：飞牛 开着，但原有已显式关 → 尊重原有
     patch('m2', h => { h.fnosRanch.friendHelpProduce = true; h.automation = { ...(h.automation || {}), ranch_friend_produce: false }; });
-    // m3：fork 关着 → 上游保持默认关
+    // m3：飞牛 关着 → 原有保持默认关
     patch('m3', h => { h.fnosRanch.friendHelpProduce = false; if (h.automation) delete h.automation.ranch_friend_produce; });
     const out = run(`const s=require('./dist/models/store');const g=id=>s.getConfigSnapshot(id);
         console.log(JSON.stringify(['m1','m2','m3'].map(id => ({ p: g(id).automation.ranch_friend_produce, r: g(id).fnosRanch }))));`);
     assert.deepEqual(out.map(o => o.p), [true, false, false]);
     for (const o of out) { assert.equal('friendHelpProduce' in o.r, false); assert.equal(o.r.friendFeed, true); }
-    // 保存一次后旧字段从磁盘清掉，迁移结果写成显式上游开关
+    // 保存一次后旧字段从磁盘清掉，迁移结果写成显式原有开关
     run(`const s=require('./dist/models/store'); s.applyConfigSnapshot({ fnosRanch: { friendFeedPerTime: 5 } }, { accountId: 'm1' }); console.log('{}');`);
     const raw = fs.readFileSync(fileOf('m1'), 'utf8');
     const m1 = run(`const s=require('./dist/models/store');const c=s.getConfigSnapshot('m1');console.log(JSON.stringify({ p: c.automation.ranch_friend_produce, n: c.fnosRanch.friendFeedPerTime }));`);

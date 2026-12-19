@@ -79,13 +79,13 @@ function createDataProvider(options: DataProviderOptions) {
             const max = Math.max(1, Number(opts.limit) || 100);
             const rawRef = normalizeAccountRef(accountRef);
             const accountId = resolveAccountRefId(accountRef);
-            // [fnos-fork] 偷菜/报错分类：从独立环形缓冲取，不受全量 1000 条上限挤占
+            // 偷菜/报错分类：从独立环形缓冲取，不受全量 1000 条上限挤占
             const fnosLogs = require('./fnos-log-categories');
             const fnosCategory = fnosLogs.normalizeFnosLogCategory(opts.fnosCategory);
             if (fnosCategory) {
                 if (rawRef && rawRef !== 'all' && !accountId) return [];
                 const level = fnosLogs.normalizeFnosErrorLevel(opts.fnosLevel);
-                // [fnos-fork] 指定账号时：分类环形缓冲 + 持久化日志里同类的（重启前的也能看到），按 ts+msg 去重；全部账号仍只用分类环形缓冲
+                // 指定账号时：分类环形缓冲 + 持久化日志里同类的（重启前的也能看到），按 ts+msg 去重；全部账号仍只用分类环形缓冲
                 let scoped = fnosLogs.getFnosCategoryLogs(fnosCategory, (!rawRef || rawRef === 'all') ? '' : String(accountId), level);
                 if (rawRef && rawRef !== 'all') {
                     const seen = new Set(scoped.map((entry: any) => `${entry.ts}|${entry.msg}`));
@@ -98,11 +98,11 @@ function createDataProvider(options: DataProviderOptions) {
                 return filterLogs(fnosLogs.filterFnosLogSpace(scoped, opts.fnosSpace), opts).slice(-max);
             }
             if (!rawRef || rawRef === 'all') {
-                return filterLogs(fnosLogs.filterFnosLogSpace(globalLogs, opts.fnosSpace), opts).slice(-max); // [fnos-fork] space=farm|ranch
+                return filterLogs(fnosLogs.filterFnosLogSpace(globalLogs, opts.fnosSpace), opts).slice(-max); // space=farm|ranch
             }
             if (!accountId) return [];
             const accId = String(accountId || '');
-            // [fnos-fork] 2026-11-17 指定账号：从按账号、按农场 / 牧场分开且持久化的日志里取（fnos-log-store），不再受全局 1000 条挤占
+            // 2026-11-17 指定账号：从按账号、按农场 / 牧场分开且持久化的日志里取（fnos-log-store），不再受全局 1000 条挤占
             const store = require('./fnos-log-store').getFnosLogStore();
             const space = fnosLogs.normalizeFnosLogSpace(opts.fnosSpace);
             if (space === 'all') {
@@ -123,16 +123,16 @@ function createDataProvider(options: DataProviderOptions) {
 
             if (!rawRef || rawRef === 'all') {
                 globalLogs.length = 0;
-                require('./fnos-log-categories').clearFnosCategoryLogs(''); // [fnos-fork]
-                require('./fnos-log-store').getFnosLogStore().clear(''); // [fnos-fork] 持久化日志一起清
+                require('./fnos-log-categories').clearFnosCategoryLogs('');
+                require('./fnos-log-store').getFnosLogStore().clear(''); // 持久化日志一起清
                 return { cleared: 'all' };
             }
 
             if (!accountId) return { cleared: 0 };
 
             const accId = String(accountId || '');
-            require('./fnos-log-categories').clearFnosCategoryLogs(accId); // [fnos-fork]
-            require('./fnos-log-store').getFnosLogStore().clear(accId); // [fnos-fork] 持久化日志一起清（牧场每日汇总保留）
+            require('./fnos-log-categories').clearFnosCategoryLogs(accId);
+            require('./fnos-log-store').getFnosLogStore().clear(accId); // 持久化日志一起清（牧场每日汇总保留）
             const before = globalLogs.length;
             for (let i = globalLogs.length - 1; i >= 0; i--) {
                 if (String(globalLogs[i].accountId || '') === accId) {
@@ -177,8 +177,8 @@ function createDataProvider(options: DataProviderOptions) {
         ),
         doFriendOp: (accountRef: string, gid: number, opType: string) => callWorkerApi(resolveAccountRefId(accountRef), 'doFriendOp', gid, opType, true),
         delFriend: (accountRef: string, gid: number) => callWorkerApi(resolveAccountRefId(accountRef), 'delFriend', gid),
-        getBulletinList: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getBulletinList'), // [fnos-fork] 游戏公告列表
-        getBulletinDetail: (accountRef: string, bulletinId: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'getBulletinDetail', bulletinId), // [fnos-fork] 游戏公告正文
+        getBulletinList: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getBulletinList'), // 游戏公告列表
+        getBulletinDetail: (accountRef: string, bulletinId: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'getBulletinDetail', bulletinId), // 游戏公告正文
         getBag: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getBag'),
         getBagSeeds: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getBagSeeds'),
         getDiamondBalance: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getDiamondBalance'),
@@ -361,12 +361,12 @@ function createDataProvider(options: DataProviderOptions) {
                 'autoAcceptHarvestStealEnabled',
                 'autoAcceptHarvestStealHarvest',
                 'autoAcceptHarvestStealSteal',
-                'fnosAltAccount', // [fnos-fork] 大号/小号
-                'fnosIllustratedAuto', // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴
-                'fnosStealRatio', // [fnos-fork] 偷收比
-                'fnosQuietPriority', // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
-                'fnosRanch', // [fnos-fork] 2026-11-16 牧场增强
-                'fnosGrassLands', // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+                'fnosAltAccount', // 大号/小号
+                'fnosIllustratedAuto', // 图鉴奖励领取 / 自动完成图鉴
+                'fnosStealRatio', // 偷收比
+                'fnosQuietPriority', // 自己收菜优先 / 空闲时只保留心跳
+                'fnosRanch', // 2026-11-16 牧场增强
+                'fnosGrassLands', // 2026-11-16 最后 X 块地只种牧草
             ]) {
                 copyIfPresent(key);
             }

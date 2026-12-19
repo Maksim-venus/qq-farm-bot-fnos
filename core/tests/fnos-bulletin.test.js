@@ -1,4 +1,4 @@
-// [fnos-fork] 游戏公告：用抓包回放核对 proto 字段，并确认只调用两个只读接口。
+// 游戏公告：用抓包回放核对 proto 字段，并确认只调用两个只读接口。
 process.env.QQ_FARM_GATEWAY_PREFIX = '/app/qq-farm-bot';
 
 const assert = require('node:assert/strict');

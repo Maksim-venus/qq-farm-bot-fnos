@@ -354,7 +354,7 @@ function inActionScene(action: string, input: any, run: (cells: any, recipient?:
 
 async function prepareAction(action: string, input: any = {}, feedStage?: RanchFeedStage): Promise<any> {
     if (action === 'steal') return require('./friends').prepareSteal(input);
-    if (action === 'fnosBad') return require('./friends').prepareBad(input); // [fnos-fork] 好友列表「捣乱」
+    if (action === 'fnosBad') return require('./friends').prepareBad(input); // 好友列表「捣乱」
     if (FRIEND_INTERACTIONS.has(action)) return require('./friends').prepareInteraction(action, input);
     return inActionScene(action, input, async (cells, recipient) => {
         const raw = action === 'claimIllustrated' ? null : { ...await loadRaw(cells), recipient };
@@ -388,7 +388,7 @@ function animalsInResults(ranches: any[], rows: any[]): any[] {
 
 async function operate(action: string, input: any = {}, feedStage?: RanchFeedStage): Promise<any> {
     if (FRIEND_INTERACTIONS.has(action)) return require('./friends').interact(action, input);
-    if (action === 'fnosBad') return require('./friends').bad(input); // [fnos-fork] 好友列表「捣乱」
+    if (action === 'fnosBad') return require('./friends').bad(input); // 好友列表「捣乱」
     if (action === 'acknowledge') return inScene(async () => {
         reservations.forCurrentAccount().acknowledge(String(input.id));
         require('./automation').resetSchedule();

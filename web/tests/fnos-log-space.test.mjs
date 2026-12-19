@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 运行日志农场、牧场合成一张卡片：全部 / 农场 / 牧场 切换的纯函数测试
+// 2026-11-17 运行日志农场、牧场合成一张卡片：全部 / 农场 / 牧场 切换的纯函数测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

@@ -35,7 +35,7 @@ const ratioText = computed(() => {
   const percent = steal.value / harvest.value * 100
   return `${percent.toFixed(1).replace(/\.0$/, '')}%`
 })
-// [fnos-fork] 农场生涯卡片（tiles）：游戏生涯接口的累计收获 / 累计偷菜 / 收偷比
+// 农场生涯卡片（tiles）：游戏生涯接口的累计收获 / 累计偷菜 / 收偷比
 const farmMetrics = computed(() => [
   { label: '累计收获', value: harvest.value.toLocaleString('zh-CN'), icon: 'i-carbon-wheat text-green-500', title: '农场生涯累计收获' },
   { label: '累计偷菜', value: steal.value.toLocaleString('zh-CN'), icon: 'i-carbon-run text-orange-500', title: '农场生涯累计偷菜' },
@@ -226,7 +226,7 @@ const ranchMetrics = computed(() => [
   }
 }
 
-/* [fnos-fork] 首页紧凑版：小字、小边距，数量少时自适应列数 */
+/* 首页紧凑版：小字、小边距，数量少时自适应列数 */
 .career-tiles--dense {
   grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   gap: 6px;

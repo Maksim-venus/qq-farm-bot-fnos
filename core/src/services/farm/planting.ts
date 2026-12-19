@@ -305,7 +305,7 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
     const bagSeedLandTypes = getBagSeedLandTypes() || {};
     const landTypeAvailable = !!(landTypeById && landTypeById.size > 0);
     const allBagSeeds = (Array.isArray(bagSeeds) ? bagSeeds : []);
-    
+
     const stateLevel = toNum(state && state.level);
     const normalizedSeeds = allBagSeeds.map((seed: any) => ({
         seedId: seed.seedId,
@@ -452,7 +452,7 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
             usedSeedLogs.push(`${seed.name}x${result.planted}`);
             if (!result.uncertain && remainingLandIds.length > 0 && isSlicedPlanting(pacing)) pacing.deferred = true;
         }
-        
+
         if (result.uncertain && seed.requiredLevel <= stateLevel) {
             fallbackAllowed = false;
             logWarn('种植', `背包种子 ${seed.name} 的种植或占地状态不确定，为避免误购商店种子，本轮不执行第二优先策略`, {
@@ -777,14 +777,14 @@ async function autoPlantEmptyLands(deadLandIds: number[], emptyLandIds: number[]
 
     if (landsToPlant.length === 0) return { plantedLands: [] };
 
-    // [fnos-fork] 2026-11-16 最后 X 块地只种牧草：落在牧草地里的空地只种牧草，剩余空地再走图鉴优先播种和原策略（X=0 时不发请求）
+    // 2026-11-16 最后 X 块地只种牧草：落在牧草地里的空地只种牧草，剩余空地再走图鉴优先播种和原策略（X=0 时不发请求）
     const fnosGrassPlanted: number[] = [];
     try {
         const grass = await require('./fnos-grass-lands').plantFnosGrassLands(landsToPlant, { lands: latestLands, propagateErrors: options.propagateErrors });
         fnosGrassPlanted.push(...grass.plantedLandIds);
         landsToPlant = grass.remainingLandIds;
         if (grass.uncertain || landsToPlant.length === 0) {
-            // [fnos-fork] 2026-11-16 牧草地不施肥
+            // 2026-11-16 牧草地不施肥
             return { plantedLands: [...new Set(fnosGrassPlanted)] };
         }
     } catch (e: any) {
@@ -798,14 +798,14 @@ async function autoPlantEmptyLands(deadLandIds: number[], emptyLandIds: number[]
         if (landsToPlant.length === 0) return { plantedLands: [] };
     }
 
-    // [fnos-fork] 自动完成图鉴：先把为图鉴买的待种种子各种 1 块，剩余空地再按原策略种（未开启/无待种时不发请求）
+    // 自动完成图鉴：先把为图鉴买的待种种子各种 1 块，剩余空地再按原策略种（未开启/无待种时不发请求）
     const fnosIllustratedPlanted: number[] = [...fnosGrassPlanted];
     try {
         const fnosResult = await require('../fnos-illustrated-auto').plantFnosIllustratedSeeds(landsToPlant, { propagateErrors: options.propagateErrors });
         fnosIllustratedPlanted.push(...fnosResult.plantedLandIds);
         landsToPlant = fnosResult.remainingLandIds;
         if (fnosResult.uncertain || landsToPlant.length === 0) {
-            { const fert = fnosIllustratedPlanted.filter(id => !fnosGrassPlanted.includes(id)); if (fert.length > 0) await runFertilizerByConfig(fert, options); } // [fnos-fork] 2026-11-16 牧草地不施肥
+            { const fert = fnosIllustratedPlanted.filter(id => !fnosGrassPlanted.includes(id)); if (fert.length > 0) await runFertilizerByConfig(fert, options); } // 2026-11-16 牧草地不施肥
             return { plantedLands: [...new Set(fnosIllustratedPlanted)] };
         }
     } catch (e: any) {
@@ -836,10 +836,10 @@ async function autoPlantEmptyLands(deadLandIds: number[], emptyLandIds: number[]
                 result: 'bag_load_error',
             });
             if (options.propagateErrors) throw e;
-            return { plantedLands: [...fnosIllustratedPlanted] }; // [fnos-fork] 已优先种下的（牧草地/图鉴）照常返回
+            return { plantedLands: [...fnosIllustratedPlanted] }; // 已优先种下的（牧草地/图鉴）照常返回
         }
 
-        const plantedLands: number[] = [...fnosIllustratedPlanted, ...(bagResult.plantedLandIds || [])]; // [fnos-fork] 含图鉴优先播种
+        const plantedLands: number[] = [...fnosIllustratedPlanted, ...(bagResult.plantedLandIds || [])]; // 含图鉴优先播种
 
         // 如果允许回退且有剩余空地，使用第二优先策略补种
         if (bagResult.fallbackAllowed && bagResult.remainingLandIds.length > 0 && !pacing.deferred) {
@@ -867,7 +867,7 @@ async function autoPlantEmptyLands(deadLandIds: number[], emptyLandIds: number[]
 
     // 其他策略：从商店购买种植
     const shopResult = await plantFromShop(landsToPlant, state, undefined, { ...options, pacing });
-    // [fnos-fork] 合并图鉴优先播种的地块
+    // 合并图鉴优先播种的地块
     if (fnosIllustratedPlanted.length > 0) shopResult.plantedLands = [...new Set([...fnosIllustratedPlanted, ...(shopResult.plantedLands || [])])];
     if (shopResult.plantedLands && shopResult.plantedLands.length > 0) {
         await runFertilizerByConfig(shopResult.plantedLands, options);
@@ -1101,7 +1101,7 @@ async function runFertilizerByConfig(plantedLands: any[] = [], options: { skipNo
         if (options.propagateErrors) throw e;
     }
 
-    // [fnos-fork] 2026-11-16 所有牧草地都不自动施肥（无论是否自动种的）
+    // 2026-11-16 所有牧草地都不自动施肥（无论是否自动种的）
     const fnosNoGrass = (ids: number[]): number[] => latestLands.length > 0 ? require('./fnos-grass-lands').excludeGrassLandIds(ids, latestLands) : ids;
     const fnosPlantedBefore = planted.length;
     planted.splice(0, planted.length, ...fnosNoGrass(planted));
@@ -1194,7 +1194,7 @@ async function runFertilizerByConfig(plantedLands: any[] = [], options: { skipNo
             organicTargets = filterLandIdsByTypes(organicTargets, landTypeById, selectedLandTypes);
             }
 
-        organicTargets = fnosNoGrass(organicTargets); // [fnos-fork] 2026-11-16 牧草地不施肥
+        organicTargets = fnosNoGrass(organicTargets); // 2026-11-16 牧草地不施肥
         fertilizedOrganic = await fertilizeOrganicLoop(organicTargets, options.propagateErrors);
         if (fertilizedOrganic > 0) {
             log('施肥', `${reasonLabel}：有机化肥循环施肥完成，共施 ${fertilizedOrganic} 次（范围: ${selectedLandTypeNames.join('、')}）`, {

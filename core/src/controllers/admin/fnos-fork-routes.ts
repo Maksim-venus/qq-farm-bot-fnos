@@ -3,7 +3,7 @@ import type { AdminContext } from './context';
 export {};
 
 /**
- * [fnos-fork] 本 fork 新增的按账号设置接口（上游没有）。
+ * 飞牛版新增的按账号设置接口（原先没有）。
  *
  * 大号/小号：
  *   GET  /api/fnos/alt-account            读取（账号未运行也能读）
@@ -11,9 +11,9 @@ export {};
  * 图鉴奖励自动领取 / 自动完成图鉴（2026-10-28）：
  *   GET  /api/fnos/illustrated-auto       读取
  *   POST /api/fnos/illustrated-auto       保存（请求里没带的字段沿用已保存的值）
- * 图鉴在前端「设置 → 自动控制」栏目（2026-11-15 起）；奶茶 fork 接口（milk-tea-auto-hire / -daily / -extra）已于 2026-11-15 下架。
+ * 图鉴在前端「设置 → 自动控制」栏目（2026-11-15 起）；奶茶扩展接口（milk-tea-auto-hire / -daily / -extra）已于 2026-11-15 下架。
  *
- * 保存走与设置页相同的 provider.saveSettings：写入账号配置（上游 2026-10-22 起为 data/account-configs/<id>.json），运行中的账号同步到 worker 并等待确认。
+ * 保存走与设置页相同的 provider.saveSettings：写入账号配置（原有 2026-10-22 起为 data/account-configs/<id>.json），运行中的账号同步到 worker 并等待确认。
  *
  * 游戏公告（只读，2026-11-02）：
  *   GET /api/fnos/bulletins?accountId=…     当前账号的公告标题列表
@@ -66,7 +66,7 @@ function sendSaveResult(res: Response, data: any, pick: (d: any) => any): void {
 }
 
 function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
-    // [fnos-fork] 云端作物/种子/物品对照数据（2026-12-09）：状态 + 手动立即检查
+    // 云端作物/种子/物品对照数据（2026-12-09）：状态 + 手动立即检查
     app.get('/api/fnos/game-data', (_req: Request, res: Response) => {
         try {
             res.json({ ok: true, data: require('../../services/fnos-game-data-sync').getGameDataStatus() });
@@ -99,7 +99,7 @@ function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
         try {
             const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
-            // [fnos-fork] holdForMaster「成熟作物先留给大号偷」：请求里没带时沿用已保存的值（旧配置缺省为 true）
+            // holdForMaster「成熟作物先留给大号偷」：请求里没带时沿用已保存的值（旧配置缺省为 true）
             const current = normalizeFnosAltAccount(store.getConfigSnapshot(id)?.fnosAltAccount);
             const next = normalizeFnosAltAccount(body, { ...DEFAULT_FNOS_ALT_ACCOUNT, holdForMaster: current.holdForMaster });
             if (next.enabled && next.masterGid <= 0) {
@@ -112,7 +112,7 @@ function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
         }
     });
 
-    // [fnos-fork] 2026-10-28 图鉴奖励领取 / 自动完成图鉴（奶茶 fork 接口已于 2026-11-15 下架）
+    // 2026-10-28 图鉴奖励领取 / 自动完成图鉴（奶茶扩展接口已于 2026-11-15 下架）
     const simpleRoutes: Array<[string, string, (input: any, fallback?: any) => any]> = [
         ['/api/fnos/illustrated-auto', 'fnosIllustratedAuto', normalizeFnosIllustratedAuto],
     ];
@@ -142,8 +142,8 @@ function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
         });
     }
 
-    // [fnos-fork] 在线期间来偷菜的自动删除（接口路径沿用 steal-ratio）。缺字段沿用已保存值
-    // [fnos-fork] 2026-11-17 好友时间表（农场好友 / 牧场好友列表「还多久可偷」列）：读 worker 落盘的 data/fnos-timetable/<账号>.json
+    // 在线期间来偷菜的自动删除（接口路径沿用 steal-ratio）。缺字段沿用已保存值
+    // 2026-11-17 好友时间表（农场好友 / 牧场好友列表「还多久可偷」列）：读 worker 落盘的 data/fnos-timetable/<账号>.json
     app.get('/api/fnos/timetable', (req: Request, res: Response) => {
         const id = getAccId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
@@ -177,7 +177,7 @@ function mountFnosForkRoutes(app: Application, ctx: AdminContext): void {
             handleApiError(res, e);
         }
     });
-    // [fnos-fork] 游戏公告只读查看。空列表也是成功。
+    // 游戏公告只读查看。空列表也是成功。
     app.get('/api/fnos/bulletins', async (req: Request, res: Response) => {
         const id = bulletinAccountId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: '请先选择账号' });

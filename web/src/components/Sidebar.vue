@@ -280,7 +280,7 @@ function selectAccount(acc: any) {
   showAccountDropdown.value = false
 }
 
-// 飞牛改动：侧栏左下角显示「fpk v<发布版本>」（构建时由 FPK_VERSION 注入）；本地开发显示「fpk dev」。Core 仍用上游 /api/ping 的 version。
+// 飞牛改动：侧栏左下角显示「fpk v<发布版本>」（构建时由 FPK_VERSION 注入）；本地开发显示「fpk dev」。Core 仍用原有 /api/ping 的 version。
 const fpkVersionText = __FPK_VERSION__ ? `fpk v${__FPK_VERSION__}` : 'fpk dev'
 const FNOS_REPO_URL = 'https://github.com/Maksim-venus/qq-farm-bot-fnos'
 
@@ -564,7 +564,7 @@ watch(isSidebarCollapsed, closeFlyouts)
           </div>
           <div class="flex items-center justify-between opacity-50">
             <div class="flex items-center gap-2">
-              <!-- 飞牛改动：Web v → fpk v<版本>；GitHub 链到本 fork -->
+              <!-- 飞牛改动：Web v → fpk v<版本>；GitHub 链到本项目-->
               <span>{{ fpkVersionText }}</span>
               <a
                 :href="FNOS_REPO_URL"

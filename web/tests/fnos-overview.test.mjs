@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-23 首页合并概览快照纯函数测试
+// 2026-11-23 首页合并概览快照纯函数测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

@@ -16,7 +16,7 @@ import { useRanchStore } from '@/stores/ranch'
 import { useStatusStore } from '@/stores/status'
 import { buildFarmSnapshot, buildRanchSnapshot, formatUpdatedAt, mergeOverviewAssets } from '@/utils/fnos-overview'
 
-// [fnos-fork] 2026-11-23 首页合并概览：农场、牧场放在同一个首页（农场、牧场两个空间的「概览」都是这一页）。
+// 2026-11-23 首页合并概览：农场、牧场放在同一个首页（农场、牧场两个空间的「概览」都是这一页）。
 // 当前所在空间读实时数据；另一边读服务端缓存的快照（/api/fnos/overview-cache），不额外实时查游戏。
 const route = useRoute()
 const inRanch = computed(() => route.meta.gameSpace === 'ranch')
@@ -103,7 +103,7 @@ async function loadCache(reset = true) {
   }
 }
 
-// [fnos-fork] 概览缓存由后台每次拿到农场 / 牧场数据时写入，页面不再回写，只定时重新读取
+// 概览缓存由后台每次拿到农场 / 牧场数据时写入，页面不再回写，只定时重新读取
 const farmStamp = computed(() => farmLive.value ? { live: true, text: '实时' } : { live: false, text: cache.value.farm?.updatedAt ? `缓存 · ${formatUpdatedAt(cache.value.farm.updatedAt, now.value.getTime())}更新` : '暂无缓存' })
 const ranchStamp = computed(() => ranchLive.value ? { live: true, text: '实时' } : { live: false, text: cache.value.ranch?.updatedAt ? `缓存 · ${formatUpdatedAt(cache.value.ranch.updatedAt, now.value.getTime())}更新` : '暂无缓存' })
 const groups = computed(() => [
@@ -813,7 +813,7 @@ useIntervalFn(() => loadCache(false), 30000)
   }
 }
 
-/* [fnos-fork] 运行日志高度跟随右侧「下次巡查倒计时 + 今日统计」，底边与今日统计对齐。 */
+/* 运行日志高度跟随右侧「下次巡查倒计时 + 今日统计」，底边与今日统计对齐。 */
 .dash-split {
   display: flex;
   flex-direction: column;
@@ -855,7 +855,7 @@ useIntervalFn(() => loadCache(false), 30000)
   }
 }
 
-/* [fnos-fork] 合并首页：牧场卡片样式（来自原牧场概览） */
+/* 合并首页：牧场卡片样式（来自原牧场概览） */
 .ov-tile__img {
   width: 16px;
   height: 16px;
@@ -961,7 +961,7 @@ useIntervalFn(() => loadCache(false), 30000)
   opacity: 0.6;
 }
 
-/* [fnos-fork] 运行日志卡片：桌面端高度跟随右侧一列（至少 480px），日志在卡片内滚动，两列底部对齐 */
+/* 运行日志卡片：桌面端高度跟随右侧一列（至少 480px），日志在卡片内滚动，两列底部对齐 */
 @media (min-width: 768px) {
   .ranch-logs {
     position: relative;
@@ -1016,7 +1016,7 @@ useIntervalFn(() => loadCache(false), 30000)
   cursor: default;
 }
 
-/* [fnos-fork] 紧凑：资产 / 库存 / 生涯 / 今日收益 / 待处理 不增加高度 */
+/* 紧凑：资产 / 库存 / 生涯 / 今日收益 / 待处理 不增加高度 */
 .ov-card--dense {
   gap: 8px;
   padding: 14px 16px;

@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 牧场最近访客：InteractRecords scene_id=2 的请求编码、回包字段与动作类型对照、按账号合并保存
+// 2026-11-17 牧场最近访客：InteractRecords scene_id=2 的请求编码、回包字段与动作类型对照、按账号合并保存
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

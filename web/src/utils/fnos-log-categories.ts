@@ -1,4 +1,4 @@
-// [fnos-fork] 运行日志「全部 / 偷菜日志 / 报错日志」分栏：纯函数，供 Dashboard 使用，规则说明见 core/src/runtime/fnos-log-categories.ts
+// 运行日志「全部 / 偷菜日志 / 报错日志」分栏：纯函数，供 Dashboard 使用，规则说明见 core/src/runtime/fnos-log-categories.ts
 
 export type FnosLogView = 'all' | 'steal' | 'error'
 export type FnosErrorLevelFilter = '' | 'error' | 'warn'
@@ -26,7 +26,7 @@ export function fnosIsCategoryLogView(view: unknown): boolean {
   return fnosNormalizeLogView(view) !== 'all'
 }
 
-/** 生成 /api/logs 的额外查询参数；「全部」不加参数，保持上游请求原样。 */
+/** 生成 /api/logs 的额外查询参数；「全部」不加参数，保持原有请求原样。 */
 export function fnosBuildLogCategoryParams(view: unknown, level: unknown = ''): Record<string, string | number> {
   const v = fnosNormalizeLogView(view)
   if (v === 'all')

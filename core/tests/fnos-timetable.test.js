@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 好友时间表 / 自家提前蹲点 / 杂项只在空闲时做（services/fnos-timetable.ts）
+// 2026-11-17 好友时间表 / 自家提前蹲点 / 杂项只在空闲时做（services/fnos-timetable.ts）
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
@@ -157,7 +157,7 @@ test('源码约束：时间表访问走同一套访问计划 + 大小号规则�
     assert.match(sched, /badEnabled: false/);
     assert.match(sched, /按时间表前往 \$\{v\.name\}/);
     const ranch = read('services/ranch/automation.ts');
-    // 上游 #167：拜访过程中再次核对黑名单（canVisit）；大小号规则仍走 wrapFriendWanted
+    // 功能 #167：拜访过程中再次核对黑名单（canVisit）；大小号规则仍走 wrapFriendWanted
     assert.match(ranch, /automateFriend\(friend\.gid, fnosRanch\.wrapFriendWanted\(friend\.gid, action => wanted\(action\) && canVisit\(\)\), shouldYield/);
     assert.match(ranch, /按时间表前往 \$\{friend\.name \|\| dueItem\.name\}（预计可偷/);
     assert.match(read('services/friend/visit-strategy.ts'), /noteFarmLands\(gid, name, lands\)/);

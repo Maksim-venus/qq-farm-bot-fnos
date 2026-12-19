@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { fnosLandGridSlots, fnosLockedLandPlaceholder } from '@/utils/fnos-land-grid'
 
 /**
- * [fnos-fork] 土地详情的 6 列 × 4 行方块网格（自己农场、小号、好友农场共用）。
+ * 土地详情的 6 列 × 4 行方块网格（自己农场、小号、好友农场共用）。
  * 列优先从右往左：最右列 1-4，最左列 21-24；窄屏整体缩小，不换列。
  * 默认插槽拿到 { land, placeholder }：placeholder 为 true 表示没有这块地的数据，按未解锁占位。
  */

@@ -9,12 +9,12 @@ import { useRoute, useRouter } from 'vue-router'
 import api, { getApiErrorMessage } from '@/api'
 import AccountModal from '@/components/AccountModal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
-// [fnos-fork] 背包种子优先顺序：直接改序号 + 拖动排序。
+// 背包种子优先顺序：直接改序号 + 拖动排序。
 import FnosSortableList from '@/components/fnos/FnosSortableList.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import AutomationSettingsForm from '@/components/settings/AutomationSettingsForm.vue'
 import BagSeedPriorityItem from '@/components/settings/BagSeedPriorityItem.vue'
-import FnosForkSettings from '@/components/settings/FnosForkSettings.vue' // [fnos-fork] 大小号协作、活动设置（占位）
+import FnosForkSettings from '@/components/settings/FnosForkSettings.vue' // 大小号协作、活动设置（占位）
 import PushChannelsManager from '@/components/settings/PushChannelsManager.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -25,11 +25,10 @@ import { getPlatformClass, getPlatformLabel, useAccountStore } from '@/stores/ac
 import { useAppUpdateStore } from '@/stores/app-update'
 import { getPushChannelLabel, normalizeOfflineConfig, useSettingStore } from '@/stores/setting'
 import { useStatusStore } from '@/stores/status'
-import { fnosNormalizeIllustratedAuto } from '@/utils/fnos-illustrated-auto' // [fnos-fork] 图鉴（自动控制）
-import { fnosNormalizeQuietPriority } from '@/utils/fnos-quiet-priority' // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳（自动控制）
-import { fnosNormalizeGrassLands, fnosNormalizeRanch } from '@/utils/fnos-ranch' // [fnos-fork] 2026-11-16 牧场增强、牧草地
-import { fnosMoveIndex } from '@/utils/fnos-sort-order' // [fnos-fork]
-
+import { fnosNormalizeIllustratedAuto } from '@/utils/fnos-illustrated-auto' // 图鉴（自动控制）
+import { fnosNormalizeQuietPriority } from '@/utils/fnos-quiet-priority' // 自己收菜优先 / 空闲时只保留心跳（自动控制）
+import { fnosNormalizeGrassLands, fnosNormalizeRanch } from '@/utils/fnos-ranch' // 2026-11-16 牧场增强、牧草地
+import { fnosMoveIndex } from '@/utils/fnos-sort-order'
 const fertilizerLandTypeOptions = [
   { label: '蓝晶土地', value: 'blue-crystal' },
   { label: '紫金土地', value: 'purple-gold' },
@@ -47,11 +46,11 @@ const settingStore = useSettingStore()
 const statusStore = useStatusStore()
 const appUpdateStore = useAppUpdateStore()
 
-type SettingsTab = 'account' | 'strategy' | 'automation' | 'fnos-coop' | 'fnos-alt' | 'system' // [fnos-fork] 新增 fnos-coop（大小号协作）、fnos-alt（活动设置）
+type SettingsTab = 'account' | 'strategy' | 'automation' | 'fnos-coop' | 'fnos-alt' | 'system' // 新增 fnos-coop（大小号协作）、fnos-alt（活动设置）
 const storedTab = localStorage.getItem('settings-active-tab')
-const settingsTabKeys: SettingsTab[] = ['account', 'strategy', 'automation', 'fnos-coop', 'fnos-alt', 'system'] // [fnos-fork]
+const settingsTabKeys: SettingsTab[] = ['account', 'strategy', 'automation', 'fnos-coop', 'fnos-alt', 'system']
 // 牧场的自动化与养殖策略已移到「牧场策略」页，设置页只保留账号与系统。
-// [fnos-fork] fork 的「大小号协作」「活动设置」两边通用，牧场设置页也保留；fork 的牧场增强（fnosRanch）随上游移到「牧场策略」页
+// 飞牛版「大小号协作」「活动设置」两边通用，牧场设置页也保留；飞牛版牧场增强（fnosRanch）随后移到「牧场策略」页
 const ranchTabKeys: SettingsTab[] = ['account', 'fnos-coop', 'fnos-alt', 'system']
 const queryTab = String(route.query.tab || '')
 const storedInitialTab = settingsTabKeys.includes(queryTab as SettingsTab)
@@ -81,8 +80,8 @@ const tabs = [
   { key: 'account', label: '账号管理', icon: 'i-carbon-user-profile' },
   { key: 'strategy', label: '策略设置', icon: 'i-carbon-settings-adjust' },
   { key: 'automation', label: '自动控制', icon: 'i-carbon-settings-adjust' },
-  { key: 'fnos-coop', label: '大小号协作', icon: 'i-carbon-user-multiple' }, // [fnos-fork] 2026.10.21.3
-  { key: 'fnos-alt', label: '活动设置', icon: 'i-carbon-event' }, // [fnos-fork]
+  { key: 'fnos-coop', label: '大小号协作', icon: 'i-carbon-user-multiple' }, // 2026.10.21.3
+  { key: 'fnos-alt', label: '活动设置', icon: 'i-carbon-event' },
   { key: 'system', label: '系统设置', icon: 'i-carbon-settings' },
 ] as const
 
@@ -634,7 +633,7 @@ function moveBagSeed(seedId: number, direction: -1 | 1) {
   saveVisibleBagSeedOrder(nextOrder)
 }
 
-// [fnos-fork] 把第 from 项移到第 to 项（0 起），其他顺延；只改同一个数组的顺序，保存方式不变。
+// 把第 from 项移到第 to 项（0 起），其他顺延；只改同一个数组的顺序，保存方式不变。
 function fnosMoveBagSeedIndex(from: number, to: number) {
   const order = materializeVisibleBagSeedOrder()
   const next = fnosMoveIndex(order, from, to)
@@ -942,10 +941,10 @@ const localAutomationSettings = ref({
   autoAcceptHarvestStealEnabled: true,
   autoAcceptHarvestStealHarvest: 8,
   autoAcceptHarvestStealSteal: 1,
-  fnosIllustratedAuto: fnosNormalizeIllustratedAuto(null), // [fnos-fork] 图鉴（2026-11-15 起在自动控制里）
-  fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
-  fnosRanch: fnosNormalizeRanch(null), // [fnos-fork] 2026-11-16 牧场增强（牧场空间自动控制）
-  fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+  fnosIllustratedAuto: fnosNormalizeIllustratedAuto(null), // 图鉴（2026-11-15 起在自动控制里）
+  fnosQuietPriority: fnosNormalizeQuietPriority(null), // 自己收菜优先 / 空闲时只保留心跳
+  fnosRanch: fnosNormalizeRanch(null), // 2026-11-16 牧场增强（牧场空间自动控制）
+  fnosGrassLands: fnosNormalizeGrassLands(null), // 2026-11-16 最后 X 块地只种牧草
 })
 
 const fertilizerOptions = [
@@ -1048,10 +1047,10 @@ function syncLocalAutomationSettings() {
     localAutomationSettings.value.autoAcceptHarvestStealEnabled = settings.value.autoAcceptHarvestStealEnabled ?? true
     localAutomationSettings.value.autoAcceptHarvestStealHarvest = settings.value.autoAcceptHarvestStealHarvest ?? 8
     localAutomationSettings.value.autoAcceptHarvestStealSteal = settings.value.autoAcceptHarvestStealSteal ?? 1
-    localAutomationSettings.value.fnosIllustratedAuto = fnosNormalizeIllustratedAuto(settings.value.fnosIllustratedAuto) // [fnos-fork]
-    localAutomationSettings.value.fnosQuietPriority = fnosNormalizeQuietPriority(settings.value.fnosQuietPriority) // [fnos-fork]
-    localAutomationSettings.value.fnosRanch = fnosNormalizeRanch(settings.value.fnosRanch) // [fnos-fork] 2026-11-16
-    localAutomationSettings.value.fnosGrassLands = fnosNormalizeGrassLands(settings.value.fnosGrassLands) // [fnos-fork] 2026-11-16
+    localAutomationSettings.value.fnosIllustratedAuto = fnosNormalizeIllustratedAuto(settings.value.fnosIllustratedAuto)
+    localAutomationSettings.value.fnosQuietPriority = fnosNormalizeQuietPriority(settings.value.fnosQuietPriority)
+    localAutomationSettings.value.fnosRanch = fnosNormalizeRanch(settings.value.fnosRanch) // 2026-11-16
+    localAutomationSettings.value.fnosGrassLands = fnosNormalizeGrassLands(settings.value.fnosGrassLands) // 2026-11-16
     savedAutomationSnapshot.value = JSON.stringify(localAutomationSettings.value)
   }
 }
@@ -1064,14 +1063,14 @@ async function saveAutomationSettings() {
   try {
     const source = localAutomationSettings.value
     const automation = Object.fromEntries(Object.entries(source.automation).filter(([key]) => key.startsWith('ranch_') === inRanch.value))
-    // [fnos-fork] 2026-11-16 牧场空间只多带 fnosRanch；农场空间不带 fnosRanch（各存各的）
+    // 2026-11-16 牧场空间只多带 fnosRanch；农场空间不带 fnosRanch（各存各的）
     const payload = inRanch.value ? { automation, fnosRanch: fnosNormalizeRanch(source.fnosRanch) } : { ...JSON.parse(JSON.stringify(source)), automation }
     if (!inRanch.value)
       delete payload.fnosRanch
     if (!inRanch.value)
       payload.automation.fertilizer_land_types = normalizeFertilizerLandTypes(payload.automation.fertilizer_land_types)
     if (!inRanch.value && payload.fnosQuietPriority)
-      payload.fnosQuietPriority = fnosNormalizeQuietPriority(payload.fnosQuietPriority) // [fnos-fork] 收拢分钟/秒数范围
+      payload.fnosQuietPriority = fnosNormalizeQuietPriority(payload.fnosQuietPriority) // 收拢分钟/秒数范围
     const res = await settingStore.saveSettings(accountId, payload)
     if (accountId !== currentAccountId.value)
       return
@@ -1124,7 +1123,7 @@ const localOffline = ref(normalizeOfflineConfig())
 const hasActivePushChannel = computed(() =>
   localOffline.value.channels.some(c => c.enabled),
 )
-// [fnos-fork] Bark 重要警告开关：配置了 Bark 渠道时显示
+// Bark 重要警告开关：配置了 Bark 渠道时显示
 const hasBarkChannel = computed(() =>
   localOffline.value.channels.some(c => c.channel === 'bark'),
 )
@@ -1135,7 +1134,7 @@ function getOfflineGeneralSnapshot(cfg = localOffline.value): string {
     title: cfg.title,
     msg: cfg.msg,
     offlineDeleteSec: cfg.offlineDeleteSec,
-    barkCritical: cfg.barkCritical !== false, // [fnos-fork]
+    barkCritical: cfg.barkCritical !== false,
   })
 }
 
@@ -1179,7 +1178,7 @@ async function handleSaveOffline() {
   offlineSaving.value = true
   try {
     const { title, msg, offlineDeleteSec, notificationTypes, barkCritical } = localOffline.value
-    const res = await settingStore.saveOfflineConfig({ title, msg, offlineDeleteSec, notificationTypes, barkCritical: barkCritical !== false /* [fnos-fork] */ })
+    const res = await settingStore.saveOfflineConfig({ title, msg, offlineDeleteSec, notificationTypes, barkCritical: barkCritical !== false  })
 
     if (res.ok) {
       localOffline.value = normalizeOfflineConfig(settingStore.settings.offlineReminder)
@@ -1206,7 +1205,7 @@ async function handleTestOffline() {
     const { data } = await api.post('/api/settings/offline-reminder/test', {
       title: localOffline.value.title,
       msg: localOffline.value.msg,
-      barkCritical: localOffline.value.barkCritical !== false, // [fnos-fork] 测试也按当前开关走 Bark 重要警告
+      barkCritical: localOffline.value.barkCritical !== false, // 测试也按当前开关走 Bark 重要警告
     })
     if (data?.ok) {
       const failed = Array.isArray(data.data) ? data.data.filter((item: { ok: boolean }) => !item.ok) : []
@@ -1440,9 +1439,9 @@ const hasUnsavedSettings = computed(() =>
 )
 useUnsavedEditGuard(hasUnsavedSettings)
 
-// [fnos-fork] 上游 #182/#183 的「版本更新」（检查 / 拉取 / 在线更新 / 历史回滚 / 版本备份）在飞牛版去掉：
+// 功能 #182/#183 的「版本更新」（检查 / 拉取 / 在线更新 / 历史回滚 / 版本备份）在飞牛版去掉：
 // 飞牛版由应用中心安装 fpk 更新，SEA 安装目录只读，不从 GitHub 拉代码、不写入安装目录。
-// 保留上游的面板版本检测：实时连接重连后检查前端构建号，fpk 升级后页面自动刷新到新版。
+// 保留原有的面板版本检测：实时连接重连后检查前端构建号，fpk 升级后页面自动刷新到新版。
 watch(() => statusStore.realtimeReconnectCount, (count) => {
   if (count <= 0)
     return
@@ -1743,7 +1742,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                 <div v-else-if="bagSeeds.length === 0" class="py-4 text-center text-sm text-amber-700 dark:text-amber-300">
                   背包中暂无 1x1 / 2x2 种子
                 </div>
-                <!-- [fnos-fork] FnosSortableList：按住手柄拖动排序（鼠标/触屏），序号可直接改 -->
+                <!-- FnosSortableList：按住手柄拖动排序（鼠标/触屏），序号可直接改 -->
                 <FnosSortableList
                   v-else
                   v-slot="fnosSort"
@@ -1937,14 +1936,14 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
           />
         </div>
 
-        <!-- [fnos-fork] 大小号协作（大号/小号、不偷大号、只给大号放捣乱，组件内自带标题与保存） -->
+        <!-- 大小号协作（大号/小号、不偷大号、只给大号放捣乱，组件内自带标题与保存） -->
         <FnosForkSettings
           v-else-if="activeTab === 'fnos-coop'"
           section="coop"
           :account-id="currentAccountId"
           :account-name="currentAccountName"
         />
-        <!-- [fnos-fork] 活动设置（2026-11-15 奶茶 fork 功能下架后只显示「当前没有进行中的活动」占位） -->
+        <!-- 活动设置（2026-11-15 奶茶扩展功能下架后只显示「当前没有进行中的活动」占位） -->
         <FnosForkSettings
           v-else-if="activeTab === 'fnos-alt'"
           section="activity"
@@ -2200,7 +2199,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                   @save-channel="handleSaveChannel"
                 />
 
-                <!-- [fnos-fork] Bark 重要警告 -->
+                <!-- Bark 重要警告 -->
                 <div v-if="hasBarkChannel" class="mt-3 flex flex-col gap-1">
                   <BaseSwitch
                     v-model="localOffline.barkCritical"

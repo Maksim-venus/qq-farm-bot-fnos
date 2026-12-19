@@ -21,12 +21,12 @@ const { mountFarmRoutes } = require('./farm-routes');
 const { mountFriendRoutes } = require('./friend-routes');
 const { mountActivityCenterRoutes } = require('./activity-center-routes');
 const { mountCommerceRoutes } = require('./commerce-routes');
-// [fnos-fork] 上游 #182/#183 在线更新 / 回滚 / 版本备份接口（system-update-routes）不挂载：飞牛版由应用中心安装 fpk 更新，
+// 功能 #182/#183 在线更新 / 回滚 / 版本备份接口（system-update-routes）不挂载：飞牛版由应用中心安装 fpk 更新，
 // 安装目录（SEA）只读，不从 GitHub 拉代码、不写入安装目录；/api/system/update/* 在飞牛版返回 404。
 const { readWebBuildInfo } = require('./web-version');
 const { mountWxLoginRoutes } = require('./wx-login-routes');
 const { mountQqLoginRoutes } = require('./qq-login-routes');
-const { mountFnosForkRoutes } = require('./fnos-fork-routes'); // [fnos-fork] 大号/小号、图鉴、偷收比、游戏公告
+const { mountFnosForkRoutes } = require('./fnos-fork-routes'); // 大号/小号、图鉴、偷收比、游戏公告
 const { getGatewayUser } = require('./middleware');
 const {
     setupSocketIO,
@@ -151,10 +151,10 @@ function startAdminServer(dataProvider: any): void {
         adminLogger.warn('web build not found', { webDist });
         app.get('/', (_req: any, res: any) => sendDynamicIndex(res, 200));
     }
-    // [fnos-fork] 云端同步下来的图标优先（与内置不同或内置没有的），没有再回落到内置图。前端只从这里取图。
+    // 云端同步下来的图标优先（与内置不同或内置没有的），没有再回落到内置图。前端只从这里取图。
     app.use('/game-config/seed_images_named/seed_images', express.static(require('../../config/fnos-game-data').getCloudIconDir(), { fallthrough: true, maxAge: '1h' }));
     app.use('/game-config', express.static(getResourcePath('gameConfig')));
-    require('../../services/fnos-game-data-sync').startGameDataSync(); // [fnos-fork] 云端对照数据：启动后 20 秒、之后每 6 小时
+    require('../../services/fnos-game-data-sync').startGameDataSync(); // 云端对照数据：启动后 20 秒、之后每 6 小时
 
     // Mount route modules
     mountSystemRoutes(app, ctx);
@@ -162,7 +162,7 @@ function startAdminServer(dataProvider: any): void {
     mountQqLoginRoutes(app, ctx);
     mountFarmRoutes(app, ctx);
     mountFriendRoutes(app, ctx);
-    mountFnosForkRoutes(app, ctx); // [fnos-fork] 大号/小号、图鉴、偷收比
+    mountFnosForkRoutes(app, ctx); // 大号/小号、图鉴、偷收比
     mountAccountRoutes(app, ctx);
     mountActivityCenterRoutes(app, ctx);
     mountCommerceRoutes(app, ctx);

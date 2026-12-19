@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 节令日历：自动领取 + 自动答题（SolarTermsV2Service）。
+// 2026-12-09 节令日历：自动领取 + 自动答题（SolarTermsV2Service）。
 // 回包按 2026-12-09 抓包（captures/1209-yishu #419-#430）的字段结构用 proto 现编，不含任何身份信息。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

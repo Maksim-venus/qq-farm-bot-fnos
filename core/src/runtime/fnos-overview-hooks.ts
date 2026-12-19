@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-23 首页概览缓存的取数钩子：Worker 里拿到背包 / 钻石 / 牧场数据时调用 emit，
+// 2026-11-23 首页概览缓存的取数钩子：Worker 里拿到背包 / 钻石 / 牧场数据时调用 emit，
 // Worker 入口把 sink 接到「发给主进程」；主进程在 fnos-overview-writer 里合成快照并落盘。没有 sink（主进程、测试）时什么都不做。
 export {};
 

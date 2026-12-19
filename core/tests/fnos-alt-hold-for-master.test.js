@@ -1,4 +1,4 @@
-// [fnos-fork] 「成熟作物先留给大号偷」开关 holdForMaster：开 / 关 / 缺省三种情况（归一化、持久化、接口读写）
+// 「成熟作物先留给大号偷」开关 holdForMaster：开 / 关 / 缺省三种情况（归一化、持久化、接口读写）
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -31,7 +31,7 @@ test('归一化：缺省为 true（默认值、旧配置无该字段、新启用
     assert.equal(normalizeFnosAltAccount({ holdForMaster: true }, prevOff).holdForMaster, true);
 });
 
-// [fnos-fork] 上游 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
+// 原有 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
 function readAccountConfigFile(dataDir, id) {
     const name = /^\d+$/.test(id) ? id : `id-${Buffer.from(id, 'utf8').toString('hex')}`;
     return JSON.parse(fs.readFileSync(path.join(dataDir, 'account-configs', `${name}.json`), 'utf8'));

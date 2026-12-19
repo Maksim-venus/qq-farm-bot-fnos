@@ -6,7 +6,7 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 
 const THEME_STORAGE_KEY = 'theme_mode'
 
-// [fnos-fork] 飞牛版只保留浅色且不可修改。忽略 localStorage 里的 dark/system，以及系统 prefers-color-scheme。
+// 飞牛版只保留浅色且不可修改。忽略 localStorage 里的 dark/system，以及系统 prefers-color-scheme。
 function enforceLightTheme() {
   const root = document.documentElement
   root.classList.remove('dark')
@@ -28,14 +28,14 @@ export const useAppStore = defineStore('app', () => {
   const activityDetailOpen = ref(false)
   const spaceSwitching = ref(false)
   const sidebarCollapsed = useStorage('sidebar_collapsed', false)
-  // [fnos-fork] 固定浅色，不再从 localStorage 读取主题。
+  // 固定浅色，不再从 localStorage 读取主题。
   const themeMode = ref<ThemeMode>('light')
   const isDark = computed(() => false)
 
   enforceLightTheme()
 
   function setThemeMode(mode: ThemeMode) {
-    // [fnos-fork] 主题入口已去掉；保留函数是为了兼容旧调用，任何值都保持浅色。
+    // 主题入口已去掉；保留函数是为了兼容旧调用，任何值都保持浅色。
     void mode
     themeMode.value = 'light'
     enforceLightTheme()

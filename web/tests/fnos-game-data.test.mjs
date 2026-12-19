@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 云端作物/种子/物品对照数据：状态行文案；前端只读状态、不直接访问外网
+// 2026-12-09 云端作物/种子/物品对照数据：状态行文案；前端只读状态、不直接访问外网
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

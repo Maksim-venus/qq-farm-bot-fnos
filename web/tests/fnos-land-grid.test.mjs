@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 土地详情 6 列 × 4 行方块：列优先从右往左（最右列 1-4，最左列 21-24），无图作物只显示文字
+// 2026-12-09 土地详情 6 列 × 4 行方块：列优先从右往左（最右列 1-4，最左列 21-24），无图作物只显示文字
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

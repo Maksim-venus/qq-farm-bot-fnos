@@ -1,4 +1,4 @@
-// [fnos-fork] 背包种子优先顺序：直接改序号、拖动排序的纯函数与挂载方式。
+// 背包种子优先顺序：直接改序号、拖动排序的纯函数与挂载方式。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

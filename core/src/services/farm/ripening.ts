@@ -39,7 +39,7 @@ export async function runRipeningFertilizer(
         const eligible = new Set<number>(getNormalFertilizerTargetsFromLands(roots));
         targets = targets.filter(landId => eligible.has(landId));
     }
-    // [fnos-fork] 2026-11-16 牧草地一律不自动施肥（催熟策略同样跳过）
+    // 2026-11-16 牧草地一律不自动施肥（催熟策略同样跳过）
     targets = require('./fnos-grass-lands').excludeGrassLandIds(targets, snapshot);
     if (targets.length === 0) return 0;
 

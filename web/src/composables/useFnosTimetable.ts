@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 好友时间表「还多久可偷」：每 30 秒读一次后端时间表，每秒走一次倒计时
+// 2026-11-17 好友时间表「还多久可偷」：每 30 秒读一次后端时间表，每秒走一次倒计时
 import type { Ref } from 'vue'
 import type { FnosTimetableRow } from '@/utils/fnos-timetable'
 import { onBeforeUnmount, ref, watch } from 'vue'

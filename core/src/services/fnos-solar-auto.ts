@@ -1,12 +1,12 @@
 export {};
 /**
- * [fnos-fork] 2026-12-09 节令日历：自动领取 + 自动答题
+ * 2026-12-09 节令日历：自动领取 + 自动答题
  *
  * 游戏里「节令日历」（GotoJump 115 / uid Jieling）：每个节令开放约 7 天，期间可直接领一次基础奖励（例：大雪 山茶花种子 26084×20 + 点券 1002×200），
  * 从重阳（401）起每个节令带一道四选一题，答对再领一次奖励（例：26084×10 + 点券×100）；答错当天不能再答（quiz_wrong_today），
  * 错过的选项记在 wrong_options 里，次日可再答。季度奖励（ClaimSolarSeason）由服务器 reward_claimable 决定。
  *
- * 协议（gamepb.solartermspb.SolarTermsV2Service，proto/solartermspb.proto，上游 2026-10-16 按官方编码器写成）：
+ * 协议（gamepb.solartermspb.SolarTermsV2Service，proto/solartermspb.proto，原有 2026-10-16 按官方编码器写成）：
  * - GetSolarTermsV2{} → events[{id, window_status(1 未开放 / 2 开放中 / 3 已结束), open_start_time, open_end_time, rewards,
  *   question_rewards, direct_claimed, quiz_claimed, quiz_wrong_today, wrong_options}], server_time, seasons[...]
  * - ClaimSolarTermsV2{id} → {rewards, updated_event}

@@ -41,7 +41,7 @@ function toggleNavigation() {
       </h1>
     </div>
     <div class="flex shrink-0 items-center gap-1">
-      <!-- [fnos-fork] 主题切换已移除，只保留浅色。原按钮位置改为只读「游戏公告」。合并上游时保留，不要恢复 ThemeSwitcher。 -->
+      <!-- 主题切换已移除，只保留浅色。原按钮位置改为只读「游戏公告」。合并原有时保留，不要恢复 ThemeSwitcher。 -->
       <NButton quaternary circle aria-haspopup="dialog" :aria-expanded="bulletinOpen" aria-label="游戏公告" title="游戏公告" @click="bulletinOpen = true">
         <div class="i-carbon-bullhorn text-xl" />
       </NButton>

@@ -1,6 +1,6 @@
 export {};
 /**
- * [fnos-fork] 2026-11-16「自己收菜优先」与「空闲时只保留心跳」（本 fork 新增，上游没有）
+ * 2026-11-16「自己收菜优先」与「空闲时只保留心跳」（飞牛版新增，原先没有）
  *
  * 思路参考 Xb-Fishing/qq-farm-evolution 的 own-quiet-priority / idleProtection，代码按本项目结构重写（对方仓库无 LICENSE）。
  * 设置字段 fnosQuietPriority（按账号保存，在「设置 → 自动控制」里随「保存自动控制」一起保存）。
@@ -52,11 +52,11 @@ export interface FnosQuietPriorityConfig {
     /** 每次空闲静默最短 / 最长分钟数 */
     idleMinMinutes: number;
     idleMaxMinutes: number;
-    /** [fnos-fork] 2026-11-17 按时间表偷菜（好友时间表，见 services/fnos-timetable.ts），默认开 */
+    /** 2026-11-17 按时间表偷菜（好友时间表，见 services/fnos-timetable.ts），默认开 */
     timetableSteal: boolean;
-    /** [fnos-fork] 2026-11-17 好友列表扫描间隔（分钟，按时间表偷菜开着时生效），默认 5 */
+    /** 2026-11-17 好友列表扫描间隔（分钟，按时间表偷菜开着时生效），默认 5 */
     friendScanMinutes: number;
-    /** [fnos-fork] 2026-11-17 自家作物 / 动物到期前几秒进去等着收，默认 2 */
+    /** 2026-11-17 自家作物 / 动物到期前几秒进去等着收，默认 2 */
     ownLeadSec: number;
 }
 
@@ -120,7 +120,7 @@ function nextOwnMatureSec(lands: any[], nowSec: number, excludeLandIds: number[]
         if (!land || land.unlocked === false) continue;
         if (exclude.has(toNumber(land.id))) continue;
         const phases = land.plant && Array.isArray(land.plant.phases) ? land.plant.phases : [];
-        // 与上游 land-analysis 的 matureInSec 相同：phases 里最晚开始的那个阶段就是成熟阶段
+        // 与原有 land-analysis 的 matureInSec 相同：phases 里最晚开始的那个阶段就是成熟阶段
         // （部分作物成熟时 phase 不是 6，不能按 phase 值找）
         let matureBegin = 0;
         for (const phase of phases) {

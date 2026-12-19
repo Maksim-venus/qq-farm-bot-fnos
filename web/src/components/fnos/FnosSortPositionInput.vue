@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [fnos-fork] 可直接改的序号：点一下变成输入框，输入目标位置后回车或失焦即提交；Esc 取消。
+// 可直接改的序号：点一下变成输入框，输入目标位置后回车或失焦即提交；Esc 取消。
 // 越界自动夹到 1..total，空/小数/非数字恢复原值（规则见 fnosParseSortPosition）。
 import { nextTick, ref } from 'vue'
 import { fnosParseSortPosition } from '@/utils/fnos-sort-order'

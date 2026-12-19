@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 节令日历：飞牛增强里的「节令奖励自动领取」「节令问题自动答题」开关（默认开）与设置字段
+// 2026-12-09 节令日历：飞牛增强里的「节令奖励自动领取」「节令问题自动答题」开关（默认开）与设置字段
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

@@ -1,6 +1,6 @@
 export {};
 /**
- * [fnos-fork] 大号/小号（本 fork 新增功能，上游没有）
+ * 大号/小号（飞牛版新增功能，原先没有）
  *
  * 小号账号自己农场里成熟的作物先留给「大号」偷；只有检测到大号已经偷过这块地，
  * 小号的自动巡田才去收获。可选「超时后仍收获」兜底（分钟，0 = 一直等）。
@@ -8,7 +8,7 @@ export {};
  * 判定依据（任一满足即视为“大号已偷”）：
  *   1. 土地数据 PlantInfo.stealers（field 14，偷菜者 GID 列表）里有大号 GID。
  *      其他同类项目把该字段定义为 `repeated int64 stealers = 14`（packed varint），
- *      上游 proto 改成了 bytes 且注明“服务端格式不一致”，因此这里自行解析：
+ *      原有 proto 改成了 bytes 且注明“服务端格式不一致”，因此这里自行解析：
  *      既按 packed varint 读，也兼容旧版 StealPlayer{gid=1,num=2} 嵌套消息。
  *   2. 访客记录（InteractRecords，即“农场动态”）里有大号的「偷取作物」(action_type=1)，
  *      且时间不早于该地作物成熟时间（取不到成熟时间时用本进程首次发现可收的时间）；
@@ -17,13 +17,13 @@ export {};
  * （2026.10.20.3：花费催熟等情况下服务端时间戳可能早于实际可收时间，会让超时被误判为已到）。
  * 两个信号都未经真号验证，详见 fnos/飞牛部署与变更说明.md。
  *
- * [fnos-fork] 2026.10.22 之后：「成熟作物先留给大号偷」改为开关 holdForMaster。
+ * 2026.10.22 之后：「成熟作物先留给大号偷」改为开关 holdForMaster。
  * 关闭时小号像普通账号一样正常收获自己的地（超时设置也不生效）；小号身份（enabled + 大号）
  * 仍保留，供「不偷大号的菜」「只给大号放捣乱」使用。
  * 旧配置没有该字段时视为 true（保持原有行为），新启用小号默认也是 true。
  *
- * 本文件只做判定与日志，不改动上游的收获/种植流程；scheduler.ts 中只有少量带
- * “[fnos-fork] 大号/小号” 注释的挂钩代码。非小号账号行为完全不变。
+ * 本文件只做判定与日志，不改动原有的收获/种植流程；scheduler.ts 中只有少量带
+ * “大号/小号” 注释的挂钩代码。非小号账号行为完全不变。
  */
 
 const STEAL_ACTION_TYPE = 1;
@@ -39,7 +39,7 @@ export interface FnosAltAccountConfig {
     masterGid: number;
     /** 大号昵称（仅用于显示与日志） */
     masterName: string;
-    /** [fnos-fork] 成熟作物先留给大号偷（只收大号偷过的地 + 超时兜底）；关闭时正常收获。缺省 true */
+    /** 成熟作物先留给大号偷（只收大号偷过的地 + 超时兜底）；关闭时正常收获。缺省 true */
     holdForMaster: boolean;
     /** 成熟后超过多少分钟仍未被大号偷就照常收获；0 = 一直等大号。仅 holdForMaster 打开时生效 */
     timeoutMinutes: number;
@@ -73,7 +73,7 @@ function normalizeFnosAltAccount(input: unknown, fallback: FnosAltAccountConfig 
         masterName: masterGid > 0
             ? String(src.masterName !== undefined ? src.masterName : base.masterName || '').trim().slice(0, 64)
             : '',
-        // [fnos-fork] 缺省（旧配置无此字段）沿用 fallback，fallback 也没有时为 true
+        // 缺省（旧配置无此字段）沿用 fallback，fallback 也没有时为 true
         holdForMaster: src.holdForMaster !== undefined ? !!src.holdForMaster : base.holdForMaster !== false,
         timeoutMinutes,
         skipStealMaster: src.skipStealMaster !== undefined ? !!src.skipStealMaster : !!base.skipStealMaster,
@@ -273,7 +273,7 @@ function decideAltHarvest(params: {
         if (!config || !config.enabled || masterGid <= 0) {
             return { ...base, harvest: true, reason: 'not_configured', detail: '未设置大号' };
         }
-        // [fnos-fork] 「成熟作物先留给大号偷」关闭：正常收获
+        // 「成熟作物先留给大号偷」关闭：正常收获
         if (config.holdForMaster === false) {
             return { ...base, harvest: true, reason: 'hold_disabled', detail: '未开启「成熟作物先留给大号偷」' };
         }
@@ -412,7 +412,7 @@ async function filterHarvestForAltAccount(
         }
         return { landIds: ids, filtered: false, held: [] };
     }
-    // [fnos-fork] 「成熟作物先留给大号偷」关闭：像普通账号一样收获（含 is_all 一键全收），不打留菜日志
+    // 「成熟作物先留给大号偷」关闭：像普通账号一样收获（含 is_all 一键全收），不打留菜日志
     if (config.holdForMaster === false) {
         firstSeenByLand.clear();
         lastWaitLogKey = '';
@@ -460,7 +460,7 @@ async function filterHarvestForAltAccount(
 }
 
 /** 只收部分地块时逐块收获（is_all=false），返回合并回包与成功地块。 */
-// [fnos-fork] 当前账号是否处于「小号且成熟作物先留给大号偷」模式（上游 #185 推送直收需绕开）
+// 当前账号是否处于「小号且成熟作物先留给大号偷」模式（功能 #185 推送直收需绕开）
 function isAltHoldActive(): boolean {
     try {
         const config = getConfigForCurrentAccount();

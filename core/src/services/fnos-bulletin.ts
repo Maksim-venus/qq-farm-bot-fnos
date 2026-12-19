@@ -1,7 +1,7 @@
 export {};
 
 /**
- * [fnos-fork] 游戏公告只读查看。
+ * 游戏公告只读查看。
  *
  * 只调用 BulletinBoardService.GetBulletinList / GetBulletinDetail。
  * 不发送已读上报，也不调用任何会改游戏状态的接口。

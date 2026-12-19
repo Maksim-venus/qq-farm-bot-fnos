@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 好友牧场等级：缓存、默认 Lv1、按牧场等级排序、慢读挑选与节奏、好友列表字段 25
+// 2026-11-17 好友牧场等级：缓存、默认 Lv1、按牧场等级排序、慢读挑选与节奏、好友列表字段 25
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

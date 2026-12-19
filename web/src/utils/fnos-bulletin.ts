@@ -1,4 +1,4 @@
-// [fnos-fork] 游戏公告展示用的纯函数。图片地址走 gatewayPath()；正文在组件里用文本节点渲染。
+// 游戏公告展示用的纯函数。图片地址走 gatewayPath()；正文在组件里用文本节点渲染。
 import { gatewayPath } from '@/utils/gateway'
 
 /** proto 注释：status 1 = 已读。没有状态时不显示标签。 */

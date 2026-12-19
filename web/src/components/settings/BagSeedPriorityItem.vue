@@ -2,7 +2,7 @@
 import { NButton } from 'naive-ui/es/button'
 import { NCheckbox, NCheckboxGroup } from 'naive-ui/es/checkbox'
 import { computed, ref, watch } from 'vue'
-// [fnos-fork] 直接改序号 + 按住手柄拖动排序（鼠标/触屏）。
+// 直接改序号 + 按住手柄拖动排序（鼠标/触屏）。
 import FnosSortPositionInput from '@/components/fnos/FnosSortPositionInput.vue'
 
 export interface BagSeedPriorityItemSeed {
@@ -22,7 +22,7 @@ const props = defineProps<{
   dragging: boolean
   canMoveUp: boolean
   canMoveDown: boolean
-  // [fnos-fork] 列表总数（改序号时夹到 1..total）、拖动状态、插入位置提示。
+  // 列表总数（改序号时夹到 1..total）、拖动状态、插入位置提示。
   total?: number
   fnosDragging?: boolean
   fnosIndicator?: { side: 'before' | 'after', axis: 'x' | 'y' } | null
@@ -36,7 +36,7 @@ const emit = defineEmits<{
   'dragEnd': []
   'dragOver': [event: DragEvent]
   'drop': [event: DragEvent]
-  // [fnos-fork]
+
   'fnosMoveTo': [position: number]
   'fnosHandleDown': [event: PointerEvent]
 }>()
@@ -67,7 +67,7 @@ watch(restricted, (value) => {
     editing.value = false
 })
 
-// [fnos-fork] 按住手柄时暂停卡片自带的 HTML5 拖动，避免和 pointer 拖动抢事件；松手后恢复。
+// 按住手柄时暂停卡片自带的 HTML5 拖动，避免和 pointer 拖动抢事件；松手后恢复。
 const rootEl = ref<HTMLElement | null>(null)
 function handleFnosHandleDown(event: PointerEvent) {
   const el = rootEl.value
@@ -111,14 +111,14 @@ function handleLandTypesChange(value: (string | number)[]) {
     @dragover.prevent="emit('dragOver', $event)"
     @drop="emit('drop', $event)"
   >
-    <!-- [fnos-fork] 拖动时的插入位置提示 -->
+    <!-- 拖动时的插入位置提示 -->
     <div
       v-if="fnosIndicatorStyle"
       class="pointer-events-none absolute z-10 rounded-full bg-amber-500 shadow"
       :style="fnosIndicatorStyle"
     />
     <div class="flex items-center gap-2">
-      <!-- [fnos-fork] 序号可点击直接改 -->
+      <!-- 序号可点击直接改 -->
       <FnosSortPositionInput
         :position="index + 1"
         :total="total ?? 0"
@@ -148,7 +148,7 @@ function handleLandTypesChange(value: (string | number)[]) {
           库存 {{ seed.count }} · {{ seed.requiredLevel }} 级 · ID {{ seed.seedId }}
         </div>
       </div>
-      <!-- [fnos-fork] 拖动手柄：只有按住这里才拖动，手机上其他区域照常滑动页面 -->
+      <!-- 拖动手柄：只有按住这里才拖动，手机上其他区域照常滑动页面 -->
       <div
         class="h-12 w-6 flex shrink-0 cursor-grab touch-none select-none items-center justify-center rounded text-lg text-amber-400 active:cursor-grabbing hover:bg-amber-50 dark:text-amber-500 dark:hover:bg-gray-700"
         title="按住拖动排序"

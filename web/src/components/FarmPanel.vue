@@ -10,7 +10,7 @@ import { useRoute } from 'vue-router'
 import CareerHarvestSteal from '@/components/CareerHarvestSteal.vue'
 import ConfirmModal from '@/components/ConfirmModal.vue'
 import LandCard from '@/components/FarmLandCard.vue'
-import FnosLandFertilizeButtons from '@/components/fnos/FnosLandFertilizeButtons.vue' // [fnos-fork]
+import FnosLandFertilizeButtons from '@/components/fnos/FnosLandFertilizeButtons.vue'
 import FnosLandGrid from '@/components/fnos/FnosLandGrid.vue'
 import LandDetailModal from '@/components/LandDetailModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -772,7 +772,7 @@ onUnmounted(() => {
                 好友放置了 {{ cleanableFarmSocialEventNames }}，可一键务农，或选择土地后务农清理。
               </span>
             </div>
-            <!-- [fnos-fork] 土地详情固定 6 列 × 4 行方块，列优先从右往左（最右列 1-4），和手机上一致 -->
+            <!-- 土地详情固定 6 列 × 4 行方块，列优先从右往左（最右列 1-4），和手机上一致 -->
             <FnosLandGrid v-slot="{ land, placeholder }" class="farm-grid" :class="{ 'is-selecting': selecting }" :lands="lands">
               <LandCard
                 :land="land"
@@ -784,7 +784,7 @@ onUnmounted(() => {
                 @open="detailLandId = $event.id"
                 @select="toggleLand(land)"
               >
-                <!-- [fnos-fork] 卡片上直接给这一块地施肥；受「显示手动施肥按钮」控制，选地模式下隐藏 -->
+                <!-- 卡片上直接给这一块地施肥；受「显示手动施肥按钮」控制，选地模式下隐藏 -->
                 <template v-if="showManualFertilizerButtons && !selecting" #actions>
                   <FnosLandFertilizeButtons
                     :land="land"

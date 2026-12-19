@@ -16,23 +16,23 @@ const { getShopGoodsById } = require('../../config/gameConfig');
 const reservations = require('./operation-state');
 const { getAmbientSendContext, runWithSendContext } = require('./context');
 const daily = require('./daily');
-// [fnos-fork] 2026-11-16 小号等大号、牧场图鉴、好友牧场大小号规则与额外动作（见 fnos-ranch.ts）
+// 2026-11-16 小号等大号、牧场图鉴、好友牧场大小号规则与额外动作（见 fnos-ranch.ts）
 const fnosRanch = require('./fnos-ranch');
 const interactions = require('./friends');
 
 let nextCheckAt = 0;
-/** [fnos-fork] 2026-11-17 农牧轮流：上一轮算出的「定时事件」时间（动物成熟 / 升级完成 / 等大号到点），供插队判断；0 = 无 */
+/** 2026-11-17 农牧轮流：上一轮算出的「定时事件」时间（动物成熟 / 升级完成 / 等大号到点），供插队判断；0 = 无 */
 let timedWakeAtMs = 0;
-/** [fnos-fork] 2026-11-17 严格交替：上次牧场例程结束后最早多久能再进（场景重进间隔，取代 ranch_check_minutes 作为进场门槛） */
+/** 2026-11-17 严格交替：上次牧场例程结束后最早多久能再进（场景重进间隔，取代 ranch_check_minutes 作为进场门槛） */
 let reentryAtMs = 0;
 const YIELD_REENTRY_MS = 3000;
 const ERROR_REENTRY_MS = 2 * 60_000;
-/** [fnos-fork] 2026-11-17 好友时间表：到点的好友牧场（gid），本轮好友阶段先去 */
+/** 2026-11-17 好友时间表：到点的好友牧场（gid），本轮好友阶段先去 */
 const fnosDueRanch: Array<{ gid: number; name: string; at: number }> = [];
-/** [fnos-fork] 2026-11-17 严格交替后牧场一轮很频繁：常规轮巡好友牧场（每轮 3 位）最多每隔「好友列表扫描间隔」
+/** 2026-11-17 严格交替后牧场一轮很频繁：常规轮巡好友牧场（每轮 3 位）最多每隔「好友列表扫描间隔」
  *  （按时间表偷菜关着时用 ranch_check_minutes）做一次；时间表到点的好友不受限 */
 let fnosNextRegularFriendsAt = 0;
-/** [fnos-fork] 2026-11-17 本轮好友牧场状态轮巡还没看的好友（让路后接着看） */
+/** 2026-11-17 本轮好友牧场状态轮巡还没看的好友（让路后接着看） */
 const fnosRanchProbeQueue: number[] = [];
 function fnosRanchProbePending(): boolean {
     if (fnosRanchProbeQueue.length) return true;
@@ -44,7 +44,7 @@ function fnosRanchProbePending(): boolean {
     } catch { return false; }
 }
 function sleep(ms: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, Math.max(0, ms))); }
-// 上游 #167：图鉴红点 / 待激活棚通知把 nextCheckAt 提前，供 wakeRanchCheck 使用
+// 功能 #167：图鉴红点 / 待激活棚通知把 nextCheckAt 提前，供 wakeRanchCheck 使用
 let lastCycleEndAt = 0;
 let retryAt = 0;
 let nextFriendIndex = 0;
@@ -143,7 +143,7 @@ function requestMarketCheck(): void {
     marketRunId++;
     completedPhases.delete('market-organic');
     nextCheckAt = Math.min(nextCheckAt, Date.now() + SCENE_REENTRY_MS);
-    reentryAtMs = Math.min(reentryAtMs, Date.now() + YIELD_REENTRY_MS); // [fnos-fork]
+    reentryAtMs = Math.min(reentryAtMs, Date.now() + YIELD_REENTRY_MS);
 }
 
 function noteMarketVisit(raw: any): boolean {
@@ -171,7 +171,7 @@ function getRoutineState(): any {
             'ranch_task', 'ranch_illustrated', 'ranch_share', 'ranch_daily_benefit', 'ranch_activate_shed', 'ranch_grass_buy',
             'ranch_market_organic', ...RANCH_MARKET_SWITCH_KEYS, 'ranch_stroke', 'ranch_friend_mosquito',
         ].includes(key) && auto[key])
-        || fnosRanch.hasForkWork(); // [fnos-fork]
+        || fnosRanch.hasForkWork();
     const routineDue = work || auto.ranch_activate_shed && shedCheckPending || auto.ranch_illustrated && pendingBookKinds.size > 0
         || auto.ranch_task && due(daily.getTaskRoutineState()) || auto.ranch_share && due(daily.getShareRoutineState())
         || auto.ranch_daily_benefit && due(daily.getBenefitRoutineState());
@@ -179,7 +179,7 @@ function getRoutineState(): any {
     return {
         doneToday: !pending,
         nextCheckAt: pending ? nextCheckAt : Math.min(strokeReset || Infinity, mosquitoReset || Infinity),
-        reentryAt: reentryAtMs, // [fnos-fork]
+        reentryAt: reentryAtMs,
     };
 }
 
@@ -189,14 +189,14 @@ function selectAnimal(goods: any[], settings: RanchAutomationConfig, kind: numbe
     const candidates = goods.filter(good => good.available && good.animal?.enable_flag
         && good.animal.husbandry_type === (kind === 1 ? '窝' : '棚') && good.price.id === 1007 && BigInt(good.price.count) > 0n);
     if (strategy === 'preferred') return candidates.find(good => good.animal.id === preferred);
-    // [fnos-fork] 自动完成牧场图鉴：优先买产物还没进图鉴的动物
+    // 自动完成牧场图鉴：优先买产物还没进图鉴的动物
     const forBook = fnosRanch.pickAnimalForBook(candidates);
     if (forBook) return forBook;
     const level = (good: any) => Number(getShopGoodsById(Number(good.id))?.conds?.match(/:(\d+)$/)?.[1] || good.requiredLevel || 0);
     return candidates.sort((a, b) => level(b) - level(a) || b.animal.id - a.animal.id)[0];
 }
 
-// [fnos-fork] 2026-11-17 农牧轮流：sliceMs = 每次进场最多连续做多久（默认 5 秒切片给农场让路；轮流模式传 Infinity，一轮做完，只为插队的农场定时事件让路）。
+// 2026-11-17 农牧轮流：sliceMs = 每次进场最多连续做多久（默认 5 秒切片给农场让路；轮流模式传 Infinity，一轮做完，只为插队的农场定时事件让路）。
 // 返回本次结果：done 一整轮做完 / yielded 让路未完 / skipped 无事可做 / disabled / error。
 async function run(options: { farmDeadline?: () => number; sliceMs?: number; canContinue?: () => boolean } = {}): Promise<string> {
     if (getRoutineState().doneToday) return 'skipped';
@@ -204,7 +204,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
     const auto: RanchAutomationConfig = getAutomation();
     if (!cycleStartedAt) cycleStartedAt = Date.now();
     nextCheckAt = cycleStartedAt + auto.ranch_check_minutes * 60_000;
-    // [fnos-fork] 2026-11-17 好友时间表：到点的好友牧场排进本轮好友阶段（好友阶段做过了也重新打开）；好友互动全关时清空
+    // 2026-11-17 好友时间表：到点的好友牧场排进本轮好友阶段（好友阶段做过了也重新打开）；好友互动全关时清空
     if (!friendTimetableActive()) fnosDueRanch.length = 0;
     else try {
         for (const t of require('../fnos-timetable').takeDueRanch()) {
@@ -217,7 +217,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
     try {
         if (options.canContinue?.() === false || Date.now() >= (options.farmDeadline?.() ?? Infinity)) {
             nextCheckAt = Date.now() + SCENE_REENTRY_MS;
-            reentryAtMs = Date.now() + YIELD_REENTRY_MS; // [fnos-fork]
+            reentryAtMs = Date.now() + YIELD_REENTRY_MS;
             return 'yielded';
         }
         await inScene(async (cells: any) => {
@@ -227,7 +227,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
                 steps++;
                 if (action !== 'harvest' && action !== 'produce') ownRecheckUsed = false;
             };
-            // [fnos-fork] 轮流模式 sliceMs 可为 Infinity，只为农场定时事件 / canContinue 让路
+            // 轮流模式 sliceMs 可为 Infinity，只为农场定时事件 / canContinue 让路
             const shouldYield = (friendActed = false) => options.canContinue?.() === false
                 || Date.now() >= (options.farmDeadline?.() ?? Infinity)
                 || (steps > 0 || friendActed) && Date.now() >= startedAt + sliceMs;
@@ -243,7 +243,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
             }
             checkpoint();
             let raw = await loadRaw(cells);
-            void refreshOverviewCareer(); // [fnos-fork] 2026-11-23 每轮巡查刷新概览缓存里的牧场生涯（节流）
+            void refreshOverviewCareer(); // 2026-11-23 每轮巡查刷新概览缓存里的牧场生涯（节流）
             const available = (id: number) => {
                 const funds = balance(raw.bag, id);
                 return BigInt(funds.total) - BigInt(funds.locked) - BigInt(reservations.forCurrentAccount().reserved(`item:${id}`));
@@ -271,7 +271,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
                 const future = upcoming.filter((at: number) => at > state.serverTime);
                 nextActionAt = future.length ? Date.now() + Math.min(...future) - state.serverTime : Infinity;
                 for (const [action, flag] of [['harvest', 'can_harvest'], ['produce', 'can_deliver']]) {
-                    // [fnos-fork] 小号等大号：在等大号偷的货架不算「可收」，避免反复进场
+                    // 小号等大号：在等大号偷的货架不算「可收」，避免反复进场
                     const ready = action === 'harvest' ? fnosRanch.ownHarvestReady(raw)
                         : raw.cells.facilities.some((f: any) => f.ranch?.animals.some((a: any) => a[flag]));
                     if (ready && enabled(action === 'harvest' ? 'ranch_harvest' : 'ranch_produce')) {
@@ -354,7 +354,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
             }
 
             await phase('harvest', async () => {
-                // [fnos-fork] 小号等大号：有货架在等大号偷时只收成熟动物（op=4），不碰货架
+                // 小号等大号：有货架在等大号偷时只收成熟动物（op=4），不碰货架
                 if (!enabled('ranch_harvest')) return;
                 if (fnosRanch.planOwnHarvest(raw).mode === 'all') {
                     if (await act('ranch_harvest', 'harvest', { all: true })) completedPhases.delete('buy');
@@ -558,10 +558,10 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
             // 大名单会跨多个切片，到期的每日奖励在继续巡查前先执行。
             if (pendingFriend || friendVisits > 0) await claimDailyRewards();
             await phase('friends', async () => {
-                // [fnos-fork] 2026-11-17 没有到点的好友牧场、常规轮巡也没到间隔、也没有要探的好友牧场：这一轮不碰好友（省掉次数查询和好友列表）
+                // 2026-11-17 没有到点的好友牧场、常规轮巡也没到间隔、也没有要探的好友牧场：这一轮不碰好友（省掉次数查询和好友列表）
                 if (!fnosDueRanch.length && !pendingFriend && Date.now() < fnosNextRegularFriendsAt && !fnosRanchProbePending()) return;
-                if (Object.values(FRIEND_CONTROLS).some(enabled) || fnosRanch.friendExtrasEnabled() || Object.keys(FRIEND_CONTROLS).some(canInteract)) { // [fnos-fork] 给好友加牧草
-                    fnosRanch.beginFriendPhase({ gold: Number(available(1007)), grass: Number(available(7001)) }); // [fnos-fork] 2026-11-17 给好友加牧草默认用仓库牧草
+                if (Object.values(FRIEND_CONTROLS).some(enabled) || fnosRanch.friendExtrasEnabled() || Object.keys(FRIEND_CONTROLS).some(canInteract)) { // 给好友加牧草
+                    fnosRanch.beginFriendPhase({ gold: Number(available(1007)), grass: Number(available(7001)) }); // 2026-11-17 给好友加牧草默认用仓库牧草
                     checkpoint();
                     patrolFriends ??= await getRanchFriendList(completedBatch => {
                         if (completedBatch) markStep();
@@ -607,7 +607,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
                             }
                             if (pendingFriend?.gid !== gid) pendingFriend = { gid, progress: {} };
                             try {
-                                // [fnos-fork] 大小号规则：不偷大号 / 不帮大号清 / 放蚊子只给大号或不给大小号
+                                // 大小号规则：不偷大号 / 不帮大号清 / 放蚊子只给大号或不给大小号
                                 const result = await interactions.automateFriend(friend.gid, fnosRanch.wrapFriendWanted(friend.gid, action => wanted(action) && canVisit()), shouldYield, (outcome: any, nickname: string) => {
                                     const confirmed = outcome.status === 'confirmed';
                                     if (confirmed) daily.markTasksChanged();
@@ -635,7 +635,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
                             }
                             pendingFriend = null;
                         };
-                        // [fnos-fork] 2026-11-17 好友时间表：先去到点的好友牧场（不占每轮 3 位的名额）
+                        // 2026-11-17 好友时间表：先去到点的好友牧场（不占每轮 3 位的名额）
                         if (!anyWanted()) fnosDueRanch.length = 0;
                         while (fnosDueRanch.length && anyWanted()) {
                             checkpoint();
@@ -649,7 +649,7 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
                             }
                             fnosDueRanch.shift();
                         }
-                        // [fnos-fork] 2026-11-17 用户「轮完自己的工作，立刻轮好友农牧场状态」：按时间表偷菜开着时，自家牧场做完后
+                        // 2026-11-17 用户「轮完自己的工作，立刻轮好友农牧场状态」：按时间表偷菜开着时，自家牧场做完后
                         // 把要探的好友牧场（未扫描 / 暂无可偷到复查时间）轮一遍；已知可偷时间的跳过；翻阅节奏 500～1000 毫秒、每 300 位休息
                         const tt = require('../fnos-timetable');
                         if (tt.isEnabled()) {
@@ -692,17 +692,17 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
             });
 
             if (cycleChanged) daily.markTasksChanged();
-            // [fnos-fork] 2026-11-17 杂项（牧场任务 / 分享 / 每日福利 / 图鉴）只在空闲时做：30 秒内有收获 / 偷菜 / 帮忙到点就留到下一轮
+            // 2026-11-17 杂项（牧场任务 / 分享 / 每日福利 / 图鉴）只在空闲时做：30 秒内有收获 / 偷菜 / 帮忙到点就留到下一轮
             const miscWait = fnosMiscWait();
             if (miscWait) log('牧场', '有收获 / 偷菜 / 帮忙即将到点，牧场任务、分享、每日福利、图鉴留到空闲时再做', { module: 'ranch', event: 'fnos牧场轮次', result: 'misc_deferred' });
             if (!miscWait) await phase('tasks', async () => { if (enabled('ranch_task') && due(daily.getTaskRoutineState())) { checkpoint(); await daily.claimTasks(); markStep(); } });
             if (!miscWait) await phase('share', async () => { if (enabled('ranch_share') && due(daily.getShareRoutineState())) { checkpoint(); await daily.claimShare(); markStep(); } });
-            // [fnos-fork] 上游 #142 牧场每日福利同样算杂项，空闲时领
+            // 功能 #142 牧场每日福利同样算杂项，空闲时领
             if (!miscWait) await phase('benefit', async () => { if (enabled('ranch_daily_benefit') && due(daily.getBenefitRoutineState())) { checkpoint(); await daily.claimBenefit(); markStep(); } });
-            if (!miscWait) await phase('fnos-book', async () => { if (await fnosRanch.runBook()) cycleChanged = true; }); // [fnos-fork] 牧场图鉴自动领取
-            if (!miscWait) await phase('fnos-muge', async () => { if (await fnosRanch.runMuge()) cycleChanged = true; }); // [fnos-fork] 牧歌初启成长手册自动领取
-            if (fnosRanch.holdWakeAt() > 0) nextActionAt = Math.min(nextActionAt, fnosRanch.holdWakeAt()); // [fnos-fork] 等大号超时放行时提前回来
-            timedWakeAtMs = Number.isFinite(nextActionAt) ? nextActionAt : 0; // [fnos-fork] 农牧轮流插队时间点
+            if (!miscWait) await phase('fnos-book', async () => { if (await fnosRanch.runBook()) cycleChanged = true; }); // 牧场图鉴自动领取
+            if (!miscWait) await phase('fnos-muge', async () => { if (await fnosRanch.runMuge()) cycleChanged = true; }); // 牧歌初启成长手册自动领取
+            if (fnosRanch.holdWakeAt() > 0) nextActionAt = Math.min(nextActionAt, fnosRanch.holdWakeAt()); // 等大号超时放行时提前回来
+            timedWakeAtMs = Number.isFinite(nextActionAt) ? nextActionAt : 0; // 农牧轮流插队时间点
             lastCycleEndAt = Date.now();
             const bookDue = enabled('ranch_illustrated') && pendingBookKinds.size > 0;
             const shedDue = enabled('ranch_activate_shed') && shedCheckPending && shedNotifyAtStart !== shedNotifyRevision;
@@ -711,16 +711,16 @@ async function run(options: { farmDeadline?: () => number; sliceMs?: number; can
             retryAt = 0;
             resetCycle();
         });
-        reentryAtMs = Date.now(); // [fnos-fork] 2026-11-17 去掉 20 秒重进间隔：什么时候再进牧场由农牧轮流（每边至少 1 分钟）决定
+        reentryAtMs = Date.now(); // 2026-11-17 去掉 20 秒重进间隔：什么时候再进牧场由农牧轮流（每边至少 1 分钟）决定
         return 'done';
     } catch (error: any) {
         if (error.code === 'RANCH_PATROL_YIELD') {
             nextCheckAt = Date.now() + SCENE_REENTRY_MS;
-            reentryAtMs = Date.now() + YIELD_REENTRY_MS; // [fnos-fork] 让路后插队的事做完就接着做
+            reentryAtMs = Date.now() + YIELD_REENTRY_MS; // 让路后插队的事做完就接着做
             return 'yielded';
         }
         resetCycle(pendingFriend !== null);
-        reentryAtMs = Date.now() + (error.code === 'RANCH_AUTOMATION_DISABLED' ? SCENE_REENTRY_MS : ERROR_REENTRY_MS); // [fnos-fork]
+        reentryAtMs = Date.now() + (error.code === 'RANCH_AUTOMATION_DISABLED' ? SCENE_REENTRY_MS : ERROR_REENTRY_MS);
         if (error.code === 'RANCH_AUTOMATION_DISABLED') return 'disabled';
         nextCheckAt = Date.now() + Math.max(auto.ranch_check_minutes, 10) * 60_000;
         retryAt = nextCheckAt;
@@ -735,17 +735,17 @@ function resetMarketSchedule(): void {
     lastMarketBalances.clear();
 }
 
-/** [fnos-fork] 2026-11-17 农牧轮流：牧场定时事件（动物成熟 / 升级完成 / 等大号到点）的时间，今天无事或没有时返回 0 */
+/** 2026-11-17 农牧轮流：牧场定时事件（动物成熟 / 升级完成 / 等大号到点）的时间，今天无事或没有时返回 0 */
 function timedWakeAt(): number {
     return getRoutineState().doneToday ? 0 : timedWakeAtMs;
 }
 
-/** [fnos-fork] 2026-11-17 好友牧场互动（偷 / 抚摸 / 清理 / 放蚊子 / 帮生产 / 加牧草）有任一开着：好友牧场时间表才有意义 */
+/** 2026-11-17 好友牧场互动（偷 / 抚摸 / 清理 / 放蚊子 / 帮生产 / 加牧草）有任一开着：好友牧场时间表才有意义 */
 function friendTimetableActive(): boolean {
     try { return Object.values(FRIEND_CONTROLS).some(enabled) || fnosRanch.friendExtrasEnabled(); } catch { return false; }
 }
 
-/** [fnos-fork] 2026-11-17 还有排队的到点好友牧场（让路后续跑） */
+/** 2026-11-17 还有排队的到点好友牧场（让路后续跑） */
 function hasPendingDueFriends(): boolean { return fnosDueRanch.length > 0 || pendingFriend !== null; }
 
 module.exports = {

@@ -1,4 +1,4 @@
-// [fnos-fork] 运行日志分类（偷菜 / 报错）测试
+// 运行日志分类（偷菜 / 报错）测试
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
@@ -61,7 +61,7 @@ test('查询参数规范化', () => {
 
 test('provider.getLogs 支持 fnosCategory / fnosLevel，clearLogs 同步清分类缓冲', () => {
     cats.clearFnosCategoryLogs('');
-    // [fnos-fork] 2026-11-17 指定账号的日志改从 fnos-log-store 取：这里用临时目录的独立实例，农场上限设成 1000 模拟被挤掉
+    // 2026-11-17 指定账号的日志改从 fnos-log-store 取：这里用临时目录的独立实例，农场上限设成 1000 模拟被挤掉
     const storeMod = require('../dist/runtime/fnos-log-store');
     const logStore = storeMod.createFnosLogStore({ dir: require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'fnos-cat-')), farmCap: 1000, flushMs: 0 });
     storeMod.setFnosLogStoreForTest(logStore);
@@ -111,7 +111,7 @@ test('provider.getLogs 支持 fnosCategory / fnosLevel，clearLogs 同步清分�
     storeMod.setFnosLogStoreForTest(null);
 });
 
-// [fnos-fork] 2026-11-17 农场 / 牧场日志分开
+// 2026-11-17 农场 / 牧场日志分开
 test('isFnosRanchLog / filterFnosLogSpace：按 module/event/tag 区分农场与牧场日志', () => {
     const e = (tag, meta) => ({ accountId: '1', tag, msg: 'x', meta });
     const rows = [

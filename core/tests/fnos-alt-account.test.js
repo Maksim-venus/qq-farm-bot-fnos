@@ -1,4 +1,4 @@
-// [fnos-fork] 大号/小号：判定逻辑、协议字段解析、配置持久化与自动巡田挂钩测试
+// 大号/小号：判定逻辑、协议字段解析、配置持久化与自动巡田挂钩测试
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const test = require('node:test');
@@ -17,7 +17,7 @@ const logs = [];
 require.cache[dist('services/farm/api')] = {
     exports: {
         getAllLands: async () => ({ lands: currentLands }),
-        harvest: async (landIds, isAll = true) => { // 上游 #185 起第二个参数为 isAll 布尔值
+        harvest: async (landIds, isAll = true) => { // 功能 #185 起第二个参数为 isAll 布尔值
             const options = { isAll };
             harvestCalls.push({ landIds: [...landIds], isAll: options.isAll !== false });
             return { land: [] };
@@ -46,7 +46,7 @@ require.cache[dist('models/store')] = {
 };
 const { EventEmitter } = require('node:events');
 require.cache[dist('utils/network')] = {
-    exports: { getUserState: () => ({ gid: 1001 }), networkEvents: new EventEmitter(), getGatewayLoad: () => ({ heartbeatMisses: 0, oldestPendingAgeMs: 0 }) /* 上游 #148 好友巡查检查网关健康 */ },
+    exports: { getUserState: () => ({ gid: 1001 }), networkEvents: new EventEmitter(), getGatewayLoad: () => ({ heartbeatMisses: 0, oldestPendingAgeMs: 0 }) /* 功能 #148 好友巡查检查网关健康 */ },
 };
 require.cache[dist('services/farm/planting')] = {
     exports: { autoPlantEmptyLands: async () => ({ plantedLands: [] }), runFertilizerByConfig: async () => ({ normal: 0, organic: 0 }) },
@@ -134,7 +134,7 @@ test('decodeStealerGids: packed varint、旧版 StealPlayer、空值', () => {
     assert.doesNotThrow(() => decodeStealerGids(Buffer.from([0xFF, 0xFF])));
 });
 
-test('用上游 plantpb.proto 解码：stealers(bytes) 能取出 repeated int64 编码的 GID', () => {
+test('用原有 plantpb.proto 解码：stealers(bytes) 能取出 repeated int64 编码的 GID', () => {
     const protoDir = path.join(__dirname, '..', 'src', 'proto');
     const root = new protobuf.Root();
     root.resolvePath = (_origin, target) => path.join(protoDir, path.basename(target));
@@ -227,7 +227,7 @@ test('decideAltHarvest: 超时兜底从「首次发现可收」算起（0 = 一�
     assert.equal(d.harvest, false);
 });
 
-test('decideAltHarvest: [fnos-fork] holdForMaster 关 → 全部正常收（含超时设置）；开 / 缺省 → 等大号', () => {
+test('decideAltHarvest: holdForMaster 关 → 全部正常收（含超时设置）；开 / 缺省 → 等大号', () => {
     const lands = [matureLand(1), matureLand(2, { stealers: packed(OTHER) })];
     let ds = decideAltHarvest({ lands, harvestableIds: [1, 2], config: { ...CFG, holdForMaster: false, timeoutMinutes: 10 }, records: [], nowSec: NOW });
     assert.deepEqual(ds.map(d => [d.landId, d.harvest, d.reason]), [[1, true, 'hold_disabled'], [2, true, 'hold_disabled']]);
@@ -308,7 +308,7 @@ test('runFarmOperation: 访客记录读取失败时保守不收，并在日志�
     assert.ok(logs.some(l => l.includes('访客记录读取失败')));
 });
 
-test('runFarmOperation: [fnos-fork] 小号关闭「成熟作物先留给大号偷」→ 像普通账号一样一次全收（is_all=true），不读访客记录、不写留菜日志', async () => {
+test('runFarmOperation: 小号关闭「成熟作物先留给大号偷」→ 像普通账号一样一次全收（is_all=true），不读访客记录、不写留菜日志', async () => {
     resetRun({ ...CFG, holdForMaster: false, timeoutMinutes: 30, skipStealMaster: true }, [matureLand(1), matureLand(2)]);
     await runFarmOperation('all');
     assert.deepEqual(harvestCalls, [{ landIds: [1, 2], isAll: true }]);
@@ -316,7 +316,7 @@ test('runFarmOperation: [fnos-fork] 小号关闭「成熟作物先留给大号�
     assert.ok(!logs.some(l => l.includes('留给大号')), logs.join('\n'));
 });
 
-test('runFarmOperation: [fnos-fork] holdForMaster 显式打开 / 缺省（旧配置）→ 都留给大号', async () => {
+test('runFarmOperation: holdForMaster 显式打开 / 缺省（旧配置）→ 都留给大号', async () => {
     for (const config of [{ ...CFG, holdForMaster: true }, CFG]) {
         resetRun(config, [matureLand(1, { stealers: packed(MASTER) }), matureLand(2)]);
         await runFarmOperation('all');
@@ -325,7 +325,7 @@ test('runFarmOperation: [fnos-fork] holdForMaster 显式打开 / 缺省（旧配
     }
 });
 
-// [fnos-fork] 上游 #185 推送直收：小号「先留给大号偷」时必须绕开，统一读地后按留菜规则过滤
+// 功能 #185 推送直收：小号「先留给大号偷」时必须绕开，统一读地后按留菜规则过滤
 test('isAltHoldActive：只有「小号 + 已选大号 + 先留给大号偷」时为真', () => {
     const { isAltHoldActive } = require('../dist/services/farm/fnos-alt-account');
     altConfig = { enabled: true, masterGid: MASTER, masterName: '大号', timeoutMinutes: 10 };

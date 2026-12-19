@@ -1,4 +1,4 @@
-// [fnos-fork] 运行日志分栏（偷菜 / 报错）前端纯函数测试
+// 运行日志分栏（偷菜 / 报错）前端纯函数测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -25,7 +25,7 @@ test('三个分栏，全部在第一个', () => {
   assert.deepEqual(m.FNOS_LOG_VIEWS.map(v => v.label), ['全部', '偷菜日志', '报错日志'])
 })
 
-test('「全部」不带任何额外参数（上游请求不变）', () => {
+test('「全部」不带任何额外参数（原有请求不变）', () => {
   assert.deepEqual(m.fnosBuildLogCategoryParams('all', 'error'), {})
   assert.deepEqual(m.fnosBuildLogCategoryParams('bogus'), {})
   assert.equal(m.fnosIsCategoryLogView('all'), false)
@@ -45,7 +45,7 @@ test('空列表文案', () => {
   assert.equal(m.fnosEmptyLogText('all'), '暂无日志')
 })
 
-// [fnos-fork] 2026-11-17 农场 / 牧场日志分开
+// 2026-11-17 农场 / 牧场日志分开
 test('fnos-log-space：区分农场与牧场日志、牧场筛选项', () => {
   const s = loadModule('fnos-log-space')
   const rows = [

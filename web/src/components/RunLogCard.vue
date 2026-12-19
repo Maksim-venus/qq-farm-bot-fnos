@@ -30,7 +30,7 @@ import {
 } from '@/utils/fnos-log-space'
 
 /**
- * [fnos-fork] 2026-11-17 运行日志：农场、牧场合成一张卡片。
+ * 2026-11-17 运行日志：农场、牧场合成一张卡片。
  * 顶部「全部 / 农场 / 牧场」切换（默认全部，记住上次选择）：
  *   - 农场：沿用农场原来的「模块 / 事件 / 等级 / 关键词」与「全部 / 偷菜日志 / 报错日志」分栏，并显示今日农场汇总；
  *   - 牧场：沿用牧场原来的「范围 / 事件 / 等级 / 关键词」，并显示今日牧场汇总（偷了什么、做了几次）；
@@ -53,7 +53,7 @@ const common = reactive({ keyword: '', isWarn: '' })
 const fnosErrorLevel = ref<FnosErrorLevelFilter>('')
 
 // 偷菜 / 报错分栏在「全部」「农场」可用（偷菜日志也包含牧场偷取）；牧场用自己的范围 / 事件
-// [fnos-fork] 2026-11-23 取消「偷菜日志 / 报错日志」分栏，只保留一份统一日志（后端分类接口保留但前端不再使用）
+// 2026-11-23 取消「偷菜日志 / 报错日志」分栏，只保留一份统一日志（后端分类接口保留但前端不再使用）
 const effectiveLogView = computed<FnosLogView>(() => 'all')
 
 const hasActiveLogFilter = computed(() => {
@@ -116,7 +116,7 @@ const farmModules = [
 const farmEvents = [
   { label: '所有事件', value: '' },
   { label: '农场巡查', value: 'farm_cycle' },
-  { label: '农牧轮次', value: 'fnos轮次切换,fnos轮次插队' }, // [fnos-fork] 2026-11-17 农场、牧场轮流
+  { label: '农牧轮次', value: 'fnos轮次切换,fnos轮次插队' }, // 2026-11-17 农场、牧场轮流
   { label: '收获作物', value: 'harvest_crop' },
   { label: '清理枯株', value: 'remove_plant' },
   { label: '种植种子', value: 'plant_seed' },
@@ -132,7 +132,7 @@ const farmEvents = [
   { label: '分享奖励', value: 'daily_share' },
   { label: '会员礼包', value: 'vip_daily_gift' },
   { label: '月卡礼包', value: 'month_card_gift' },
-  // [fnos-fork] 2026-11-17 图鉴奖励：实际写入的事件是「图鉴奖励领取」（fork 自动领取）与「图鉴奖励」（上游登录时领取），一并筛选
+  // 2026-11-17 图鉴奖励：实际写入的事件是「图鉴奖励领取」（飞牛自动领取）与「图鉴奖励」（原有登录时领取），一并筛选
   { label: '图鉴奖励', value: 'illustrated_rewards,图鉴奖励领取,图鉴奖励' },
   { label: '邮箱领取', value: 'email_rewards' },
   { label: '出售成功', value: 'sell_success' },
@@ -140,14 +140,14 @@ const farmEvents = [
   { label: '土地解锁', value: 'unlock_land' },
   { label: '好友巡查', value: 'friend_cycle' },
   { label: '访问好友', value: 'visit_friend' },
-  { label: '按时间表前往', value: '按时间表前往' }, // [fnos-fork] 2026-11-17 好友时间表到点直接去
+  { label: '按时间表前往', value: '按时间表前往' }, // 2026-11-17 好友时间表到点直接去
 ]
 
 const farmEventLabelMap: Record<string, string> = Object.fromEntries(
   farmEvents.filter(e => e.value).flatMap(e => e.value.split(',').map(value => [value, e.label])), // 一项可对应多个事件
 )
 
-// 上游 PR #139 的牧场事件中文名，fork 分组筛选没覆盖到的事件按这里显示
+// 功能 PR #139 的牧场事件中文名，飞牛分组筛选没覆盖到的事件按这里显示
 const upstreamRanchEventLabels: Record<string, string> = {
   ranch_automation: '牧场巡查',
   ranch_buy: '购买牧场商品',
@@ -178,10 +178,10 @@ const upstreamRanchEventLabels: Record<string, string> = {
   ranch_scene_restore: '恢复场景',
   ranch_task_claim: '牧场任务',
   ranch_daily_share: '牧场分享礼包',
-  ranch_daily_benefit: '牧场每日福利', // 上游 PR #142
+  ranch_daily_benefit: '牧场每日福利', // 功能 PR #142
 }
 
-/** 农场事件用农场标签；牧场事件先用 fork 分组标签，再用上游中文名，英文内部事件名不显示（同上游 PR #139）。 */
+/** 农场事件用农场标签；牧场事件先用 飞牛分组标签，再用原有中文名，英文内部事件名不显示（同功能 PR #139）。 */
 function getEventLabel(log: any) {
   const key = String(log?.meta?.event || '')
   if (!key)
@@ -484,7 +484,7 @@ useIntervalFn(loadSummaries, 60000)
 </template>
 
 <style scoped>
-/* [fnos-fork] 卡片本身是纵向 flex：头部、切换、汇总固定，日志列表在卡片内滚动；高度由使用它的页面决定。 */
+/* 卡片本身是纵向 flex：头部、切换、汇总固定，日志列表在卡片内滚动；高度由使用它的页面决定。 */
 .run-log-card {
   display: flex;
   min-width: 0;

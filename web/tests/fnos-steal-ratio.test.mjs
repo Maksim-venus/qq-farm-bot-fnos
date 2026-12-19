@@ -1,4 +1,4 @@
-// [fnos-fork] 在线期间来偷菜自动删除的设置归一（偷收比筛选已下架）
+// 在线期间来偷菜自动删除的设置归一（偷收比筛选已下架）
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

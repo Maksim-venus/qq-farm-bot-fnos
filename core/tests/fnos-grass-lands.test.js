@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-16 农场「最后 X 块地只种牧草」：选地、背包够/不够、自动补买、关闭补买时留空；播种挂钩接入。
+// 2026-11-16 农场「最后 X 块地只种牧草」：选地、背包够/不够、自动补买、关闭补买时留空；播种挂钩接入。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

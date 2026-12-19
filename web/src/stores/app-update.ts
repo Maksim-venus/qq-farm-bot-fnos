@@ -136,7 +136,7 @@ export const useAppUpdateStore = defineStore('app-update', () => {
   async function fetchVersionManifest(): Promise<string> {
     if (typeof fetch !== 'function')
       return ''
-    // [fnos-fork] 走飞牛网关前缀 /app/qq-farm-bot/
+    // 走飞牛网关前缀 /app/qq-farm-bot/
     const response = await fetch(gatewayPath(`/version.json?t=${Date.now()}`), {
       cache: 'no-store',
       headers: {

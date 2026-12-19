@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-16「自己收菜优先」「空闲时只保留心跳」：归一化、持久化、纯函数，以及与真实 store + 巡田流程的联动。
+// 2026-11-16「自己收菜优先」「空闲时只保留心跳」：归一化、持久化、纯函数，以及与真实 store + 巡田流程的联动。
 // 重点：大小号协作里开启「成熟作物先留给大号偷」的小号，自己收菜优先不能绕过、提前或缩短「等大号偷过（或超时）再收」。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,7 +25,7 @@ const networkEvents = new EventEmitter();
 require.cache[dist('services/farm/api')] = {
     exports: {
         getAllLands: async () => ({ lands: lastLands }),
-        harvest: async (landIds, isAll = true) => { // 上游 #185 起第二个参数为 isAll 布尔值
+        harvest: async (landIds, isAll = true) => { // 功能 #185 起第二个参数为 isAll 布尔值
             const options = { isAll };
             harvestCalls.push({ landIds: [...landIds], isAll: options.isAll !== false });
             return { land: [] };
@@ -92,7 +92,7 @@ const ALT_HOLD = { enabled: true, masterGid: MASTER, masterName: 'Maksim', holdF
 
 // ---------- 归一化与持久化 ----------
 
-// [fnos-fork] 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数（同一份 fnosQuietPriority）
+// 2026-11-17 按时间表偷菜 / 好友扫描间隔 / 自家提前秒数（同一份 fnosQuietPriority）
 const FNOS_TT_DEFAULTS = { timetableSteal: true, friendScanMinutes: 5, ownLeadSec: 2 };
 
 test('归一化：默认「自己收菜优先」开、合并 10 秒，「空闲时只保留心跳」关、1～10 分钟；越界收拢；缺字段沿用已保存值', () => {

@@ -367,7 +367,7 @@ function buildLandDetail(land: any, options: { friendMode?: boolean; landsMap?: 
         ? Math.max(0, landBuff.plantExpBonus)
         : 0;
     const displayPlantId = getMutantDisplayPlantId(plantId, mutantConfigIds);
-    // [fnos-fork] 配置里查不到的作物也照常显示：名称依次取变异展示作物、本体、协议自带名，最后「未知作物 #id」。
+    // 配置里查不到的作物也照常显示：名称依次取变异展示作物、本体、协议自带名，最后「未知作物 #id」。
     const plantName = String(getPlantById(displayPlantId)?.name || getPlantById(plantId)?.name || plant.name || getPlantName(plantId));
     const plantCfg = getPlantById(plantId);
     const seedId = toNum(plantCfg?.seed_id) || guessSeedIdForUnknownPlant(plantId);
@@ -424,7 +424,7 @@ function buildLandDetail(land: any, options: { friendMode?: boolean; landsMap?: 
 }
 
 /**
- * [fnos-fork] 配置里没有的作物：按官方编号习惯（植物 10xxxxx ↔ 种子 xxxxx）猜种子 id，
+ * 配置里没有的作物：按官方编号习惯（植物 10xxxxx ↔ 种子 xxxxx）猜种子 id，
  * 只有物品表里确实有这个种子时才采用（用于显示种子图标）。
  */
 function guessSeedIdForUnknownPlant(plantId: number): number {

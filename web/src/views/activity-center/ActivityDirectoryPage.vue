@@ -267,13 +267,13 @@ const pickerSummary = computed(() => {
 function activityDisplayName(activity: ActivityDirectoryItemDto) {
   return activity.gameplayKey === 'pet' ? '萌宠日记' : activity.name
 }
-// [fnos-fork] 活动图标走飞牛网关前缀
+// 活动图标走飞牛网关前缀
 function activityIconSrc(activity: ActivityDirectoryItemDto) {
   if (activity.gameplayKey === 'muge')
     return gatewayPath('/activity-assets/muge/icon.png')
   if (activity.activityIds.some(id => ['2026111800', '2026111801'].includes(id)))
     return gatewayPath('/activity-assets/friend-recall/icon.png')
-  // [fnos-fork] 上游引用的 pet-diary/S3Open_dog_1.png 仓库里没有（会 404），萌宠日记在往期列表改显示通用日历图标
+  // 原有引用的 pet-diary/S3Open_dog_1.png 仓库里没有（会 404），萌宠日记在往期列表改显示通用日历图标
   if (activity.gameplayKey === 'pet')
     return ''
   if (activity.gameplayKey === 'milk')

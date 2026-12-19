@@ -1,5 +1,5 @@
 /**
- * [fnos-fork] 2026-11-16「自己收菜优先」「空闲时只保留心跳」：前端纯函数（读取回包补默认值、保存前收拢范围）。
+ * 2026-11-16「自己收菜优先」「空闲时只保留心跳」：前端纯函数（读取回包补默认值、保存前收拢范围）。
  * 字段 fnosQuietPriority 在「设置 → 自动控制」里随「保存自动控制」一起走 /api/settings/save，按账号持久化。
  * 与 core/src/services/fnos-quiet-priority.ts 的 normalizeFnosQuietPriority 保持一致。
  */
@@ -10,7 +10,7 @@ export interface FnosQuietPriority {
   idleKeepaliveOnly: boolean
   idleMinMinutes: number
   idleMaxMinutes: number
-  /** [fnos-fork] 2026-11-17 按时间表偷菜（默认开）、好友列表扫描间隔（分钟，默认 5）、自家到期前几秒进去等（默认 2） */
+  /** 2026-11-17 按时间表偷菜（默认开）、好友列表扫描间隔（分钟，默认 5）、自家到期前几秒进去等（默认 2） */
   timetableSteal: boolean
   friendScanMinutes: number
   ownLeadSec: number

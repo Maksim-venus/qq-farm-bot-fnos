@@ -9,7 +9,7 @@ import RanchAmountDialog from '@/components/ranch/RanchAmountDialog.vue'
 import RanchAnimalCard from '@/components/ranch/RanchAnimalCard.vue'
 import RanchGate from '@/components/ranch/RanchGate.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import { useFnosTimetable } from '@/composables/useFnosTimetable' // [fnos-fork] 2026-11-17 还多久可偷
+import { useFnosTimetable } from '@/composables/useFnosTimetable' // 2026-11-17 还多久可偷
 import { useAccountStore } from '@/stores/account'
 import { useRanchStore } from '@/stores/ranch'
 import { useToastStore } from '@/stores/toast'
@@ -135,7 +135,7 @@ function detailShelvesOf(friendDetail: any) {
   )
 }
 
-// [fnos-fork] 牧场等级：列表字段 / 缓存，未读取的按 Lv1
+// 牧场等级：列表字段 / 缓存，未读取的按 Lv1
 function fnosRanchLevelOf(friend: any) {
   return Number(friend?.ranchLevel) > 0 ? Number(friend.ranchLevel) : 1
 }
@@ -148,11 +148,11 @@ const visible = computed(() => {
   const list = keyword
     ? friends.value.filter(f => String(f.name || '').toLowerCase().includes(keyword) || String(f.gid).includes(keyword))
     : friends.value
-  // [fnos-fork] 按牧场等级从高到低排序，同级保持原顺序（Array.prototype.sort 稳定）；后端已排好，这里对搜索结果再排一次
+  // 按牧场等级从高到低排序，同级保持原顺序（Array.prototype.sort 稳定）；后端已排好，这里对搜索结果再排一次
   return [...list].sort((a, b) => fnosRanchLevelOf(b) - fnosRanchLevelOf(a))
 })
 
-// [fnos-fork] 2026-11-17 好友时间表「还多久可偷」列（赶产倒计时）：每 30 秒读一次，每秒倒计时
+// 2026-11-17 好友时间表「还多久可偷」列（赶产倒计时）：每 30 秒读一次，每秒倒计时
 const { rows: fnosTtRows, now: fnosTtNow } = useFnosTimetable(currentAccountId)
 function fnosTtCell(friend: any) {
   const gid = String(friend?.gid ?? '')
@@ -171,7 +171,7 @@ const visibleEntries = computed(() => visible.value.map((friend) => {
     friend,
     gid,
     canHelpProduce,
-    // [fnos-fork] 标签行总有 fork 的 Lv / 还多久可偷，所以 statusId 一律给出（上游只在有状态标签时给，会把整行标签藏掉）
+    // 标签行总有 飞牛版 Lv / 还多久可偷，所以 statusId 一律给出（原有只在有状态标签时给，会把整行标签藏掉）
     statusId: `ranch-friend-status-${gid}`,
     expanded: !blacklisted && expandedGid.value === gid,
     blacklisted,
@@ -353,7 +353,7 @@ function submitGrass(count: number) {
   }
 }
 
-// [fnos-fork] 好友列表行内「偷取 / 捣乱」：大小号规则置灰原因来自后端 fnosRules（空串=允许），放蚊子次数用完也置灰。
+// 好友列表行内「偷取 / 捣乱」：大小号规则置灰原因来自后端 fnosRules（空串=允许），放蚊子次数用完也置灰。
 const friendTimes = ref<{ putMosquito?: number, stroke?: number } | null>(null)
 watch(state, (value) => {
   if (value?.friendTimes)
@@ -481,9 +481,9 @@ async function reloadList() {
                       <span class="i-carbon-clean text-amber-600 dark:text-amber-400" aria-hidden="true" />可清理
                     </span>
                   </template>
-                  <!-- [fnos-fork] 牧场等级（好友列表字段 25 / 本账号缓存；未读取的按 Lv1）；展开后已有「牧场 Lv」时不重复显示 -->
+                  <!-- 牧场等级（好友列表字段 25 / 本账号缓存；未读取的按 Lv1）；展开后已有「牧场 Lv」时不重复显示 -->
                   <span v-if="!(entry.expanded && entry.detail)" class="f-tag f-tag--level" :class="{ 'f-tag--level-guess': entry.friend.ranchLevelKnown === false }" :title="fnosRanchLevelTitle(entry.friend)">Lv.{{ fnosRanchLevelOf(entry.friend) }}</span>
-                  <!-- [fnos-fork] 2026-11-17 还多久可偷（赶产倒计时） -->
+                  <!-- 2026-11-17 还多久可偷（赶产倒计时） -->
                   <span v-if="!entry.blacklisted" class="f-tag f-tag--tt" :class="{ 'f-tag--tt-ready': fnosTtCell(entry.friend).ready, 'f-tag--tt-counting': fnosTtCell(entry.friend).counting }" :title="fnosTtCell(entry.friend).title" data-testid="fnos-tt-ranch">
                     <span class="i-carbon-time" />{{ fnosTtCell(entry.friend).counting ? `还多久可偷 ${fnosTtCell(entry.friend).text}` : fnosTtCell(entry.friend).text }}
                   </span>
@@ -491,7 +491,7 @@ async function reloadList() {
               </span>
               <span class="friend-chevron i-carbon-chevron-down" aria-hidden="true" />
             </button>
-            <!-- [fnos-fork] 与农场好友一致的行内操作：偷取 / 捣乱（放蚊子），不符合大小号规则或次数用完时置灰 -->
+            <!-- 与农场好友一致的行内操作：偷取 / 捣乱（放蚊子），不符合大小号规则或次数用完时置灰 -->
             <div class="friend-actions" @click.stop @keydown.stop>
               <span :title="stealBlock(entry.friend) || '偷取好友牧场货架产物'">
                 <NButton size="small" secondary :type="entry.expanded && entry.detail?.canSteal ? 'primary' : 'default'" :disabled="disabled || !!stealBlock(entry.friend)" :aria-label="`偷取${entry.friend.name}的牧场`" @click="rowAction(entry.friend, 'steal')">
@@ -551,7 +551,7 @@ async function reloadList() {
                       <span class="i-carbon-debug text-amber-600 dark:text-amber-400" aria-hidden="true" />
                       <span>可放蚊子 <b>{{ entry.detail.mosquitoRemaining }}</b> 次</span>
                     </span>
-                    <!-- [fnos-fork] 次数用完 / 大小号规则不允许放蚊子时提示 -->
+                    <!-- 次数用完 / 大小号规则不允许放蚊子时提示 -->
                     <span v-if="!entry.detail.mosquitoRemaining" class="friend-interactions__warn">今日放蚊子次数已用完</span>
                     <span v-if="entry.detail.fnosRules?.putMosquito" class="friend-interactions__warn">{{ entry.detail.fnosRules.putMosquito }}</span>
                   </div>
@@ -970,7 +970,7 @@ async function reloadList() {
   background: var(--ui-surface);
 }
 
-/* [fnos-fork] 2026-11-17 好友时间表「还多久可偷」：倒计时 / 可偷高亮 */
+/* 2026-11-17 好友时间表「还多久可偷」：倒计时 / 可偷高亮 */
 .f-tag--tt {
   color: var(--ui-muted);
   background: var(--ui-surface-soft);

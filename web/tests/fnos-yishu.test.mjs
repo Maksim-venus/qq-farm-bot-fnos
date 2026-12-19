@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 以薯换福：飞牛增强里的「每日红薯种子自动领取」开关（默认开）与设置字段
+// 2026-12-09 以薯换福：飞牛增强里的「每日红薯种子自动领取」开关（默认开）与设置字段
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

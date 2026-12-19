@@ -28,10 +28,10 @@ const {
 const { autoPlantEmptyLands, getRemainingPlantDelayMs, runFertilizerByConfig } = require('./planting');
 const { isRipeningOnlyMode, runRipeningFertilizer } = require('./ripening');
 const { checkAndBuyFertilizerBoth } = require('../mall');
-// [fnos-fork] 大号/小号：自动巡田时小号只收大号已偷过的地
+// 大号/小号：自动巡田时小号只收大号已偷过的地
 const { filterHarvestForAltAccount, harvestSelectedLands, isAltHoldActive } = require('./fnos-alt-account');
 
-// [fnos-fork] 自己收菜优先 / 空闲时只保留心跳（延迟加载）
+// 自己收菜优先 / 空闲时只保留心跳（延迟加载）
 function fnosQuietPriority(): any {
     return require('../fnos-quiet-priority');
 }
@@ -245,7 +245,7 @@ async function harvestMatureOwnLandsOnce(actions: string[], propagateErrors: boo
     const ownGid = toNum(getUserState().gid);
     let harvestable = autoHarvestLandIds(analyzeLands(lands, false, ownGid));
     if (harvestable.length === 0) return 0;
-    // [fnos-fork] 大号/小号：自动流程（非手动）下过滤留给大号的地
+    // 大号/小号：自动流程（非手动）下过滤留给大号的地
     let altFiltered = false;
     if (!propagateErrors) {
         const alt = await filterHarvestForAltAccount(lands, harvestable, { source: 'fertilizer_followup' });
@@ -305,7 +305,7 @@ async function runFarmOperation(
     const harvestedLandIds: number[] = [];
     const harvestReply: { land: any[] } = { land: [] };
     const pushedIds = new Set<number>();
-    let fnosAltHeld = 0; // [fnos-fork] 空闲静默：小号有留菜时缩短静默
+    let fnosAltHeld = 0; // 空闲静默：小号有留菜时缩短静默
     async function collectHarvest(ids: number[], source: any[], isAll: boolean, fnosSelected = false): Promise<void> {
         if (!ids.length) return;
         for (const land of source) {
@@ -315,7 +315,7 @@ async function runFarmOperation(
             let updated: any[];
             let completed: number[];
             if (fnosSelected) {
-                // [fnos-fork] 大号/小号：小号留菜过滤后逐块 is_all=false 收获，不会把留给大号的地一起收掉
+                // 大号/小号：小号留菜过滤后逐块 is_all=false 收获，不会把留给大号的地一起收掉
                 const r = await harvestSelectedLands(ids);
                 updated = (r.reply && r.reply.land) || [];
                 completed = r.harvested;
@@ -340,7 +340,7 @@ async function runFarmOperation(
     if (automatic && pendingHarvest.size) {
         const lands = [...pendingHarvest.values()].filter(land => lastHarvestAttempt.get(toNum(land.id)) !== cropKey(land));
         pendingHarvest.clear();
-        // [fnos-fork] 小号开启「先留给大号偷」时不走推送直收，统一在下面读地后按留菜规则过滤
+        // 小号开启「先留给大号偷」时不走推送直收，统一在下面读地后按留菜规则过滤
         if (lands.length && isAutomationOn('farm_push') && !isAltHoldActive()) {
             const ids = autoHarvestLandIds(analyzeLands(lands, false, getUserState().gid));
             for (const id of ids) pushedIds.add(id);
@@ -389,7 +389,7 @@ async function runFarmOperation(
     const harvestFromRead = async () => {
         const candidates: number[] = opType === 'all' ? autoHarvestLandIds(status) : status.harvestable;
         let ids = candidates.filter(id => !pushedIds.has(id));
-        // [fnos-fork] 大号/小号：自动巡田（opType=all 且非手动）时，小号只收大号已偷过的地。
+        // 大号/小号：自动巡田（opType=all 且非手动）时，小号只收大号已偷过的地。
         // 手动点「收获」「一键全收」视为用户明确要求，不受限制。没有可收的地也调用一次，用来清理「首次发现可收」计时（2026.10.20.3）
         let altFiltered = false;
         if (opType === 'all' && !propagateErrors) {
@@ -458,7 +458,7 @@ async function runFarmOperation(
     let postHarvest: any = null;
     if (!automatic && (opType === 'all' || opType === 'harvest')) await harvestFromRead();
 
-    // [fnos-fork] 自己收菜优先：下一块自家作物几秒内就成熟时，本轮收完先不铲地/补种/读地施肥，
+    // 自己收菜优先：下一块自家作物几秒内就成熟时，本轮收完先不铲地/补种/读地施肥，
     // 等那块成熟时一轮收完再一起种（开启「先留给大号偷」的小号不合并，见 services/fnos-quiet-priority.ts）
     if (automatic && opType === 'all' && harvestedLandIds.length > 0) {
         const fnosMerge = fnosQuietPriority().shouldMergeReplantAfterHarvest(lands, harvestedLandIds);
@@ -629,7 +629,7 @@ async function runFarmOperation(
              module: 'farm', event: '农场循环', opType, actions
          });
     }
-    // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳：记下本轮是否有动作、下一块作物何时成熟
+    // 自己收菜优先 / 空闲时只保留心跳：记下本轮是否有动作、下一块作物何时成熟
     if (automatic && opType === 'all') {
         try { fnosQuietPriority().recordFarmRound({ lands, hadWork: actions.length > 0, altHeld: fnosAltHeld, excludeLandIds: harvestedLandIds }); } catch { /* ignore */ }
     }
@@ -765,7 +765,7 @@ async function checkFertilizerBuyOnce(): Promise<void> {
     if (!isAutomationOn('fertilizer_buy_organic') && !isAutomationOn('fertilizer_buy_normal')) {
         return;
     }
-    if (fnosQuietPriority().isFnosIdleActive()) return; // [fnos-fork] 空闲时只保留心跳：本次跳过，下个检测间隔再查
+    if (fnosQuietPriority().isFnosIdleActive()) return; // 空闲时只保留心跳：本次跳过，下个检测间隔再查
 
     try {
         const options = {

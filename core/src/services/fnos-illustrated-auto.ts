@@ -1,31 +1,31 @@
 export {};
 /**
- * [fnos-fork] 图鉴奖励自动领取、自动完成图鉴（本 fork 新增，上游没有；2026-10-28）
+ * 图鉴奖励自动领取、自动完成图鉴（飞牛版新增，原先没有；2026-10-28）
  *
- * 只复用上游已有并核对过的协议：
+ * 只复用原有已有并核对过的协议：
  * - 图鉴（services/illustrated.ts、proto/illustratedpb.proto）：
  *   IllustratedService.GetIllustratedLevelListV2{type}（level_list[].can_claim / claimed）判断是否有可领等级奖励；
- *   IllustratedService.ClaimAllRewardsV2{type} 一键领取（经上游 claimIllustratedRewards，串行、领取前复核）。
+ *   IllustratedService.ClaimAllRewardsV2{type} 一键领取（经原有 claimIllustratedRewards，串行、领取前复核）。
  *   type 1 = 作物图鉴，type 2 = 变异图鉴（农场图鉴只有这两种；牧场图鉴 type 101 与巨大图鉴在 services/ranch/fnos-ranch.ts runBook）。
  *
- * [fnos-fork] 2026-11-17 图鉴奖励自动领取改为默认开启（老配置由 fnos-claim-default-migration 一次性打开）；
+ * 2026-11-17 图鉴奖励自动领取改为默认开启（老配置由 fnos-claim-default-migration 一次性打开）；
  *   领取检查每 30 分钟一次（读 2 次等级列表，有 can_claim && !claimed 才发 ClaimAllRewardsV2），
  *   收到 IllustratedRewardRedDotNotifyV2 红点时提前检查：normal / premium → 农场两本图鉴，ranch → 牧场图鉴下次巡查时检查。
  *   空闲静默（「空闲时只保留心跳」）期间整轮跳过。
  *   IllustratedService.GetIllustratedListV2{rarity:0,type:1} 的 list[].fruit_id / unlocked 判断作物是否已收藏。
  * - 商店（services/farm/planting.ts）：ShopService.ShopInfo(2) 种子商店（getAvailableSeeds：goodsId、price、
- *   locked、soldOut、requiresUnlockCard、itemCount），ShopService.BuyGoods 购买（经上游 purchaseSeed，
+ *   locked、soldOut、requiresUnlockCard、itemCount），ShopService.BuyGoods 购买（经原有 purchaseSeed，
  *   购买前重新读商店并核对解锁/等级/解锁卡/限购/金币）。
  * - 背包（warehouse.getBag / getBagItems，含已锁定物品）、土地（farm/api getAllLands，plant.id → 植物表 seed_id）。
  *
  * 自动完成图鉴：每 10 分钟最多买 1 个种子；只买「未收藏 + 背包没有该种子 + 地里没种着 + 商店可买且金币够」的作物，
  * 买到的种子记为「待种」（持久化到数据目录 fnos-illustrated/<账号>.json，重启不丢），
- * 自动种植时（farm/planting.ts autoPlantEmptyLands 的 [fnos-fork] 挂钩）先把待种种子各种 1 块，再按原来的策略种剩余空地；
+ * 自动种植时（farm/planting.ts autoPlantEmptyLands 的 挂钩）先把待种种子各种 1 块，再按原来的策略种剩余空地；
  * 种下或已收藏后从待种中移除，播种恢复原逻辑。同一种子最多自动买 MAX_ATTEMPTS 次，避免收不进图鉴时反复购买。
  */
 
 const CHECK_INTERVAL_MS = 10 * 60 * 1000;
-/** [fnos-fork] 2026-11-17 图鉴奖励领取检查间隔（红点通知会提前触发） */
+/** 2026-11-17 图鉴奖励领取检查间隔（红点通知会提前触发） */
 const CLAIM_INTERVAL_MS = 30 * 60 * 1000;
 const RED_DOT_DELAY_MS = 5 * 1000;
 const FIRST_TICK_DELAY_MS = 12 * 1000;
@@ -40,7 +40,7 @@ export interface FnosIllustratedAutoConfig {
     autoComplete: boolean;
 }
 
-// [fnos-fork] 2026-11-17 图鉴奖励自动领取默认开启；自动完成图鉴会花金币买种子，仍默认关
+// 2026-11-17 图鉴奖励自动领取默认开启；自动完成图鉴会花金币买种子，仍默认关
 const DEFAULT_FNOS_ILLUSTRATED_AUTO: FnosIllustratedAutoConfig = { autoClaimRewards: true, autoComplete: false };
 
 function normalizeFnosIllustratedAuto(input: unknown, fallback: FnosIllustratedAutoConfig = DEFAULT_FNOS_ILLUSTRATED_AUTO): FnosIllustratedAutoConfig {
@@ -127,7 +127,7 @@ function removePending(seedId: number): void {
     }
 }
 
-/** [fnos-fork] 下次图鉴奖励领取检查时间（0 = 下一轮就查） */
+/** 下次图鉴奖励领取检查时间（0 = 下一轮就查） */
 let claimNextAt = 0;
 
 /** 本轮是否检查图鉴奖励：到了间隔才查；查了就推迟 CLAIM_INTERVAL_MS。 */
@@ -149,7 +149,7 @@ function resetFnosIllustratedRuntime(options: { clearPending?: boolean } = {}): 
 
 // ============ 纯函数 ============
 
-/** 作物图鉴条目 → 种子 id（与上游 buildIllustratedSnapshot 相同的映射）。 */
+/** 作物图鉴条目 → 种子 id（与原有 buildIllustratedSnapshot 相同的映射）。 */
 function bookItemSeedId(fruitId: number): number {
     const { getPlantBySeedId, getPlantByFruitId } = require('../config/gameConfig');
     const plant = getPlantBySeedId(fruitId) || getPlantByFruitId(fruitId);
@@ -346,13 +346,13 @@ async function runIllustratedAutoTick(options: { deps?: any; claim?: boolean } =
     const result = { claimed: 0, bought: false };
     if (!cfg.autoClaimRewards && !cfg.autoComplete) return result;
     const deps = { ...defaultDeps(), ...(options.deps || {}) };
-    if (cfg.autoClaimRewards && options.claim !== false) result.claimed = await runClaimRewards(deps); // [fnos-fork] claim=false：本轮未到领取检查间隔
+    if (cfg.autoClaimRewards && options.claim !== false) result.claimed = await runClaimRewards(deps); // claim=false：本轮未到领取检查间隔
     if (cfg.autoComplete) result.bought = await runAutoComplete(deps);
     return result;
 }
 
 /**
- * 自动种植挂钩（farm/planting.ts autoPlantEmptyLands 的 [fnos-fork]）：
+ * 自动种植挂钩（farm/planting.ts autoPlantEmptyLands 的 ）：
  * 先把「自动完成图鉴」买的待种种子各种 1 块，返回剩余空地给原策略。
  * 未开启或没有待种种子时不发任何请求，原样返回。
  */
@@ -402,14 +402,14 @@ async function plantFnosIllustratedSeeds(landIds: number[], options: { propagate
 
 let activeScheduler: any = null;
 let activeTick: (() => Promise<any>) | null = null;
-let redDotListener: ((notify: any) => void) | null = null; // [fnos-fork] 2026-11-17
+let redDotListener: ((notify: any) => void) | null = null; // 2026-11-17
 let lastTickErrorLogAt = 0;
 
 function startFnosIllustratedAuto(scheduler: any, runExclusive: (name: string, fn: () => Promise<any>) => Promise<any>): void {
     for (const k of Object.keys(lastLog)) delete lastLog[k];
     pendingCache = null;
     claimNextAt = 0;
-    const fnosMiscWait = () => { try { return require('./fnos-timetable').miscShouldWait(); } catch { return false; } }; // [fnos-fork] 2026-11-17 图鉴是杂项：收获 / 偷菜 / 帮忙即将到点时本次跳过
+    const fnosMiscWait = () => { try { return require('./fnos-timetable').miscShouldWait(); } catch { return false; } }; // 2026-11-17 图鉴是杂项：收获 / 偷菜 / 帮忙即将到点时本次跳过
     const tick = () => (require('./fnos-quiet-priority').isFnosIdleActive() || fnosMiscWait() ? Promise.resolve(null) /* 空闲时只保留心跳：本次跳过 */ : runExclusive('fnos_illustrated_auto', () => {
         const cfg = readConfig();
         if (!cfg.autoClaimRewards && !cfg.autoComplete) return Promise.resolve(null);
@@ -425,7 +425,7 @@ function startFnosIllustratedAuto(scheduler: any, runExclusive: (name: string, f
     activeTick = tick;
     scheduler.setTimeoutTask('fnos_illustrated_auto_first', FIRST_TICK_DELAY_MS, tick);
     scheduler.setIntervalTask('fnos_illustrated_auto', CHECK_INTERVAL_MS, tick);
-    // [fnos-fork] 2026-11-17 图鉴奖励红点：有可领奖励时提前检查
+    // 2026-11-17 图鉴奖励红点：有可领奖励时提前检查
     try {
         const { networkEvents } = require('../utils/network');
         if (redDotListener) networkEvents.off('illustratedRewardRedDot', redDotListener);

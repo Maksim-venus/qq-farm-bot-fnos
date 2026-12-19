@@ -43,7 +43,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'interactpb.proto'),
         getResourcePath('proto', 'activitypb.proto'),
         getResourcePath('proto', 'muge.proto'),
-        getResourcePath('proto', 'yishu.proto'), // [fnos-fork] 2026-12-09 以薯换福
+        getResourcePath('proto', 'yishu.proto'), // 2026-12-09 以薯换福
         getResourcePath('proto', 'seasonpb.proto'),
         getResourcePath('proto', 'solartermspb.proto'),
         getResourcePath('proto', 'randomdroppb.proto'),
@@ -72,7 +72,7 @@ async function loadProto(): Promise<void> {
     for (const name of ['MugeListReply', 'MugeOperateRequest', 'MugeOperateReply']) {
         types[name] = root.lookupType(`gamepb.activitypb.${name}`);
     }
-    // [fnos-fork] 2026-12-09 以薯换福
+    // 2026-12-09 以薯换福
     for (const name of ['YishuGetGroupReply', 'YishuOperateRequest', 'YishuOperateReply']) {
         types[name] = root.lookupType(`gamepb.activitypb.${name}`);
     }
@@ -202,7 +202,7 @@ async function loadProto(): Promise<void> {
     types.GetIllustratedListV2Reply = root.lookupType('gamepb.illustratedpb.GetIllustratedListV2Reply');
     types.GetIllustratedLevelListV2Request = root.lookupType('gamepb.illustratedpb.GetIllustratedLevelListV2Request');
     types.GetIllustratedLevelListV2Reply = root.lookupType('gamepb.illustratedpb.GetIllustratedLevelListV2Reply');
-    types.IllustratedRewardRedDotNotifyV2 = root.lookupType('gamepb.illustratedpb.IllustratedRewardRedDotNotifyV2'); // [fnos-fork] 图鉴奖励红点：触发自动领取检查
+    types.IllustratedRewardRedDotNotifyV2 = root.lookupType('gamepb.illustratedpb.IllustratedRewardRedDotNotifyV2'); // 图鉴奖励红点：触发自动领取检查
     types.ClaimAllRewardsV2Request = root.lookupType('gamepb.illustratedpb.ClaimAllRewardsV2Request');
     types.ClaimAllRewardsV2Reply = root.lookupType('gamepb.illustratedpb.ClaimAllRewardsV2Reply');
     types.ClearNewUnlockedFruitsV2Request = root.lookupType('gamepb.illustratedpb.ClearNewUnlockedFruitsV2Request');
@@ -405,7 +405,7 @@ async function loadProto(): Promise<void> {
     types.DismissInteractPopupRequest = root.lookupType('gamepb.interactpb.DismissInteractPopupRequest');
     types.DismissInteractPopupReply = root.lookupType('gamepb.interactpb.DismissInteractPopupReply');
 
-    // [fnos-fork] 公告详情。游戏公告只读查看会用到，合并上游时保留这两行注册。
+    // 公告详情。游戏公告只读查看会用到，合并原有时保留这两行注册。
     types.GetBulletinDetailRequest = root.lookupType('gamepb.bulletinboardpb.GetBulletinDetailRequest');
     types.GetBulletinDetailReply = root.lookupType('gamepb.bulletinboardpb.GetBulletinDetailReply');
 

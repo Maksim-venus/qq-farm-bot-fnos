@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 牧场最近访客的前端纯函数（筛选、徽标颜色、时间），动作类型说明见 core/src/services/ranch/fnos-visitors.ts
+// 2026-11-17 牧场最近访客的前端纯函数（筛选、徽标颜色、时间），动作类型说明见 core/src/services/ranch/fnos-visitors.ts
 
 export const FNOS_RANCH_VISITOR_FILTERS: { key: string, label: string }[] = [
   { key: 'all', label: '全部' },

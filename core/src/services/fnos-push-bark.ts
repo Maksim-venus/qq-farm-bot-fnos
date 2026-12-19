@@ -1,10 +1,10 @@
 export {};
 /**
- * [fnos-fork] Bark 推送与渠道成功码判断。
+ * Bark 推送与渠道成功码判断。
  *
- * 上游经 pushoo 0.1.11 的 noticeBark 发送 Bark：只能 GET `/:key/:title/:body/`，
+ * 原有经 pushoo 0.1.11 的 noticeBark 发送 Bark：只能 GET `/:key/:title/:body/`，
  * 无法传 level/volume/call；而且 Bark 成功时返回 `{ code: 200, message: "success" }`，
- * 上游 sendPushooMessage 只认 code 为 0/ok，于是推送其实成功却提示「测试失败: success」。
+ * 原有 sendPushooMessage 只认 code 为 0/ok，于是推送其实成功却提示「测试失败: success」。
  *
  * 这里按 Bark 官方 API（https://github.com/Finb/bark-server/blob/master/docs/API_V2.md）
  * 用 POST JSON 发送，并支持「重要警告」：level=critical（静音/勿扰也响铃）+ volume + call=1。

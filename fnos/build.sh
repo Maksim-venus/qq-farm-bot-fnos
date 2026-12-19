@@ -7,7 +7,7 @@
 #   Release tag v<版本>-fnos、标题与安装包文件名 qq-farm-bot_<版本>_native_x86.fpk。
 #   自动选号依据：模板 manifest 的 version（上次发布）与远端仓库已有的 v*-fnos tag（取最大者），按数字逐段比较。
 #   可用 FPK_VERSION=2026.10.19.2 指定，但必须严格高于上次发布；本地测试可设 ALLOW_NOT_NEWER=1 跳过检查。
-#   VERSION_ONLY=1 只输出将使用的版本号。RELEASE_REMOTE 指定查询 tag 的远端（默认 fork，不存在或离线时只用模板 manifest）。
+#   VERSION_ONLY=1 只输出将使用的版本号。RELEASE_REMOTE 指定查询 tag 的远端（默认名为 fork 的 git remote，不存在或离线时只用模板 manifest）。
 # 云端数据站 token（2026-12-09）：云端作物数据站全站鉴权，程序用 token 访问。主仓库是公开的，所以 token 不进源码，
 #   只在打包时烧进 SEA 二进制。来源（先到先得）：环境变量 FARM_DATA_TOKEN；否则读 FARM_DATA_SECRETS_FILE
 #   （默认 <仓库上级目录>/secrets/cloud-data-auth.env，取其中 FPK_TOKEN=）。都没有时构建失败，
@@ -94,7 +94,7 @@ pnpm install --frozen-lockfile
 echo "==> 2/5 构建前端（base=${GATEWAY_BASE}）与后端"
 # 飞牛改动：把本次 APP_VERSION 注入前端（侧栏「fpk v…」），与 manifest version 同源
 VITE_BASE="${GATEWAY_BASE}" FPK_VERSION="${APP_VERSION}" pnpm -C web build
-# [fnos-fork] 上游 #181 新增 workspace 包 @qq-farm-bot/session-contract，core 依赖其 dist
+# 功能 #181 新增 workspace 包 @qq-farm-bot/session-contract，core 依赖其 dist
 pnpm build:contract
 pnpm -C core build:ts
 

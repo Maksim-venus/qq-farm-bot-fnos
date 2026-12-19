@@ -6,8 +6,8 @@ import { gatewayPath } from '@/utils/gateway'
 /**
  * 一块地的卡片。结构固定为：编号与土地类型 / 作物 / 名称 / 时间或主状态 / 进度 / 状态图标，
  * 每张卡片高度一致；操作统一在外层“选择土地”后批量进行，卡片本身不放按钮。
- * [fnos-fork] 例外：飞牛版通过 actions 插槽在卡片底部放单块施肥按钮。
- * [fnos-fork] 外层 FnosLandGrid 固定 6 列 × 4 行、每格正方形。没有图标的作物（如新作物红薯）
+ * 例外：飞牛版通过 actions 插槽在卡片底部放单块施肥按钮。
+ * 外层 FnosLandGrid 固定 6 列 × 4 行、每格正方形。没有图标的作物（如新作物红薯）
  * 不显示占位图，图片位直接收起只留文字；图片加载失败同样收起。
  */
 const props = withDefaults(defineProps<{
@@ -50,7 +50,7 @@ const soil = computed(() => SOILS[level.value]!)
 
 const status = computed(() => String(land.value.status || ''))
 const isLocked = computed(() => status.value === 'locked' || land.value.unlocked === false)
-// [fnos-fork] 名称为空但有作物 id 时显示「未知作物 #id」，不当成空地
+// 名称为空但有作物 id 时显示「未知作物 #id」，不当成空地
 const plantName = computed(() => fnosLandPlantName(land.value))
 const isEmpty = computed(() => !isLocked.value && (status.value === 'empty' || !plantName.value))
 const plantSize = computed(() => Math.max(1, Number(land.value.plantSize) || 1))
@@ -121,7 +121,7 @@ const seedImageUrl = computed(() => {
   const url = safeImage(String(land.value.seedImage || ''))
   return url && url !== failedSeedImage.value ? url : ''
 })
-// [fnos-fork] 2026-12-09 没有作物图（含配置里查不到的未知作物）时显示中性占位图标，不再收起图片位。
+// 2026-12-09 没有作物图（含配置里查不到的未知作物）时显示中性占位图标，不再收起图片位。
 const showCrop = computed(() => true)
 const isUnknownCrop = computed(() => fnosIsUnknownCrop(plantName.value))
 
@@ -159,7 +159,7 @@ const traits = computed(() => {
       key,
       kind: 'mutant',
       // 官方配置的藏品图标仍指向奶茶；没有具体藏品时显示通用藏品标记。
-      // [fnos-fork] 变异图标走飞牛网关前缀
+      // 变异图标走飞牛网关前缀
       image: id > 0 && id !== 18 && !failedMutantIcons.value.has(key) ? gatewayPath(`/game-config/seed_images_named/mutant/${id}.png`) : '',
       icon: id === 18 ? 'i-carbon-trophy' : 'i-carbon-star',
       title: desc ? `变异 · ${name}：${desc}` : `变异 · ${name}`,
@@ -259,7 +259,7 @@ const ariaLabel = computed(() => {
       </span>
     </header>
 
-    <!-- [fnos-fork] 有作物图显示图；没有图（含未知作物）显示中性占位图标。图片只来自本机后端 /game-config -->
+    <!-- 有作物图显示图；没有图（含未知作物）显示中性占位图标。图片只来自本机后端 /game-config -->
     <div v-if="showCrop" class="plot__crop">
       <span v-if="isLocked" class="plot__placeholder i-carbon-locked" />
       <span v-else-if="isEmpty" class="plot__placeholder i-carbon-sprout" />
@@ -293,7 +293,7 @@ const ariaLabel = computed(() => {
       </template>
       <span v-if="hiddenTags.length" class="plot__more" :title="hiddenTitle">+{{ hiddenTags.length }}</span>
     </footer>
-    <!-- [fnos-fork] 卡片底部操作位：飞牛版在这里放单块施肥按钮（FnosLandFertilizeButtons） -->
+    <!-- 卡片底部操作位：飞牛版在这里放单块施肥按钮（FnosLandFertilizeButtons） -->
     <slot name="actions" />
   </article>
 </template>
@@ -311,7 +311,7 @@ const ariaLabel = computed(() => {
   min-width: 0;
   flex-direction: column;
   align-items: center;
-  /* [fnos-fork] 正方形方块：最小高度 = 一列的宽度（FnosLandGrid 容器宽度减 5 个间距再除以 6），内容垂直居中。
+  /* 正方形方块：最小高度 = 一列的宽度（FnosLandGrid 容器宽度减 5 个间距再除以 6），内容垂直居中。
      不用 aspect-ratio：那样同一行里有施肥按钮的方块变高时，其他方块（如无图作物）不会跟着拉伸。 */
   min-height: calc((100cqi - 5 * var(--fnos-land-gap, 10px)) / 6);
   justify-content: center;
@@ -696,7 +696,7 @@ const ariaLabel = computed(() => {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* [fnos-fork] 6×4 方块在窄容器里整体缩小：字号、内边距随 FnosLandGrid 的容器宽度变小，始终不换列 */
+/* 6×4 方块在窄容器里整体缩小：字号、内边距随 FnosLandGrid 的容器宽度变小，始终不换列 */
 @container fnos-land-grid (max-width: 760px) {
   .plot {
     padding: 4px 5px;

@@ -50,7 +50,7 @@ async function withFriendVisit(hostGid: unknown, run: (entry: any, host: string)
         try {
             const entry = await rpc('enterFriend', { host_gid: host, reason: 2 });
             if (quantity(entry.basic?.gid) !== host || !entry.homestead_cells) throw error('RANCH_RESPONSE_MISMATCH', '好友牧场回包与目标不匹配');
-            require('./fnos-friend-levels').recordLevel(host, Number(entry.basic.big_farm_level), 'visit'); // [fnos-fork] 进场顺手记牧场等级
+            require('./fnos-friend-levels').recordLevel(host, Number(entry.basic.big_farm_level), 'visit'); // 进场顺手记牧场等级
             result = await run(entry, host);
             return result;
         } catch (error: any) {
@@ -72,7 +72,7 @@ async function withFriendVisit(hostGid: unknown, run: (entry: any, host: string)
 
 function visit(hostGid: unknown, run: (entry: any, ranches: any[], host: string) => Promise<any>, fnosOptions: { entryOnly?: boolean } = {}): Promise<any> {
     return withFriendVisit(hostGid, async (entry, host) => {
-        // [fnos-fork] entryOnly：慢读牧场等级只要进场回包，不再读动物详情
+        // entryOnly：慢读牧场等级只要进场回包，不再读动物详情
         const detail = fnosOptions.entryOnly ? { ranches: [] } : await rpc('animals', { host_gid: host });
         return run(entry, detail.ranches, host);
     });
@@ -89,7 +89,7 @@ async function getFriend(hostGid: unknown): Promise<any> {
             canSteal: eligible.length > 0, stealableShelves: eligible.length,
             cleanableHazards: ranches.reduce((sum, ranch) => sum + cleanableHazards(ranch).length, 0),
             strokeRemaining: times.stroke, mosquitoRemaining: times.putMosquito,
-            // [fnos-fork] 大小号规则置灰原因（空串=允许）与「捣乱」可放蚊子数
+            // 大小号规则置灰原因（空串=允许）与「捣乱」可放蚊子数
             fnosRules: require('./fnos-ranch').manualFriendRules(host),
             fnosBadCount: badPlan(ranches, host, times).count,
             ranches: ranches.map(ranch => ({ id: quantity(ranch.ranch_inst_id),
@@ -103,7 +103,7 @@ async function getFriend(hostGid: unknown): Promise<any> {
     });
 }
 
-/** [fnos-fork] 慢读好友牧场等级：只进场读 basic.big_farm_level 再离开（离场确认同 visit），不做任何操作。 */
+/** 慢读好友牧场等级：只进场读 basic.big_farm_level 再离开（离场确认同 visit），不做任何操作。 */
 async function peekLevel(hostGid: unknown, canRun: () => boolean = () => true): Promise<number> {
     if (!canRun()) return 0;
     return visit(hostGid, async (entry) => Number(entry.basic.big_farm_level) || 0, { entryOnly: true });
@@ -189,7 +189,7 @@ function interactionPlan(action: string, input: any, ranches: any[], host: strin
 }
 
 function withInteractionPlan(action: string, input: any, run: (plan: any) => any): Promise<any> {
-    if (action !== 'stroke') require('./fnos-ranch').assertManualFriendAction(input.hostGid, action); // [fnos-fork]
+    if (action !== 'stroke') require('./fnos-ranch').assertManualFriendAction(input.hostGid, action);
     return visit(input.hostGid, async (_entry, ranches, host) => {
         const times = action === 'stroke' || action === 'putMosquito' ? await getInteractionTimes() : null;
         return run(interactionPlan(action, input, ranches, host, times));
@@ -274,12 +274,12 @@ function quote(host: string, ranches: any[]): any {
 }
 
 async function prepareSteal(input: any): Promise<any> {
-    require('./fnos-ranch').assertManualFriendAction(input.hostGid, 'steal'); // [fnos-fork]
+    require('./fnos-ranch').assertManualFriendAction(input.hostGid, 'steal');
     return visit(input.hostGid, async (_entry, ranches, host) => quote(host, ranches));
 }
 
 async function steal(input: any): Promise<any> {
-    require('./fnos-ranch').assertManualFriendAction(input.hostGid, 'steal'); // [fnos-fork]
+    require('./fnos-ranch').assertManualFriendAction(input.hostGid, 'steal');
     return visit(input.hostGid, async (_entry, ranches, host) => {
         const plan = quote(host, ranches);
         if (plan.skipped) return { status: 'skipped', snapshot: null, costs: [], rewards: [], completed: 0, refreshRequired: true };
@@ -313,7 +313,7 @@ async function commitSteal(host: string, ranches: any[], plan: any): Promise<any
     });
 }
 
-// ============ [fnos-fork] 好友列表「捣乱」：把各栏舍放满蚊子（受每日放蚊子次数与栏舍蚊子上限限制） ============
+// ============ 好友列表「捣乱」：把各栏舍放满蚊子（受每日放蚊子次数与栏舍蚊子上限限制） ============
 function badPlan(ranches: any[], host: string, times: any): any {
     const pens = ranches.map(ranch => ({ id: quantity(ranch.ranch_inst_id), room: mosquitoState(ranch).mosquitoRoom })).filter(pen => pen.room > 0);
     const room = pens.reduce((sum, pen) => sum + pen.room, 0);
@@ -380,7 +380,7 @@ export interface FriendPatrolProgress {
     produceChecked?: boolean;
     cleanChecked?: boolean;
     pending?: FriendInteraction[];
-    feedChecked?: boolean; // [fnos-fork]
+    feedChecked?: boolean;
 }
 
 // 按本轮剩余动作续跑，每次进入都重新核对目标资格和剩余次数。
@@ -478,7 +478,7 @@ async function automateFriend(
                     const plan = interactionPlan(step.action, step, ranches, host, times);
                     const outcome = await act(plan, () => commitInteraction(plan, ranch));
                     if (outcome) times[step.action] = outcome.remainingTimes;
-                    // 上游 #167：连续放蚊子复用本次回包的污物列表，不再重新拉栏舍
+                    // 功能 #167：连续放蚊子复用本次回包的污物列表，不再重新拉栏舍
                     if (outcome && step.action === 'putMosquito' && --step.remaining > 0 && times.putMosquito > 0) {
                         continue;
                     }
@@ -486,13 +486,13 @@ async function automateFriend(
                 pending.shift();
             }
         }
-        // [fnos-fork] 给好友加牧草（扣金币，上游没有；开关 fnosRanch.friendFeed）
+        // 给好友加牧草（扣金币，原先没有；开关 fnosRanch.friendFeed）
         if (!progress.feedChecked && !pause()) {
             const fed = await require('./fnos-ranch').feedFriend(host, fnosEntry);
             progress.feedChecked = true;
             if (fed) results.push(fed);
         }
-        // [fnos-fork] 2026-11-17 好友时间表：记下这位好友牧场下一次产出（可偷）的时间
+        // 2026-11-17 好友时间表：记下这位好友牧场下一次产出（可偷）的时间
         try { require('../fnos-timetable').noteRanch(host, '', ranches); } catch { /* ignore */ }
         return { results, times };
     });

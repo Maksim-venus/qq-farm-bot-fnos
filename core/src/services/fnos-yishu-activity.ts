@@ -1,6 +1,6 @@
 export {};
 /**
- * [fnos-fork] 2026-12-09 以薯换福（农场活动，组 2026111707 / 主活动 2026111708）
+ * 2026-12-09 以薯换福（农场活动，组 2026111707 / 主活动 2026111708）
  *
  * 协议全部来自 2026-12-09 用户抓包（proto/yishu.proto），没有抓到的操作一律不发：
  * - ActivityService.GetGroup{group_id: 2026111707} → YishuGetGroupReply：活动时间（head.start_time / end_time / status）、

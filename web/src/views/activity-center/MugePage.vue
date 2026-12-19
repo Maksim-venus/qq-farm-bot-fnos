@@ -8,8 +8,7 @@ import ActivityRulesDialog from '@/components/activity/ActivityRulesDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useMugeStore } from '@/stores/muge'
-import { gatewayPath } from '@/utils/gateway' // [fnos-fork]
-
+import { gatewayPath } from '@/utils/gateway'
 /**
  * 牧歌初启：农场与牧场共用同一份账号进度，两个空间的活动页都打开这里。
  * 页面直接铺在内容区上（标题行 + 页签 + 卡片网格），与游戏商城等页面同一种结构，不再套活动外框。

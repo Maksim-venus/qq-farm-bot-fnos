@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 以薯换福：每日红薯种子自动领取（GetGroup + Operate cmd 91）、开关、活动结束不请求；红薯作物 / 种子配置。
+// 2026-12-09 以薯换福：每日红薯种子自动领取（GetGroup + Operate cmd 91）、开关、活动结束不请求；红薯作物 / 种子配置。
 // 回包按 2026-12-09 抓包的字段结构用 proto 现编（不含任何抓包里的身份信息）。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
