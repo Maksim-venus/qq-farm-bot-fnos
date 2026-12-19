@@ -22,7 +22,7 @@ const {
     getAutoAcceptHarvestStealHarvest,
     getAutoAcceptHarvestStealSteal,
 } = require('../../models/store');
-const { sellAllFruits } = require('../warehouse');
+const { sellAllFruits, getBag, getBagItems } = require('../warehouse');
 const { getCareerInfo } = require('../career');
 const {
     getAllFriends,
@@ -301,6 +301,7 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
     const helpEnabled: boolean = !!isAutomationOn('friend_help');
     const stealEnabled: boolean = !!isAutomationOn('friend_steal');
     const badEnabled: boolean = !!isAutomationOn('friend_bad');
+    const rabbitEnabled: boolean = !!isAutomationOn('friend_rabbit');
 
     const onlyHelp: boolean = options.onlyHelp || false;
     const onlySteal: boolean = options.onlySteal || false;
@@ -314,7 +315,8 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
     // [fnos-fork] 大小号协作：「只给大号放捣乱」不受「自动捣乱」开关限制（只帮忙/只偷菜的手动模式除外）
     const altCoop: any = getAltCoopSettings();
     const altCoopBad: boolean = !!(altCoop && altCoop.badOnly) && !onlyHelp && !onlySteal;
-    const hasAnyFriendOp: boolean = effectiveHelpEnabled || effectiveStealEnabled || effectiveBadEnabled || altCoopBad;
+    const rabbitActive: boolean = rabbitEnabled && !onlyHelp && !onlySteal && !onlyBad;
+    const hasAnyFriendOp: boolean = effectiveHelpEnabled || effectiveStealEnabled || effectiveBadEnabled || altCoopBad || rabbitActive;
     if (isCheckingFriends || !state.gid || !hasAnyFriendOp) return false;
     if (inFriendQuietHours()) return false;
 
@@ -454,12 +456,28 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
             log: (msg: string) => log('小号', msg, { module: 'friend', event: '大小号协作' }),
         });
 
+        if (rabbitActive) {
+            try {
+                const rabbit = require('../friend-rabbit');
+                if (await rabbit.canStartRabbitRound()) {
+                    const bagReply = await getBag();
+                    const budget = rabbit.remainingRabbitBudget(rabbit.rabbitInventoryCount(getBagItems(bagReply)));
+                    rabbit.appendRabbitOnlyVisits(plan, friends, {
+                        myGid: state.gid,
+                        blacklist,
+                        accountId,
+                        budget,
+                    });
+                }
+            } catch { /* 库存读取失败时仍可在已安排的访问里顺手放兔子 */ }
+        }
+
         probeCount = plan.visits.filter((v: any) => v.fnosProbe).length;
         // [fnos-fork] 空闲时只保留心跳：记下本轮要访问几位好友（0 = 好友这边空闲；探成熟时间的不算）
         try { require('../fnos-quiet-priority').recordFriendRound(plan.visits.length - probeCount); } catch { /* ignore */ }
         }
 
-        const totalActions: any = { steal: 0, farming: 0, putBug: 0, putWeed: 0 };
+        const totalActions: any = { steal: 0, farming: 0, putBug: 0, putWeed: 0, rabbit: 0 };
 
         if (plan.skippedExpLimit > 0) {
             log('好友', `经验已达上限，本轮跳过 ${plan.skippedExpLimit} 位非护主犬好友（未进农场，其中 ${plan.skippedUnknownDog} 位宠物待同步）`, {
@@ -473,7 +491,7 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
 
         if (plan.visits.length === 0) return false;
 
-        if (!timetableMode && !probeRound) log('好友', `开始好友巡查，本轮 ${plan.visits.length} 位（可偷 ${plan.stealCount - probeCount} / 需帮 ${plan.helpCount} / 纯捣乱 ${plan.badOnlyCount}${probeCount ? ` / 探成熟时间 ${probeCount}` : ''}）`, {
+        if (!timetableMode && !probeRound) log('好友', `开始好友巡查，本轮 ${plan.visits.length} 位（可偷 ${plan.stealCount - probeCount} / 需帮 ${plan.helpCount} / 纯捣乱 ${plan.badOnlyCount}${plan.rabbitOnlyCount ? ` / 放兔子 ${plan.rabbitOnlyCount}` : ''}${probeCount ? ` / 探成熟时间 ${probeCount}` : ''}）`, {
             module: 'friend',
             event: '开始好友巡查',
             count: plan.visits.length,
@@ -510,6 +528,13 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
                     log('好友', '放虫放草次数已用完，停止执行', { module: 'friend', event: '放虫放草次数用完' });
                     break;
                 }
+            } else if (target.wantRabbit && !target.wantSteal && !target.wantHelp && !target.wantBad) {
+                try {
+                    if (require('../friend-rabbit').isDailyLimitReached()) {
+                        log('好友', '今日社交道具使用次数已用完，停止放兔子', { module: 'friend', event: '放兔子次数用完' });
+                        break;
+                    }
+                } catch { /* ignore */ }
             } else if (target.wantHelp && !target.wantSteal && stopWhenExpLimit && !canGetHelpExp) {
                 // 帮忙是这次进农场的唯一目的，但经验在本轮中途满了：不是护主犬就别进去了
                 if (!protectDogBypassEnabled || getFriendDogState(target.gid) !== 'protect') {
@@ -527,12 +552,17 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
                     const allowHelp = (target.wantHelp || !!target.fnosTimetable || !!target.fnosProbe) && isAutomationOn('friend_help');
                     // [fnos-fork] forceBad 时允许对大号捣乱，即使「自动捣乱」关着
                     const allowBad = target.wantBad && (!!isAutomationOn('friend_bad') || !!(altVisitOpts && altVisitOpts.forceBad));
-                    if (!allowSteal && !allowHelp && !allowBad) return;
+                    const allowRabbit = rabbitEnabled && require('../friend-rabbit').canAutoPlaceRabbitOnFriend(target.gid, {
+                        accountId,
+                        myGid: state.gid,
+                    });
+                    if (!allowSteal && !allowHelp && !allowBad && !allowRabbit) return;
                     if (allowSteal && !target.fnosProbe) attemptedStealVisit = true;
                     await visitFriend(target, totalActions, state.gid, state.accountId, {
                         allowSteal,
                         allowHelp,
                         allowBad,
+                        allowRabbit,
                         ignoreExpLimit,
                         ...altVisitOpts, // [fnos-fork] 大小号协作
                     });
@@ -581,6 +611,7 @@ export async function checkFriends(options: CheckFriendsOptions = {}): Promise<b
         if (totalActions.farming > 0) summary.push(`一键务农${totalActions.farming}`);
         if (totalActions.putBug > 0) summary.push(`放虫${totalActions.putBug}`);
         if (totalActions.putWeed > 0) summary.push(`放草${totalActions.putWeed}`);
+        if (totalActions.rabbit > 0) summary.push(`放兔子${totalActions.rabbit}`);
 
         const totalVisited: number = plan.visits.length;
         if (summary.length > 0) {

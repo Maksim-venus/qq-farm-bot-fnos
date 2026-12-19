@@ -339,7 +339,7 @@ function isFarmActive(): boolean {
 function isFriendActive(auto: any, alt: any): boolean {
     try {
         if (!auto || !auto.friend) return false;
-        const anyOp = !!(auto.friend_help || auto.friend_steal || auto.friend_bad || (alt && alt.enabled && alt.badOnlyMaster));
+        const anyOp = !!(auto.friend_help || auto.friend_steal || auto.friend_bad || auto.friend_rabbit || (alt && alt.enabled && alt.badOnlyMaster));
         if (!anyOp) return false;
         return !require('./friend/visit-strategy').inFriendQuietHours();
     } catch { return true; }

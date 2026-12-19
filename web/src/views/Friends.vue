@@ -1220,7 +1220,7 @@ async function handleBatchAddKnownFriendGids() {
                             其中 {{ selectedInteractionItem.saleConditionSatisfiedCount }} 个已满足游戏配置中的出售条件，可能已过活动或有效期，使用时可能失败。
                           </div>
                           <div class="mt-1 text-gray-600 dark:text-gray-300">
-                            仅可选择生长期作物。
+                            {{ selectedInteractionItem.targetKind === 'farm' ? '作用于好友农场整体，无需选择地块。' : '仅可选择生长期作物。' }}
                           </div>
                         </div>
                       </div>
@@ -1250,7 +1250,7 @@ async function handleBatchAddKnownFriendGids() {
                   </template>
                   <div v-else class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <span class="i-carbon-information" />
-                    背包中暂无可用于好友土地的特殊互动道具。
+                    背包中暂无可用于好友农场的特殊互动道具。
                   </div>
                 </div>
 

@@ -61,6 +61,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'mutantpb.proto'),
         getResourcePath('proto', 'miscpb.proto'),
         getResourcePath('proto', 'achievepb.proto'),
+        getResourcePath('proto', 'closefriendpb.proto'),
     ], { keepCase: true });
 
     // 网关
@@ -420,6 +421,10 @@ async function loadProto(): Promise<void> {
     // 通知
     types.ItemNotify = root.lookupType('gamepb.itempb.ItemNotify');
     types.ItemUseDailyNotify = root.lookupType('gamepb.itempb.ItemUseDailyNotify');
+    types.CheckIntimacyWeeklyLimitRequest = root.lookupType('gamepb.closefriendpb.CheckIntimacyWeeklyLimitRequest');
+    types.CheckIntimacyWeeklyLimitReply = root.lookupType('gamepb.closefriendpb.CheckIntimacyWeeklyLimitReply');
+    types.CloseFriendIntimacyChangeNotify = root.lookupType('gamepb.closefriendpb.CloseFriendIntimacyChangeNotify');
+    types.FarmSocialEvent = root.lookupType('gamepb.plantpb.FarmSocialEvent');
     types.GoodsUnlockNotify = root.lookupType('gamepb.shoppb.GoodsUnlockNotify');
     types.TaskInfoNotify = root.lookupType('gamepb.taskpb.TaskInfoNotify');
     types.NeedNotify = root.lookupType('gamepb.mallpb.NeedNotify');

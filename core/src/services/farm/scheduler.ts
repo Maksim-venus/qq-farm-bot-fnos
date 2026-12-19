@@ -691,6 +691,9 @@ function onLandsChangedPush(lands: any[], hostGid?: number): void {
 }
 
 function onFarmSocialEventsChangedPush(events: any[]): void {
+    try {
+        require('./rabbit-click').scheduleOwnFarmRabbitClick(events, 'notify');
+    } catch { /* 点击兔子失败不影响巡田 */ }
     if (isAutomationOn('farm_push')) queuePushCheck(false, true, events.length);
 }
 

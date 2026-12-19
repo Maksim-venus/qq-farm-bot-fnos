@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package gamepb.closefriendpb;
+
+// 好友亲密度周上限检查。03 抓包：放小兔子前调用 CheckIntimacyWeeklyLimit。
+service CloseFriendService {
+    rpc CheckIntimacyWeeklyLimit(CheckIntimacyWeeklyLimitRequest) returns (CheckIntimacyWeeklyLimitReply);
+}
+
+message CheckIntimacyWeeklyLimitRequest {
+    int64 friend_gid = 1;
+    int64 item_id = 2;
+}
+
+message CheckIntimacyWeeklyLimitReply {
+    int64 friend_gid = 1;
+    int64 weekly_limit = 2;   // 单好友每周亲密度上限，抓包为 500
+    int64 weekly_gained = 3;  // 本周已获得（抓包未出现时缺省）
+    int64 reset_time = 4;     // 下周一 00:00 UTC+8
+    int64 remaining = 5;      // 本周剩余额度（抓包未出现时缺省）
+    bool can_add = 6;         // 未达上限时可加亲密度
+}
+
+// 放兔子成功后的亲密度变化推送。
+message CloseFriendIntimacyChangeNotify {
+    int64 friend_gid = 1;
+    int64 delta = 2;
+    int64 weekly_gained = 3;
+    int64 item_id = 4;
+    int64 field_5 = 5;
+    int64 remaining = 6;
+}

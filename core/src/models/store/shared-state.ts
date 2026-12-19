@@ -60,6 +60,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         farm: true,
         farm_harvest_tiangong: true,
         farm_push: true,
+        farm_rabbit_click: true,
         land_upgrade: true,
         friend: true,
         friend_auto_accept: true,
@@ -67,6 +68,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         friend_steal: true,
         friend_help: true,
         friend_bad: true,
+        friend_rabbit: true,
         friend_help_protect_dog_ignore_exp_limit: true,
         task: true,
         fertilizer_gift: false,
@@ -111,6 +113,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     friendsListCacheTtlSec: DEFAULT_FRIENDS_LIST_CACHE_TTL_SEC,
     friendBlacklist: [],
     ranchFriendBlacklist: [],
+    friendRabbitTargetGids: [],
     plantBlacklist: [
         20002,
         20003,
@@ -325,6 +328,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         friendsListCacheTtlSec,
         friendBlacklist: rawBlacklist.map(Number).filter(n => Number.isFinite(n) && n > 0),
         ranchFriendBlacklist: rawRanchFriendBlacklist.map(Number).filter(n => Number.isFinite(n) && n > 0),
+        friendRabbitTargetGids: normalizeKnownFriendGids(base.friendRabbitTargetGids),
         plantingStrategy: ALLOWED_PLANTING_STRATEGIES.includes(String(base.plantingStrategy || '') as PlantingStrategy)
             ? String(base.plantingStrategy) as PlantingStrategy
             : DEFAULT_ACCOUNT_CONFIG.plantingStrategy,
@@ -429,6 +433,10 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
 
     if (Array.isArray(src.friendBlacklist)) {
         cfg.friendBlacklist = src.friendBlacklist.map(Number).filter((n: number) => Number.isFinite(n) && n > 0);
+    }
+
+    if (Array.isArray(src.friendRabbitTargetGids)) {
+        cfg.friendRabbitTargetGids = normalizeKnownFriendGids(src.friendRabbitTargetGids);
     }
 
     if (Array.isArray(src.ranchFriendBlacklist)) {

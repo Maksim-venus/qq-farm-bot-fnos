@@ -42,6 +42,7 @@ export interface AutomationConfig {
   farm?: boolean
   farm_harvest_tiangong?: boolean
   farm_push?: boolean
+  farm_rabbit_click?: boolean
   land_upgrade?: boolean
   friend?: boolean
   friend_auto_accept?: boolean
@@ -54,6 +55,7 @@ export interface AutomationConfig {
   friend_steal?: boolean
   friend_help?: boolean
   friend_bad?: boolean
+  friend_rabbit?: boolean
   friend_help_exp_limit?: boolean
   friend_help_protect_dog_ignore_exp_limit?: boolean
   fertilizer_gift?: boolean
@@ -426,6 +428,8 @@ export interface SettingsState {
   fnosRanch: FnosRanch
   /** [fnos-fork] 2026-11-16 最后 X 块地只种牧草（农场「自动控制」） */
   fnosGrassLands: FnosGrassLands
+  /** 自动放兔子的目标好友 GID；空数组表示所有符合条件的好友 */
+  friendRabbitTargetGids: number[]
 }
 
 type SaveableSettingsKey
@@ -456,6 +460,7 @@ type SaveableSettingsKey
     | 'fnosQuietPriority' // [fnos-fork]
     | 'fnosRanch' // [fnos-fork]
     | 'fnosGrassLands' // [fnos-fork]
+    | 'friendRabbitTargetGids'
 
 export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
 
@@ -487,6 +492,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'fnosQuietPriority', // [fnos-fork]
   'fnosRanch', // [fnos-fork]
   'fnosGrassLands', // [fnos-fork]
+  'friendRabbitTargetGids',
 ]
 
 function createDefaultSettings(): SettingsState {
@@ -520,6 +526,7 @@ function createDefaultSettings(): SettingsState {
     fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork]
     fnosRanch: fnosNormalizeRanch(null), // [fnos-fork]
     fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork]
+    friendRabbitTargetGids: [],
   }
 }
 
@@ -584,6 +591,9 @@ export const useSettingStore = defineStore('setting', () => {
       fnosQuietPriority: fnosNormalizeQuietPriority(data.fnosQuietPriority), // [fnos-fork]
       fnosRanch: fnosNormalizeRanch(data.fnosRanch), // [fnos-fork]
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands), // [fnos-fork]
+      friendRabbitTargetGids: Array.isArray(data.friendRabbitTargetGids)
+        ? data.friendRabbitTargetGids.map(Number).filter((gid: number) => Number.isFinite(gid) && gid > 0)
+        : [],
     }
   }
 

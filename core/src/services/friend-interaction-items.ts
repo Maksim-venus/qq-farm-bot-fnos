@@ -24,7 +24,7 @@ const { getBag, getBagItems } = require('./warehouse');
 const SPECIAL_INTERACTION_TYPE = 'additemuseitem';
 const MAX_BATCH_LANDS = 48;
 const MAX_SIGNED_INT64 = 9223372036854775807n;
-const FRIEND_FARM_ITEM_IDS: Set<number> = new Set([5005]);
+const FRIEND_FARM_ITEM_IDS: Set<number> = new Set([5005, 6011]);
 
 /**
  * 可以对自己农场使用的互动道具白名单。
@@ -621,6 +621,17 @@ async function performFriendFarmInteractionItem(friendGidInput: unknown, itemIdI
     const stacks = await resolveUsableStacks(itemId, info, 1);
     const stack = currentStack(stacks);
     if (!stack) throw businessError('FRIEND_INTERACTION_ITEM_UNAVAILABLE', `${info.name || getItemName(itemId)}当前没有可用库存`);
+
+    if (itemId === 6011) {
+        try {
+            return await require('./friend-rabbit').placeRabbitManually(friendGidNumber);
+        } catch (error: any) {
+            if (error?.name === 'FriendRabbitBusinessError') {
+                throw businessError(error.code || 'FRIEND_INTERACTION_USE_FAILED', error.message);
+            }
+            throw error;
+        }
+    }
 
     const enterReply = await enterFriendFarm(friendGidNumber);
     try {

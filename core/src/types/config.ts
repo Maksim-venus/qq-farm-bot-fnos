@@ -20,6 +20,7 @@ export interface AutomationConfig extends RanchAutomationConfig {
   farm: boolean;
   farm_harvest_tiangong: boolean;
   farm_push: boolean;
+  farm_rabbit_click: boolean;
   land_upgrade: boolean;
   friend: boolean;
   friend_auto_accept: boolean;
@@ -27,6 +28,7 @@ export interface AutomationConfig extends RanchAutomationConfig {
   friend_steal: boolean;
   friend_help: boolean;
   friend_bad: boolean;
+  friend_rabbit: boolean;
   friend_help_protect_dog_ignore_exp_limit: boolean;
   task: boolean;
   fertilizer_gift: boolean;
@@ -79,6 +81,8 @@ export interface AccountConfig {
   friendsListCacheTtlSec: number;
   friendBlacklist: number[];
   ranchFriendBlacklist: number[];
+  /** 自动放兔子的目标好友 GID；空数组表示所有符合条件的好友 */
+  friendRabbitTargetGids: number[];
   plantBlacklist: number[];
   stealDelaySeconds: number;
   plantOrderRandom: boolean;

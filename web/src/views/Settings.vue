@@ -908,10 +908,12 @@ const localAutomationSettings = ref({
     friend: false,
     friend_auto_accept: true,
     farm_push: false,
+    farm_rabbit_click: true,
     land_upgrade: true,
     friend_steal: false,
     friend_help: false,
     friend_bad: true,
+    friend_rabbit: true,
     friend_help_exp_limit: false,
     friend_help_protect_dog_ignore_exp_limit: true,
     fertilizer_gift: false,
@@ -946,6 +948,7 @@ const localAutomationSettings = ref({
   fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
   fnosRanch: fnosNormalizeRanch(null), // [fnos-fork] 2026-11-16 牧场增强（牧场空间自动控制）
   fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+  friendRabbitTargetGids: [] as number[],
 })
 
 const fertilizerOptions = [
@@ -969,10 +972,12 @@ function syncLocalAutomationSettings() {
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
+        farm_rabbit_click: true,
         land_upgrade: false,
         friend_steal: false,
         friend_help: false,
         friend_bad: false,
+        friend_rabbit: true,
         friend_help_exp_limit: false,
         friend_help_protect_dog_ignore_exp_limit: true,
         fertilizer_gift: false,
@@ -1002,10 +1007,12 @@ function syncLocalAutomationSettings() {
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
+        farm_rabbit_click: true,
         land_upgrade: false,
         friend_steal: false,
         friend_help: false,
         friend_bad: false,
+        friend_rabbit: true,
         friend_help_exp_limit: false,
         friend_help_protect_dog_ignore_exp_limit: true,
         fertilizer_gift: false,
@@ -1052,6 +1059,9 @@ function syncLocalAutomationSettings() {
     localAutomationSettings.value.fnosQuietPriority = fnosNormalizeQuietPriority(settings.value.fnosQuietPriority) // [fnos-fork]
     localAutomationSettings.value.fnosRanch = fnosNormalizeRanch(settings.value.fnosRanch) // [fnos-fork] 2026-11-16
     localAutomationSettings.value.fnosGrassLands = fnosNormalizeGrassLands(settings.value.fnosGrassLands) // [fnos-fork] 2026-11-16
+    localAutomationSettings.value.friendRabbitTargetGids = Array.isArray(settings.value.friendRabbitTargetGids)
+      ? settings.value.friendRabbitTargetGids.map(Number).filter(gid => Number.isFinite(gid) && gid > 0)
+      : []
     savedAutomationSnapshot.value = JSON.stringify(localAutomationSettings.value)
   }
 }
@@ -1933,6 +1943,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
             :in-ranch="inRanch"
             :fertilizer-land-type-options="fertilizerLandTypeOptions"
             :fertilizer-options="fertilizerOptions"
+            :account-id="currentAccountId || ''"
             @save="saveAutomationSettings"
           />
         </div>

@@ -680,6 +680,10 @@ function handleNotify(msg: any): void {
                 const hostGid = toNum(notify.host_gid);
                 if (hostGid === userState.gid || hostGid === 0) {
                     networkEvents.emit('farmSocialEventsChanged', notify.social_events || []);
+                } else if (hostGid > 0) {
+                    try {
+                        require('../services/friend-rabbit').rememberFriendSocialEvents(hostGid, notify.social_events || []);
+                    } catch {}
                 }
             } catch {}
             return;
@@ -722,6 +726,19 @@ function handleNotify(msg: any): void {
             const notify = types.RanchFacilitiesNotify.decode(eventBody);
             const hostGid = toNum(notify.host_gid);
             if (hostGid > 0 && hostGid === userState.gid) networkEvents.emit('ranchFacilitiesChanged', notify.facilities);
+            return;
+        }
+
+        // 每日社交道具使用计数。须放在 ItemNotify 之前，避免被宽匹配误伤。
+        if (type.includes('ItemUseDailyNotify')) {
+            try {
+                const notify = types.ItemUseDailyNotify.decode(eventBody);
+                require('../services/friend-rabbit').applyItemUseDailyNotify(notify);
+            } catch {}
+            return;
+        }
+
+        if (type.includes('CloseFriendIntimacyChangeNotify')) {
             return;
         }
 

@@ -50,6 +50,9 @@ async function getAllLands(): Promise<any> {
     if (reply.operation_limits && onOperationLimitsUpdate) {
         onOperationLimitsUpdate(reply.operation_limits);
     }
+    try {
+        require('./rabbit-click').scheduleOwnFarmRabbitClick(reply, 'all_lands');
+    } catch { /* 点击兔子失败不影响读地 */ }
     return reply;
 }
 

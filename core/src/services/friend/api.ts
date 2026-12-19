@@ -126,15 +126,22 @@ export async function delFriend(gid: number): Promise<any> {
     return types.DelFriendReply.decode(replyBody);
 }
 
-export async function enterFriendFarm(friendGid: number, priority: 'low' | 'normal' = 'normal'): Promise<any> {
+export async function enterFriendFarm(friendGid: number, priority: 'low' | 'normal' = 'normal', reason: number = 2): Promise<any> {
     const body: Uint8Array = types.VisitEnterRequest.encode(types.VisitEnterRequest.create({
         host_gid: toLong(friendGid),
-        reason: 2,  // ENTER_REASON_FRIEND
+        reason,  // 常规巡查 2；放兔子抓包为 5
     })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.visitpb.VisitService', 'Enter', body, { priority });
     const reply: any = types.VisitEnterReply.decode(replyBody);
     // Enter 回包是护主犬信息的唯一来源；所有进好友农场的调用都在这里顺手写缓存，不额外花 RPC。
     recordFriendDogFromEnterReply(friendGid, reply);
+    try {
+        const { extractEnterFarmSocialEvents, rememberFriendSocialEvents } = require('../friend-rabbit');
+        reply.farmSocialEvents = extractEnterFarmSocialEvents(replyBody);
+        rememberFriendSocialEvents(friendGid, reply.farmSocialEvents);
+    } catch {
+        reply.farmSocialEvents = [];
+    }
     return reply;
 }
 
