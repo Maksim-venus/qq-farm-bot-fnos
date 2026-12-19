@@ -144,6 +144,8 @@ export interface AccountConfig {
   fnosRanch?: import('../services/ranch/fnos-ranch').FnosRanchConfig;
   /** [fnos-fork] 2026-11-16 农场最后 X 块地只种牧草（见 services/farm/fnos-grass-lands.ts） */
   fnosGrassLands?: import('../services/farm/fnos-grass-lands').FnosGrassLandsConfig;
+  /** 川蜀纪行：自动领取初始道具、放置物品旅行、领取通行证。缺省 true */
+  travelAuto?: boolean;
 }
 
 export interface OfflineReminderChannel {

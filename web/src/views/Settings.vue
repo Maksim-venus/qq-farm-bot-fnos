@@ -946,6 +946,7 @@ const localAutomationSettings = ref({
   fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
   fnosRanch: fnosNormalizeRanch(null), // [fnos-fork] 2026-11-16 牧场增强（牧场空间自动控制）
   fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+  travelAuto: true,
 })
 
 const fertilizerOptions = [
@@ -1052,6 +1053,7 @@ function syncLocalAutomationSettings() {
     localAutomationSettings.value.fnosQuietPriority = fnosNormalizeQuietPriority(settings.value.fnosQuietPriority) // [fnos-fork]
     localAutomationSettings.value.fnosRanch = fnosNormalizeRanch(settings.value.fnosRanch) // [fnos-fork] 2026-11-16
     localAutomationSettings.value.fnosGrassLands = fnosNormalizeGrassLands(settings.value.fnosGrassLands) // [fnos-fork] 2026-11-16
+    localAutomationSettings.value.travelAuto = settings.value.travelAuto !== false
     savedAutomationSnapshot.value = JSON.stringify(localAutomationSettings.value)
   }
 }

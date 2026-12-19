@@ -426,6 +426,8 @@ export interface SettingsState {
   fnosRanch: FnosRanch
   /** [fnos-fork] 2026-11-16 最后 X 块地只种牧草（农场「自动控制」） */
   fnosGrassLands: FnosGrassLands
+  /** 川蜀纪行自动控制，默认开启 */
+  travelAuto: boolean
 }
 
 type SaveableSettingsKey
@@ -456,6 +458,7 @@ type SaveableSettingsKey
     | 'fnosQuietPriority' // [fnos-fork]
     | 'fnosRanch' // [fnos-fork]
     | 'fnosGrassLands' // [fnos-fork]
+    | 'travelAuto'
 
 export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
 
@@ -487,6 +490,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'fnosQuietPriority', // [fnos-fork]
   'fnosRanch', // [fnos-fork]
   'fnosGrassLands', // [fnos-fork]
+  'travelAuto',
 ]
 
 function createDefaultSettings(): SettingsState {
@@ -520,6 +524,7 @@ function createDefaultSettings(): SettingsState {
     fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork]
     fnosRanch: fnosNormalizeRanch(null), // [fnos-fork]
     fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork]
+    travelAuto: true,
   }
 }
 
@@ -584,6 +589,7 @@ export const useSettingStore = defineStore('setting', () => {
       fnosQuietPriority: fnosNormalizeQuietPriority(data.fnosQuietPriority), // [fnos-fork]
       fnosRanch: fnosNormalizeRanch(data.fnosRanch), // [fnos-fork]
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands), // [fnos-fork]
+      travelAuto: data.travelAuto !== false,
     }
   }
 

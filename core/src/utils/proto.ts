@@ -51,6 +51,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'acepb.proto'),
         getResourcePath('proto', 'careerpb.proto'),
         getResourcePath('proto', 'dogpb.proto'),
+        getResourcePath('proto', 'travelpb.proto'),
         getResourcePath('proto', 'skinpb.proto'),
         getResourcePath('proto', 'avatarframepb.proto'),
         getResourcePath('proto', 'bulletinboardpb.proto'),
@@ -343,6 +344,18 @@ async function loadProto(): Promise<void> {
     // 狗狗
     types.GetDogInfoRequest = root.lookupType('gamepb.dogpb.GetDogInfoRequest');
     types.GetDogInfoReply = root.lookupType('gamepb.dogpb.GetDogInfoReply');
+    for (const name of [
+        'GetTravelInfoRequest', 'GetTravelInfoReply',
+        'GetTravelRedDotRequest', 'GetTravelRedDotReply',
+        'ClaimInitialItemRequest', 'ClaimInitialItemReply',
+        'PlaceItemRequest', 'PlaceItemReply',
+        'GetMapRequest', 'GetMapReply',
+        'ListSentInvitesRequest', 'ListSentInvitesReply',
+        'ListReceivedInvitesRequest', 'ListReceivedInvitesReply',
+        'SendInviteRequest', 'SendInviteReply',
+    ]) {
+        types[name] = root.lookupType(`gamepb.travelpb.${name}`);
+    }
     types.ActivateDogRequest = root.lookupType('gamepb.dogpb.ActivateDogRequest');
     types.ActivateDogReply = root.lookupType('gamepb.dogpb.ActivateDogReply');
     types.DeployDogRequest = root.lookupType('gamepb.dogpb.DeployDogRequest');

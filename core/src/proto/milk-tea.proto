@@ -460,7 +460,9 @@ message GrowthFundTierView {
     int32 tier_id = 1;
     repeated GrowthFundConditionView conditions = 2;
     repeated corepb.Item reward = 3;
-    int32 state = 4;
+    int32 state = 4; // 1 未解锁，2 可领取，3 已领取
+    corepb.Item free_reward = 5;
+    bool free_claimed = 6;
 }
 
 message ActivityBodyGrowthFund {

@@ -133,6 +133,7 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         fnosQuietPriority: { ...cfg.fnosQuietPriority }, // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
         fnosRanch: { ...cfg.fnosRanch }, // [fnos-fork] 2026-11-16 牧场增强
         fnosGrassLands: { ...cfg.fnosGrassLands }, // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+        travelAuto: cfg.travelAuto !== false,
         ui: { ...globalConfig.ui },
     } as any;
 }
@@ -347,6 +348,14 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
     // [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳
     if (cfg.fnosQuietPriority !== undefined && cfg.fnosQuietPriority !== null) {
         next.fnosQuietPriority = require('../../services/fnos-quiet-priority').normalizeFnosQuietPriority(cfg.fnosQuietPriority, next.fnosQuietPriority);
+    }
+
+    if (cfg.travelAuto !== undefined && cfg.travelAuto !== null) {
+        const beforeTravel = next.travelAuto !== false;
+        next.travelAuto = !!cfg.travelAuto;
+        if ((next.travelAuto !== false) !== beforeTravel) {
+            try { require('../../services/travel-activity').onTravelAutoConfigChanged(); } catch { /* ignore */ }
+        }
     }
 
     setAccountConfigSnapshot(accountId, next, persist);

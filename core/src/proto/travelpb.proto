@@ -1,0 +1,126 @@
+syntax = "proto3";
+
+package gamepb.travelpb;
+
+// 川蜀纪行宠物旅行。字段来自 2026-12-19 抓包，只定义已经看到的 RPC 与字段。
+// 返程领奖 RPC 本次未抓到，不在此猜测方法名。
+
+message TravelEmptyRequest {}
+
+message TravelItemStack {
+    int64 item_id = 1;
+    int64 count = 2;
+}
+
+message TravelUnlockState {
+    int64 unlocked = 1;
+}
+
+message TravelPetMood {
+    int64 pet_id = 1;
+    int64 value = 2;
+}
+
+message TravelPetStatus {
+    int64 pet_id = 1;
+    int64 status = 2; // 0 空闲，1 已放物品准备出发，2 旅行中
+}
+
+message TravelPets {
+    repeated TravelPetMood moods = 1;
+    repeated TravelPetStatus statuses = 2;
+    int64 placed_at = 3;
+    int64 expected_depart_at = 4;
+    int64 departed_at = 5;
+    int64 return_at = 6;
+}
+
+message TravelPlacedItems {
+    TravelItemStack food = 1;
+    TravelItemStack gear = 2;
+}
+
+message TravelPendingSlot {}
+
+message TravelShopUnlock {
+    int64 field_1 = 1;
+    int64 unlock_lv = 2;
+}
+
+message TravelShopGoods {
+    int64 goods_id = 1;
+    int64 price = 3;
+    int64 unlocked = 5;
+    int64 item_id = 6;
+    int64 currency_type = 7;
+    TravelShopUnlock unlock = 8;
+    string cond_json = 14;
+}
+
+message TravelInitialItems {
+    int64 claimable = 1;
+    repeated TravelItemStack items = 2;
+}
+
+message TravelFlag {
+    int64 field_4 = 4;
+}
+
+message TravelInfo {
+    TravelUnlockState unlock = 1;
+    TravelPets pets = 2;
+    int64 busy = 3;
+    TravelPlacedItems placed = 4;
+    TravelPendingSlot pending = 6;
+    repeated TravelItemStack bag = 7;
+    repeated TravelShopGoods shop = 8;
+    TravelInitialItems initial_items = 10;
+    TravelFlag flag = 11;
+    string travel_id = 12;
+}
+
+message GetTravelInfoRequest {}
+message GetTravelInfoReply {
+    TravelInfo info = 1;
+}
+
+message TravelRedDot {}
+message GetTravelRedDotRequest {}
+message GetTravelRedDotReply {
+    TravelRedDot red_dot = 1;
+}
+
+message ClaimInitialItemRequest {}
+message ClaimInitialItemReply {
+    TravelInfo info = 1;
+}
+
+message PlaceItemRequest {
+    TravelItemStack food = 1;
+    TravelItemStack gear = 2;
+    int64 pet_id = 3;
+    optional int64 field_4 = 4;
+    optional int64 field_5 = 5;
+    optional string field_6 = 6;
+}
+message PlaceItemReply {
+    TravelInfo info = 1;
+}
+
+message GetMapRequest {}
+message GetMapReply {}
+
+message ListSentInvitesRequest {}
+message ListSentInvitesReply {}
+
+message ListReceivedInvitesRequest {}
+message ListReceivedInvitesReply {}
+
+message SendInviteRequest {
+    repeated int64 gids = 1 [packed = true];
+}
+message SendInviteReply {
+    int64 field_1 = 1;
+    int64 field_2 = 2;
+    string travel_id = 3;
+}

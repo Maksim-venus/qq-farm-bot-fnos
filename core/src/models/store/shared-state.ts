@@ -138,6 +138,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     autoAcceptHarvestStealEnabled: true,
     autoAcceptHarvestStealHarvest: 8,
     autoAcceptHarvestStealSteal: 1,
+    travelAuto: true,
 };
 
 const ALLOWED_AUTOMATION_KEYS: Set<string> = new Set(Object.keys(DEFAULT_ACCOUNT_CONFIG.automation));
@@ -363,6 +364,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         // [fnos-fork] 2026-11-16 牧场增强
         fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(base.fnosRanch),
         fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(base.fnosGrassLands), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+        travelAuto: base.travelAuto !== false,
     };
 }
 
@@ -553,6 +555,9 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     if (src.fnosRanch !== undefined && src.fnosRanch !== null) {
         cfg.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(src.fnosRanch, cfg.fnosRanch);
     }
+    if (src.travelAuto !== undefined && src.travelAuto !== null) {
+        cfg.travelAuto = !!src.travelAuto;
+    }
 
     return cfg;
 }
@@ -574,6 +579,7 @@ accountFallbackConfig = {
     fnosQuietPriority: normalizeFnosQuietPriority(undefined),
     fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(undefined), // [fnos-fork] 2026-11-16
     fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(undefined), // [fnos-fork] 2026-11-16
+    travelAuto: true,
 };
 
 const globalConfig: GlobalConfig = {
