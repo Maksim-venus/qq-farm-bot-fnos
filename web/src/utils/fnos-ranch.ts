@@ -101,8 +101,9 @@ export function fnosEffectiveSolar(solar: unknown, ranch: unknown): FnosSolar {
 }
 
 /** 牧场策略保存时去掉节令字段，避免用页面上的旧副本盖掉农场里改过的值。 */
-export function fnosRanchForSave(input: unknown): FnosRanch {
-  const { solarAutoClaim: _solarAutoClaim, solarAutoAnswer: _solarAutoAnswer, ...rest } = fnosNormalizeRanch(input)
+export function fnosRanchForSave(input: unknown): Omit<FnosRanch, 'solarAutoClaim' | 'solarAutoAnswer' | 'mugeAutoClaim' | 'yishuAutoClaimSeed'> {
+  // 牧歌初启、以薯换福开关已挪到「设置 → 活动设置」，牧场保存不写回去，避免用旧副本盖掉。
+  const { solarAutoClaim: _solarAutoClaim, solarAutoAnswer: _solarAutoAnswer, mugeAutoClaim: _mugeAutoClaim, yishuAutoClaimSeed: _yishuAutoClaimSeed, ...rest } = fnosNormalizeRanch(input)
   return rest
 }
 

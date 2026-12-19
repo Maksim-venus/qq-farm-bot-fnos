@@ -42,6 +42,9 @@ const fertilizerLandTypeOptions = [
 
 const router = useRouter()
 const route = useRoute()
+/** 农场「策略」独立页：复用本页的策略设置与自动控制，合成一页、一个保存按钮（与牧场「策略」页一致） */
+const props = withDefaults(defineProps<{ strategyPage?: boolean }>(), { strategyPage: false })
+const strategyPage = computed(() => props.strategyPage && route.meta.gameSpace !== 'ranch')
 const inRanch = computed(() => route.meta.gameSpace === 'ranch')
 const accountStore = useAccountStore()
 const settingStore = useSettingStore()
@@ -58,10 +61,13 @@ const queryTab = String(route.query.tab || '')
 const storedInitialTab = settingsTabKeys.includes(queryTab as SettingsTab)
   ? queryTab as SettingsTab
   : storedTab === 'user' ? 'system' : (storedTab as SettingsTab) || 'account'
-const initialTab = inRanch.value && !ranchTabKeys.includes(storedInitialTab) ? 'account' : storedInitialTab
+const farmSettingsTab = (tab: string) => tab === 'strategy' ? 'account' : tab
+const initialTab = props.strategyPage ? 'strategy' : inRanch.value && !ranchTabKeys.includes(storedInitialTab) ? 'account' : farmSettingsTab(storedInitialTab) as SettingsTab
 const activeTab = ref<SettingsTab>(initialTab)
 
 watch(activeTab, (newTab) => {
+  if (strategyPage.value)
+    return
   localStorage.setItem('settings-active-tab', newTab)
   if (String(route.query.tab || '') !== newTab) {
     router.replace({
@@ -72,6 +78,13 @@ watch(activeTab, (newTab) => {
 
 watch(() => route.query.tab, (value) => {
   const nextTab = String(value || '')
+  if (strategyPage.value)
+    return
+  // 旧链接 settings?tab=strategy / tab=automation 转到农场「策略」页
+  if (!inRanch.value && nextTab === 'strategy') {
+    router.replace({ name: 'farm-strategy' })
+    return
+  }
   if (inRanch.value && !ranchTabKeys.includes(nextTab as SettingsTab))
     return
   if (settingsTabKeys.includes(nextTab as SettingsTab) && nextTab !== activeTab.value)
@@ -87,7 +100,8 @@ const tabs = [
   { key: 'system', label: '系统设置', icon: 'i-carbon-settings' },
 ] as const
 
-const visibleTabs = computed(() => inRanch.value ? tabs.filter(tab => ranchTabKeys.includes(tab.key)) : tabs)
+// 农场的「策略设置」「自动控制」已移到侧栏「策略」页
+const visibleTabs = computed(() => inRanch.value ? tabs.filter(tab => ranchTabKeys.includes(tab.key)) : tabs.filter(tab => tab.key !== 'strategy'))
 
 function setActiveTab(value: string) {
   if (tabs.some(tab => tab.key === value))
@@ -156,6 +170,8 @@ const stoppedAccounts = computed(() => accounts.value.filter((acc: any) => !acc.
 const stoppedAccountsCount = computed(() => stoppedAccounts.value.length)
 
 onMounted(async () => {
+  if (!strategyPage.value && !inRanch.value && queryTab === 'strategy')
+    router.replace({ name: 'farm-strategy' })
   await accountStore.fetchAccounts()
   if (!currentAccountId.value && accounts.value.length > 0 && accounts.value[0]) {
     accountStore.selectAccount(String(accounts.value[0].id))
@@ -1089,6 +1105,9 @@ async function saveAutomationSettings() {
       delete payload.fnosRanch
       payload.fnosSolar = fnosNormalizeSolar(source.fnosSolar)
     }
+    // 活动开关（琼酿换万金、川蜀纪行）在「活动设置」里保存，这里不带，避免用旧副本盖掉。
+    delete payload.fnosQiongniangAuto
+    delete payload.travelAuto
     if (!inRanch.value)
       payload.automation.fertilizer_land_types = normalizeFertilizerLandTypes(payload.automation.fertilizer_land_types)
     if (!inRanch.value && payload.fnosQuietPriority)
@@ -1475,7 +1494,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
 <template>
   <div class="settings-page page-stack">
     <div class="settings-content">
-      <PageTabs :value="activeTab" @update:value="setActiveTab">
+      <PageTabs v-if="!strategyPage" :value="activeTab" @update:value="setActiveTab">
         <NTab v-for="tab in visibleTabs" :key="tab.key" :name="tab.key">
           <span class="inline-flex items-center gap-2">
             <span :class="tab.icon" />
@@ -1664,8 +1683,8 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
         </div>
 
         <!-- 策略设置 -->
-        <div v-else-if="activeTab === 'strategy' && !inRanch" class="space-y-4">
-          <div class="flex items-center justify-between">
+        <div v-else-if="(activeTab === 'strategy' || strategyPage) && !inRanch" class="space-y-4">
+          <div v-if="!strategyPage" class="flex items-center justify-between">
             <h3 class="flex items-center gap-2 text-lg text-gray-900 font-bold dark:text-gray-100">
               <div class="i-fas-cog text-lg" />
               策略设置
@@ -1685,7 +1704,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
             <p>{{ currentAccountId ? '账号设置加载失败，请切换账号或刷新页面重试' : '请先选择账号' }}</p>
           </div>
 
-          <div v-else class="space-y-4">
+          <div v-else class="space-y-4" :class="{ 'farm-card rounded-2xl p-4': strategyPage }">
             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
               <BaseSelect
                 v-model="localStrategySettings.plantingStrategy"
@@ -1921,7 +1940,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                 :loading="strategySaving"
                 @click="saveStrategySettings"
               >
-                保存策略设置
+                {{ strategyPage ? '保存策略' : '保存策略设置' }}
               </BaseButton>
             </div>
           </div>

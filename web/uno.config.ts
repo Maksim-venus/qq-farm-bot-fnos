@@ -40,7 +40,7 @@ export default defineConfig({
     pipeline: {
       include: [
         /\.(vue|svelte|[jt]sx|mdx?|astro|elm|php|phtml|html)($|\?)/,
-        'src*.{js,ts}',
+        'src/**/*.{js,ts}',
       ],
     },
   },

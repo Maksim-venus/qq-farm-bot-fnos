@@ -17,6 +17,8 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import { useToastStore } from '@/stores/toast'
 import { fnosNormalizeStealRatio } from '@/utils/fnos-steal-ratio' // 在线期间来偷菜的自动删除
+import { fnosNormalizeQiongniangAuto } from '@/utils/fnos-qiongniang-auto'
+import { fnosNormalizeRanch } from '@/utils/fnos-ranch'
 import { gatewayPath } from '@/utils/gateway'
 const props = defineProps<{ accountId?: string | null, accountName?: string | null, section?: 'coop' | 'activity' }>()
 const isCoop = computed(() => props.section === 'coop')
@@ -36,6 +38,70 @@ const loading = ref(false)
 const friendsLoading = ref(false)
 const altSaving = ref(false)
 const manualGid = ref<string | number>('')
+
+// 活动设置：琼酿换万金（自动领取 / 自动酿造）、川蜀纪行、牧歌初启、以薯换福
+const qiongniang = ref(fnosNormalizeQiongniangAuto(null))
+const travelAuto = ref(true)
+const ranchActivity = ref(fnosNormalizeRanch(null))
+const activityLoading = ref(false)
+const activitySaving = ref(false)
+const activityError = ref('')
+
+async function loadActivity() {
+  if (!props.accountId || isCoop.value)
+    return
+  const id = String(props.accountId)
+  activityLoading.value = true
+  activityError.value = ''
+  try {
+    const res = await api.get('/api/settings', { headers: headers(), skipErrorToast: true } as any)
+    if (id !== String(props.accountId || ''))
+      return
+    if (!res.data?.ok)
+      throw new Error(res.data?.error || '读取活动设置失败')
+    const data = res.data.data || {}
+    qiongniang.value = fnosNormalizeQiongniangAuto(data.fnosQiongniangAuto)
+    travelAuto.value = data.travelAuto !== false
+    ranchActivity.value = fnosNormalizeRanch(data.fnosRanch)
+  }
+  catch (e: any) {
+    if (id === String(props.accountId || ''))
+      activityError.value = getApiErrorMessage(e, '读取活动设置失败')
+  }
+  finally {
+    if (id === String(props.accountId || ''))
+      activityLoading.value = false
+  }
+}
+
+async function saveActivity() {
+  if (!props.accountId)
+    return
+  activitySaving.value = true
+  try {
+    const qn = fnosNormalizeQiongniangAuto({ autoClaim: qiongniang.value.autoClaim, autoBrew: qiongniang.value.autoBrew })
+    // 只提交活动相关字段；牧歌初启、以薯换福只改 fnosRanch 里的两个开关，其余牧场设置保持不变
+    const res = await api.post('/api/settings/save', {
+      fnosQiongniangAuto: qn,
+      travelAuto: !!travelAuto.value,
+      fnosRanch: {
+        mugeAutoClaim: !!ranchActivity.value.mugeAutoClaim,
+        yishuAutoClaimSeed: !!ranchActivity.value.yishuAutoClaimSeed,
+      },
+    }, { headers: headers() })
+    const data = res.data?.data?.settings || res.data?.data || {}
+    if (data.fnosQiongniangAuto)
+      qiongniang.value = fnosNormalizeQiongniangAuto(data.fnosQiongniangAuto)
+    reportSave(res, '活动设置已保存')
+    await loadActivity()
+  }
+  catch (e: any) {
+    toast.error(getApiErrorMessage(e, '保存活动设置失败'))
+  }
+  finally {
+    activitySaving.value = false
+  }
+}
 
 const friendOptions = computed(() => {
   const list = friends.value
@@ -177,6 +243,7 @@ watch(() => props.accountId, () => {
   friendsError.value = ''
   manualGid.value = ''
   load()
+  loadActivity()
 }, { immediate: true })
 
 // 手机宽度下设置页标签栏需要横向滚动，进入本栏目时把当前标签滚到可见处
@@ -211,6 +278,98 @@ onMounted(() => {
       <p>四个玩法在「牧场 → 活动 → 牧歌初启」里手动操作，没有自动领取。</p>
       <p>「每日商城福利」开关在「牧场 → 策略 → 日常牧场」，没事做时才会自动领。</p>
     </div>
+
+    <!-- 活动自动控制开关：琼酿换万金、川蜀纪行、牧歌初启、以薯换福 -->
+    <template v-if="!isCoop">
+      <div v-if="!accountId" class="py-8 text-center text-gray-500">
+        <div class="i-carbon-settings mx-auto mb-2 text-3xl text-gray-400" />
+        <p>请先选择账号</p>
+      </div>
+      <div v-else-if="activityLoading" class="py-4 text-center text-sm text-gray-500">
+        <span class="i-carbon-circle-dash mr-1 inline-block animate-spin align-middle" />加载中...
+      </div>
+      <div v-else-if="activityError" class="farm-card rounded-2xl p-4 text-sm text-amber-700 dark:text-amber-300">
+        {{ activityError }}
+        <BaseButton class="ml-2" variant="secondary" size="sm" @click="loadActivity">
+          重新读取
+        </BaseButton>
+      </div>
+      <div v-else class="fnos-fork-layout" data-testid="activity-settings">
+        <section class="fnos-fork-card farm-card rounded-2xl p-4" data-testid="fnos-qiongniang-auto">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-900/25 dark:text-violet-400">
+              <span class="i-carbon-chemistry text-xl" />
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                琼酿换万金
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+                每天自动领黑布林种子，有黑布林果实时自动酿造、升级并分享出售。
+              </p>
+            </div>
+          </div>
+          <div class="fnos-fork-card__body">
+            <div class="fnos-setting-item">
+              <BaseSwitch v-model="qiongniang.autoClaim" label="自动领取" />
+            </div>
+            <div class="fnos-setting-item">
+              <BaseSwitch v-model="qiongniang.autoBrew" label="自动酿造" />
+            </div>
+          </div>
+        </section>
+
+        <section class="fnos-fork-card farm-card rounded-2xl p-4" data-testid="travel-auto">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
+              <span class="i-carbon-pedestrian text-xl" />
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                川蜀纪行
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+                自动领取初始道具和通行证奖励，并在宠物空闲时放置食物与玩具出发旅行。
+              </p>
+            </div>
+          </div>
+          <div class="fnos-fork-card__body">
+            <div class="fnos-setting-item">
+              <BaseSwitch v-model="travelAuto" label="川蜀纪行自动控制" />
+            </div>
+          </div>
+        </section>
+
+        <section class="fnos-fork-card farm-card rounded-2xl p-4" data-testid="activity-ranch-auto">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-900/25 dark:text-rose-400">
+              <span class="i-carbon-events text-xl" />
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                其他活动
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+                牧歌初启成长手册奖励与以薯换福每日红薯种子自动领取。
+              </p>
+            </div>
+          </div>
+          <div class="fnos-fork-card__body">
+            <div class="fnos-setting-item">
+              <BaseSwitch v-model="ranchActivity.mugeAutoClaim" label="牧歌初启成长手册奖励自动领取" />
+            </div>
+            <div class="fnos-setting-item" data-testid="fnos-yishu-seed">
+              <BaseSwitch v-model="ranchActivity.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" />
+            </div>
+          </div>
+        </section>
+      </div>
+      <div v-if="accountId && !activityLoading && !activityError" class="flex justify-end">
+        <BaseButton variant="primary" size="sm" :loading="activitySaving" data-testid="activity-settings-save" @click="saveActivity">
+          保存活动设置
+        </BaseButton>
+      </div>
+    </template>
 
     <div v-else-if="!accountId" class="py-8 text-center text-gray-500">
       <div class="i-carbon-settings mx-auto mb-2 text-3xl text-gray-400" />

@@ -9,6 +9,7 @@ import { weatherGameplay } from './weather'
 
 const gameplayModules: Record<ActivityGameplayKey, ActivityGameplayModule> = {
   muge: { key: 'muge', defaultTab: 'muge', tabs: ['muge'] },
+  chuanshu: { key: 'chuanshu', defaultTab: 'chuanshu', tabs: ['chuanshu'] },
   pet: petGameplay,
   wish: { key: 'wish', defaultTab: 'wish', tabs: ['wish'] },
   milk: { key: 'milk', defaultTab: 'milk', tabs: ['milk'] },
@@ -23,6 +24,8 @@ const gameplayModules: Record<ActivityGameplayKey, ActivityGameplayModule> = {
 function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayKey | null {
   if (activity.detailTarget === 'wish' || activity.detailTarget === 'happy')
     return activity.detailTarget
+  if (activity.detailTarget === 'chuanshu')
+    return 'chuanshu'
   if (activity.gameplayKey)
     return activity.gameplayKey
   if (activity.detailTarget === 'pet' || activity.activityIds.some(id => ['2026090100', '2026090101', '2026090102', '2026090103'].includes(id)))
@@ -49,6 +52,8 @@ function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayK
     return 'qingmei'
   if (['2026090900', '2026090901'].some(id => activityIds.has(id)))
     return 'charity'
+  if (['2026122500', '2026122501'].some(id => activityIds.has(id)))
+    return 'chuanshu'
 
   const name = activity.name.trim()
   if (name.includes('雨落成诗'))
@@ -59,6 +64,8 @@ function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayK
     return 'qingmei'
   if (name.includes('公益小红花'))
     return 'charity'
+  if (name.includes('川蜀纪行'))
+    return 'chuanshu'
   if (/千星|星砂|星宿|节令/.test(name))
     return 'stellar'
   return null

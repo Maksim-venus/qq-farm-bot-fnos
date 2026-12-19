@@ -52,10 +52,15 @@ const KNOWN_BREW_END_SEC = 1798214399;
 const KNOWN_BEGIN_SEC = 1797573600;
 
 export interface FnosQiongniangAutoConfig {
+    /** 兼容旧的总开关：自动领取或自动酿造任一开启时为 true */
     enabled: boolean;
+    /** 自动领取每日黑布林种子 */
+    autoClaim: boolean;
+    /** 自动酿造：投入黑布林果实、升级并分享出售 */
+    autoBrew: boolean;
 }
 
-const DEFAULT_FNOS_QIONGNIANG_AUTO: FnosQiongniangAutoConfig = { enabled: true };
+const DEFAULT_FNOS_QIONGNIANG_AUTO: FnosQiongniangAutoConfig = { enabled: true, autoClaim: true, autoBrew: true };
 
 const rt = {
     seedEndSec: KNOWN_SEED_END_SEC,
@@ -70,9 +75,15 @@ const rt = {
 function normalizeFnosQiongniangAuto(input: unknown, fallback: FnosQiongniangAutoConfig = DEFAULT_FNOS_QIONGNIANG_AUTO): FnosQiongniangAutoConfig {
     const base = { ...DEFAULT_FNOS_QIONGNIANG_AUTO, ...(fallback || {}) };
     const src = (input && typeof input === 'object' && !Array.isArray(input)) ? input as Record<string, any> : {};
-    return {
-        enabled: src.enabled !== undefined ? !!src.enabled : !!base.enabled,
-    };
+    // 旧配置只有 enabled：两个子开关都跟随它；新配置按子开关，缺的一项沿用旧值。
+    const legacy = src.enabled !== undefined ? !!src.enabled : !!base.enabled;
+    // 部分保存（只带子开关之一）时，没带的那一项沿用已保存的值，而不是旧总开关。
+    const pick = (key: 'autoClaim' | 'autoBrew') => src[key] !== undefined
+        ? !!src[key]
+        : (src.enabled === undefined && base[key] !== undefined ? !!base[key] : legacy);
+    const autoClaim = pick('autoClaim');
+    const autoBrew = pick('autoBrew');
+    return { enabled: autoClaim || autoBrew, autoClaim, autoBrew };
 }
 
 function num(value: any): number {
@@ -115,12 +126,12 @@ function extraUid(activity: any): string {
     return text.includes(ACTIVITY_UID) ? ACTIVITY_UID : '';
 }
 
-function readEnabled(): boolean {
+function readSwitches(): { autoClaim: boolean; autoBrew: boolean } {
     try {
         const store = require('../models/store');
-        const snapshot = store.getConfigSnapshot() || {};
-        return normalizeFnosQiongniangAuto(snapshot.fnosQiongniangAuto).enabled;
-    } catch { return false; }
+        const cfg = normalizeFnosQiongniangAuto((store.getConfigSnapshot() || {}).fnosQiongniangAuto);
+        return { autoClaim: cfg.autoClaim, autoBrew: cfg.autoBrew };
+    } catch { return { autoClaim: false, autoBrew: false }; }
 }
 
 function log(message: string, meta: Record<string, any>, warn = false): void {
@@ -424,7 +435,8 @@ async function runClaimIfPossible(discovered: any, serverSec: number): Promise<b
 
 /** 一次检查：返回是否做了领取或酿造。活动未开放或已结束时静默。 */
 async function runQiongniangTick(nowMs: number = Date.now(), options: { force?: boolean } = {}): Promise<boolean> {
-    if (!readEnabled()) return false;
+    const switches = readSwitches();
+    if (!switches.autoClaim && !switches.autoBrew) return false;
     const sec = nowSec();
     if (rt.brewEndSec > 0 && sec > rt.brewEndSec) return false;
     if (rt.beginSec > 0 && sec < rt.beginSec) return false;
@@ -439,8 +451,8 @@ async function runQiongniangTick(nowMs: number = Date.now(), options: { force?: 
         if (!discovered.brewEntry && !discovered.dailyEntry) return false;
         if (!discovered.brewActive && !discovered.dailyActive) return false;
         let acted = false;
-        if (discovered.dailyActive) acted = (await runClaimIfPossible(discovered, sec)) || acted;
-        if (discovered.brewActive) acted = (await runBrewIfPossible(discovered)) || acted;
+        if (switches.autoClaim && discovered.dailyActive) acted = (await runClaimIfPossible(discovered, sec)) || acted;
+        if (switches.autoBrew && discovered.brewActive) acted = (await runBrewIfPossible(discovered)) || acted;
         if (acted) rt.lastLog = '';
         return acted;
     } catch (error: any) {

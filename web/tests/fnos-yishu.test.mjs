@@ -26,9 +26,14 @@ test('yishuAutoClaimSeed 默认开，可关闭', () => {
   assert.match(read('stores/setting.ts'), /yishuAutoClaimSeed: true/)
 })
 
-test('飞牛增强里有开关，并写明兑换 / 卖蜜薯不自动做', () => {
+test('以薯换福、牧歌初启开关挪到「设置 → 活动设置」，牧场保存不再写回这两个开关', () => {
   const form = read('components/settings/AutomationSettingsForm.vue')
-  assert.match(form, /v-model="settings\.fnosRanch\.yishuAutoClaimSeed"/)
-  assert.match(form, /以薯换福：每日红薯种子自动领取/)
-  assert.match(form, /福气币兑换[^<]*不自动做/)
+  const activity = read('components/settings/FnosForkSettings.vue')
+  assert.doesNotMatch(form, /settings\.fnosRanch\.yishuAutoClaimSeed/)
+  assert.doesNotMatch(form, /settings\.fnosRanch\.mugeAutoClaim/)
+  assert.match(activity, /v-model="ranchActivity\.yishuAutoClaimSeed"/)
+  assert.match(activity, /v-model="ranchActivity\.mugeAutoClaim"/)
+  const saved = loadModule('fnos-ranch').fnosRanchForSave({})
+  assert.equal('yishuAutoClaimSeed' in saved, false)
+  assert.equal('mugeAutoClaim' in saved, false)
 })

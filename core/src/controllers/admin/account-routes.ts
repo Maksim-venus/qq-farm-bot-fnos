@@ -427,9 +427,11 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             // 2026-12-10 节令日历。没有单独保存过时不返回，前端回退到 fnosRanch 旧值
             const fnosSolar = id ? (store.getConfigSnapshot(id) || {}).fnosSolar : undefined;
             const travelAuto = id ? (store.getConfigSnapshot(id) || {}).travelAuto !== false : true;
+            // 放兔子好友名单：GET 之前漏了返回，刷新后勾选丢失
+            const friendRabbitTargetGids = Array.isArray((id ? (store.getConfigSnapshot(id) || {}) : {}).friendRabbitTargetGids) ? [...store.getConfigSnapshot(id).friendRabbitTargetGids] : [];
             const ui = store.getUI();
             const offlineReminder = store.getOfflineReminder();
-            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQiongniangAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, fnosSolar, travelAuto, ui, offlineReminder } });
+            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQiongniangAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, fnosSolar, travelAuto, friendRabbitTargetGids, ui, offlineReminder } });
         } catch (e: any) {
             handleApiError(res, e);
         }

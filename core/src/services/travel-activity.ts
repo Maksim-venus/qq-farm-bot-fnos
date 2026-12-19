@@ -435,6 +435,94 @@ function normalizeTravelAuto(input: unknown, fallback = true): boolean {
     return !!input;
 }
 
+
+function itemName(itemId: number): string {
+    try {
+        const { getItemById, getItemName } = require('../config/gameConfig');
+        return String(getItemById(itemId)?.name || getItemName(itemId) || ('物品 #' + itemId));
+    } catch {
+        return '物品 #' + itemId;
+    }
+}
+
+function stackDto(stack: any) {
+    const itemId = num(stack?.item_id);
+    if (itemId <= 0) return null;
+    return { itemId, name: itemName(itemId), count: num(stack?.count) };
+}
+
+/**
+ * 活动中心「川蜀纪行」详情页的只读状态：通行证进度与可领档位、宠物旅行状态、旅行背包。
+ * 只查询，不做任何领取或放置。
+ */
+async function getTravelActivityStatus(): Promise<any> {
+    const serverSec = nowSec();
+    const accountId = process.env.FARM_ACCOUNT_ID || '';
+    let autoEnabled = true;
+    try { autoEnabled = require('../models/store').getConfigSnapshot(accountId)?.travelAuto !== false; } catch { /* ignore */ }
+    const result: any = {
+        title: '川蜀纪行',
+        activityId: BATTLE_PASS_FALLBACK_ID,
+        groupId: '2026122500',
+        startTime: null,
+        endTime: null,
+        active: false,
+        autoEnabled,
+        unlockLevel: UNLOCK_LEVEL,
+        playerLevel: playerLevel(),
+        pass: null,
+        travel: null,
+        travelError: '',
+        returnClaimSupported: !!TRAVEL_RETURN_CLAIM.ready,
+        serverTime: serverSec,
+    };
+    let battlePass: any = null;
+    try {
+        battlePass = findBattlePass(await listActivities());
+    } catch (e: any) {
+        throw new Error('读取川蜀纪行活动失败：' + (e?.message || e));
+    }
+    if (battlePass) {
+        const activity = battlePass.activity || {};
+        result.activityId = String(activity.activity_id || BATTLE_PASS_FALLBACK_ID);
+        result.startTime = num(activity.begin_time) > 0 ? num(activity.begin_time) * 1000 : null;
+        result.endTime = num(activity.end_time) > 0 ? num(activity.end_time) * 1000 : null;
+        result.active = activityWindowOpen(battlePass, serverSec);
+        const tiers = Array.isArray(battlePass?.growth_fund?.tiers) ? battlePass.growth_fund.tiers : [];
+        const count = (state: number) => tiers.filter((tier: any) => num(tier?.state) === state).length;
+        result.pass = {
+            tierCount: tiers.length,
+            claimedCount: count(3),
+            claimableCount: claimableBattlePassTiers(battlePass).length,
+            unlockedCount: tiers.filter((tier: any) => num(tier?.state) === 2 || num(tier?.state) === 3).length,
+        };
+    }
+    try {
+        const info = await getTravelInfo();
+        const statuses = petStatuses(info);
+        let state = 'idle';
+        if (isAwaitingReturnClaim(info, serverSec)) state = 'returned';
+        else if (anyPetStatus(info, 2) || (num(info?.busy) === 1 && !anyPetStatus(info, 0) && !anyPetStatus(info, 1))) state = 'traveling';
+        else if (anyPetStatus(info, 1)) state = 'preparing';
+        const travelingPet = statuses.find(row => row.status === 2 || row.status === 1);
+        result.travel = {
+            state,
+            unlocked: num(info?.unlock?.unlocked) !== 0,
+            petCount: statuses.length,
+            petId: travelingPet ? travelingPet.pet_id : idlePetId(info),
+            departedAt: num(info?.pets?.departed_at) > 0 ? num(info?.pets?.departed_at) * 1000 : null,
+            returnAt: num(info?.pets?.return_at) > 0 ? num(info?.pets?.return_at) * 1000 : null,
+            initialItemsClaimable: hasClaimableInitialItems(info),
+            placedFood: stackDto(info?.placed?.food),
+            placedGear: stackDto(info?.placed?.gear),
+            bag: (Array.isArray(info?.bag) ? info.bag : []).map(stackDto).filter(Boolean),
+        };
+    } catch (e: any) {
+        result.travelError = '读取宠物旅行状态失败：' + (e?.message || e);
+    }
+    return result;
+}
+
 module.exports = {
     TRAVEL_SERVICE,
     BATTLE_PASS_FALLBACK_ID,
@@ -461,4 +549,5 @@ module.exports = {
     resetTravelAutoRuntime,
     normalizeTravelAuto,
     readEnabled,
+    getTravelActivityStatus,
 };

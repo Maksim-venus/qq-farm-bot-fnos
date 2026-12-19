@@ -298,3 +298,18 @@ test('开关关闭时不发请求', async () => {
     assert.equal(result.placed, false);
     assert.deepEqual(net.calls, []);
 });
+
+test('川蜀纪行详情页只读状态：通行证档位与旅行状态，不发领取或放置请求', async () => {
+    reset();
+    store.applyConfigSnapshot({ travelAuto: false }, { accountId: '7' });
+    const status = await travel.getTravelActivityStatus();
+    assert.equal(status.activityId, '2026122501');
+    assert.equal(status.active, true);
+    assert.equal(status.autoEnabled, false);
+    assert.equal(status.startTime, BEGIN * 1000);
+    assert.equal(status.pass.tierCount, 1);
+    assert.equal(status.pass.claimableCount, 1);
+    assert.equal(status.travel.state, 'idle');
+    assert.equal(status.travel.initialItemsClaimable, true);
+    assert.deepEqual(net.calls.map(c => c.method).sort(), ['GetTravelInfo', 'List']);
+});

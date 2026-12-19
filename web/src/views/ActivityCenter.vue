@@ -14,6 +14,7 @@ import { useFriendStore } from '@/stores/friend'
 import ActivityDirectoryPage from './activity-center/ActivityDirectoryPage.vue'
 import AutumnActivityPage from './activity-center/AutumnActivityPage.vue'
 import CharityActivityPage from './activity-center/CharityActivityPage.vue'
+import ChuanshuActivityPage from './activity-center/ChuanshuActivityPage.vue'
 import MilkTeaPage from './activity-center/MilkTeaPage.vue'
 import MugePage from './activity-center/MugePage.vue'
 import PetDiaryPage from './activity-center/PetDiaryPage.vue'
@@ -126,6 +127,7 @@ onUnmounted(() => {
     @open="openActivity"
   />
   <MugePage v-else-if="selectedActivity === 'muge'" @back="goBack" />
+  <ChuanshuActivityPage v-else-if="selectedActivity === 'chuanshu'" @back="goBack" />
   <MilkTeaPage v-else-if="selectedActivity === 'milk'" @back="goBack" />
   <ShareRewardActivity v-else-if="selectedActivity === 'happy'" :activity-id="selectedInstanceId" @back="goBack" />
   <AutumnActivityPage

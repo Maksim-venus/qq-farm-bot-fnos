@@ -325,3 +325,25 @@ test('开关关闭、活动未开始或已结束时不请求', async () => {
     assert.equal(await qiongniang.runQiongniangTick(8e12), false);
     assert.deepEqual(state.calls, []);
 });
+
+test('自动领取 / 自动酿造可分别关闭：关掉的那一项不发请求', async () => {
+    // 只关自动领取：不领种子，但仍酿造
+    reset();
+    store.applyConfigSnapshot({ fnosQiongniangAuto: { autoClaim: false, autoBrew: true } }, { accountId: '7' });
+    assert.equal(await qiongniang.runQiongniangTick(9e12), true);
+    assert.equal(operateCalls().filter(call => call.operateType === 4).length, 0);
+    assert.equal(operateCalls().filter(call => call.operateType === 14).length, 1);
+
+    // 只关自动酿造：领种子，但不开始酿造
+    reset();
+    store.applyConfigSnapshot({ fnosQiongniangAuto: { autoClaim: true, autoBrew: false } }, { accountId: '7' });
+    assert.equal(await qiongniang.runQiongniangTick(10e12), true);
+    assert.equal(operateCalls().filter(call => call.operateType === 4).length, 1);
+    assert.equal(operateCalls().filter(call => [14, 15, 16].includes(call.operateType)).length, 0);
+
+    // 两个都关：不请求
+    reset();
+    store.applyConfigSnapshot({ fnosQiongniangAuto: { autoClaim: false, autoBrew: false } }, { accountId: '7' });
+    assert.equal(await qiongniang.runQiongniangTick(11e12), false);
+    assert.deepEqual(state.calls, []);
+});

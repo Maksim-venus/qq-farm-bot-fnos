@@ -14,18 +14,22 @@ function loadModule(name) {
   return module.exports
 }
 
-test('琼酿换万金自动开关默认开，可关闭', () => {
+test('琼酿换万金自动领取 / 自动酿造默认都开，可分别关闭', () => {
   const m = loadModule('fnos-qiongniang-auto')
-  assert.equal(m.FNOS_QIONGNIANG_AUTO_DEFAULT.enabled, true)
-  assert.equal(m.fnosNormalizeQiongniangAuto({}).enabled, true)
-  assert.equal(m.fnosNormalizeQiongniangAuto({ enabled: false }).enabled, false)
-  assert.match(read('stores/setting.ts'), /enabled: src\.enabled !== undefined \? !!src\.enabled : true/)
+  assert.deepEqual(m.fnosNormalizeQiongniangAuto({}), { enabled: true, autoClaim: true, autoBrew: true })
+  // 旧配置只有总开关
+  assert.deepEqual(m.fnosNormalizeQiongniangAuto({ enabled: false }), { enabled: false, autoClaim: false, autoBrew: false })
+  assert.deepEqual(m.fnosNormalizeQiongniangAuto({ autoClaim: false, autoBrew: true }), { enabled: true, autoClaim: false, autoBrew: true })
+  assert.deepEqual(m.fnosNormalizeQiongniangAuto({ autoClaim: false, autoBrew: false }), { enabled: false, autoClaim: false, autoBrew: false })
 })
 
-test('农场自动化设置里有开关，说明不含 fork 字样', () => {
+test('琼酿换万金开关在「设置 → 活动设置」，自动控制里不再有', () => {
+  const activity = read('components/settings/FnosForkSettings.vue')
   const form = read('components/settings/AutomationSettingsForm.vue')
-  assert.match(form, /v-model="settings\.fnosQiongniangAuto\.enabled"/)
-  assert.match(form, /琼酿换万金：自动领种子、酿造、升级并分享出售/)
-  const block = form.slice(form.indexOf('fnos-qiongniang-auto') - 80, form.indexOf('fnos-qiongniang-auto') + 280)
-  assert.equal(block.toLowerCase().includes('fork'), false)
+  assert.match(activity, /data-testid="fnos-qiongniang-auto"/)
+  assert.match(activity, /v-model="qiongniang\.autoClaim" label="自动领取"/)
+  assert.match(activity, /v-model="qiongniang\.autoBrew" label="自动酿造"/)
+  assert.doesNotMatch(form, /v-model="settings\.fnosQiongniangAuto/)
+  const page = read('views/Settings.vue')
+  assert.match(page, /delete payload\.fnosQiongniangAuto/)
 })

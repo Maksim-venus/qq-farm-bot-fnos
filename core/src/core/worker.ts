@@ -1500,6 +1500,9 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'claimSolarTerm':
                     result = await require('../services/activity-center').claimSolarTerm(String(args[0] || ''));
                     break;
+                case 'getTravelActivityStatus':
+                    result = await require('../services/travel-activity').getTravelActivityStatus();
+                    break;
                 case 'getCurrentQingMeiActivity':
                     result = await require('../services/activity-center').getCurrentQingMeiActivity();
                     break;

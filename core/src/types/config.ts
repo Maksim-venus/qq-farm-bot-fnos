@@ -126,6 +126,10 @@ export interface AccountConfig {
   /** 琼酿换万金自动领种子、酿造、升级与分享出售（见 services/fnos-qiongniang-activity.ts） */
   fnosQiongniangAuto?: {
     enabled: boolean;
+    /** 自动领取每日黑布林种子；旧配置缺省时跟随 enabled */
+    autoClaim?: boolean;
+    /** 自动酿造、升级并分享出售；旧配置缺省时跟随 enabled */
+    autoBrew?: boolean;
   };
   /**
    * 在线期间来偷菜的自动删除（键名沿用旧的 fnosStealRatio）。

@@ -495,7 +495,8 @@ type SaveableSettingsKey
     | 'travelAuto'
     | 'friendRabbitTargetGids'
 
-export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
+// fnosRanch 允许只提交部分字段（后端按已保存值合并），牧场保存会省略已挪到「活动设置」的开关
+export type SettingsSavePayload = Partial<Pick<SettingsState, Exclude<SaveableSettingsKey, 'fnosRanch'>>> & { fnosRanch?: Partial<FnosRanch> }
 
 const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'plantingStrategy',

@@ -74,7 +74,9 @@ const rabbitFriendOptions = computed(() => {
     if (!list.some(item => item.gid === gid))
       list.unshift({ gid, label: `GID ${gid}` })
   }
-  return list
+  // 已勾选的好友排在最前，多个已勾选的保持相对顺序
+  const selected = new Set(rabbitTargetGids.value)
+  return [...list.filter(item => selected.has(item.gid)), ...list.filter(item => !selected.has(item.gid))]
 })
 
 function rabbitHeaders() {
@@ -297,14 +299,6 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.fnosRanch.illustratedAutoComplete" label="自动完成牧场图鉴（买幼崽优先缺的）" />
             </div>
             <div class="automation-setting-item">
-              <!-- 牧歌初启成长手册：已完成任务奖励 + 积分档位奖励，默认开 -->
-              <BaseSwitch v-model="settings.fnosRanch.mugeAutoClaim" label="牧歌初启成长手册奖励自动领取" title="自动领已完成的成长手册奖励，约 30 分钟检查一次。" />
-            </div>
-            <div class="automation-setting-item">
-              <!-- 2026-12-09 以薯换福（农场活动）：只领每日免费红薯种子，默认开；兑换 / 卖蜜薯抓包里没有，未做 -->
-              <BaseSwitch v-model="settings.fnosRanch.yishuAutoClaimSeed" label="以薯换福：每日红薯种子自动领取" title="每天自动领一次免费红薯种子，领过或活动结束后不再领。" data-testid="fnos-yishu-seed" />
-            </div>
-            <div class="automation-setting-item">
               <BaseSwitch v-model="settings.fnosRanch.friendFeed" label="给好友加牧草" />
             </div>
             <!-- 2026-11-17 加草来源：默认用农场仓库牧草（7001），可改金币 -->
@@ -319,7 +313,7 @@ const ranchFeedStages = [
             </div>
           </div>
           <p class="mt-3 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            小号货架先等大号偷再收，加草和活动按开关自动处理；以薯换福的福气币兑换和卖蜜薯不自动做。
+            小号货架先等大号偷再收，加草按开关自动处理；活动相关开关在「设置 → 活动设置」。
           </p>
         </section>
       </div>
@@ -387,9 +381,6 @@ const ranchFeedStages = [
                 label="自动邮箱领取（时）"
                 help="默认 10 时，每天检查一次；0 时为午夜。加减到边界会循环。"
               />
-            </div>
-            <div v-if="settings.fnosQiongniangAuto" class="automation-setting-item" data-testid="fnos-qiongniang-auto">
-              <BaseSwitch v-model="settings.fnosQiongniangAuto.enabled" class="automation-setting-item" label="琼酿换万金：自动领种子、酿造、升级并分享出售" />
             </div>
           </div>
         </section>
@@ -495,9 +486,7 @@ const ranchFeedStages = [
             </div>
           </div>
         </section>
-      </div>
 
-      <div v-if="!inRanch" class="automation-card-column">
         <!-- 2026-12-10 节令日历是农场策略：从牧场「飞牛增强」挪到这里，随「保存自动控制」写入 fnosSolar -->
         <section v-if="settings.fnosSolar" class="farm-card rounded-2xl p-4" data-testid="fnos-solar">
           <div class="mb-4 flex items-start gap-3">
@@ -526,6 +515,37 @@ const ranchFeedStages = [
           </p>
         </section>
 
+        <section v-if="settings.fnosIllustratedAuto" class="farm-card rounded-2xl p-4" data-testid="fnos-illustrated-auto">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400">
+              <span class="i-carbon-notebook text-xl" />
+            </div>
+            <div>
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                图鉴
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                <!-- 2026-11-17 -->
+                定期检查作物图鉴和变异图鉴奖励，牧场图鉴在「飞牛增强」。
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="automation-setting-item">
+              <BaseSwitch v-model="settings.fnosIllustratedAuto.autoClaimRewards" class="automation-setting-item" label="图鉴奖励自动领取" />
+            </div>
+            <div class="automation-setting-item">
+              <BaseSwitch v-model="settings.fnosIllustratedAuto.autoComplete" class="automation-setting-item" label="自动完成图鉴" />
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-amber-700 leading-relaxed dark:text-amber-300">
+            自动完成图鉴会花金币买缺失种子并优先种下，需要打开「自动种植收获」。
+          </p>
+        </section>
+      </div>
+
+      <div v-if="!inRanch" class="automation-card-column">
         <section class="farm-card rounded-2xl p-4">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/25 dark:text-blue-400">
@@ -756,55 +776,6 @@ const ranchFeedStages = [
           </p>
         </section>
 
-        <!-- 图鉴（2026-10-28 加入，2026-11-15 从「活动设置」移到这里，随「保存自动控制」一起保存） -->
-        <section v-if="!inRanch && settings.travelAuto !== undefined" class="farm-card rounded-2xl p-4" data-testid="travel-auto">
-          <div class="mb-4 flex items-start gap-3">
-            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
-              <span class="i-carbon-pedestrian text-xl" />
-            </div>
-            <div>
-              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
-                川蜀纪行
-              </h4>
-              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                自动领取初始道具和通行证奖励，并在宠物空闲时放置食物与玩具出发旅行。
-              </p>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div class="automation-setting-item">
-              <BaseSwitch v-model="settings.travelAuto" class="automation-setting-item" label="川蜀纪行自动控制" />
-            </div>
-          </div>
-        </section>
-        <section v-if="settings.fnosIllustratedAuto" class="farm-card rounded-2xl p-4" data-testid="fnos-illustrated-auto">
-          <div class="mb-4 flex items-start gap-3">
-            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400">
-              <span class="i-carbon-notebook text-xl" />
-            </div>
-            <div>
-              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
-                图鉴
-              </h4>
-              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                <!-- 2026-11-17 -->
-                定期检查作物图鉴和变异图鉴奖励，牧场图鉴在「飞牛增强」。
-              </p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div class="automation-setting-item">
-              <BaseSwitch v-model="settings.fnosIllustratedAuto.autoClaimRewards" class="automation-setting-item" label="图鉴奖励自动领取" />
-            </div>
-            <div class="automation-setting-item">
-              <BaseSwitch v-model="settings.fnosIllustratedAuto.autoComplete" class="automation-setting-item" label="自动完成图鉴" />
-            </div>
-          </div>
-          <p class="mt-3 text-xs text-amber-700 leading-relaxed dark:text-amber-300">
-            自动完成图鉴会花金币买缺失种子并优先种下，需要打开「自动种植收获」。
-          </p>
-        </section>
       </div>
     </div>
 
