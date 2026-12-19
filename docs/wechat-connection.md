@@ -1,5 +1,35 @@
 # 微信连接适配与掉线诊断
 
+## 2026-12-17 常驻订阅守护（对齐上游 v0.3.23）
+
+12-15 的「一次性保活」在 12-17 再次 403：网关除了要求回调期间连接在线，还校验**设备属性心跳**。对齐上游 [v0.3.23](https://github.com/525815266/YYB-Go-Enhanced/releases/tag/v0.3.23)（appstore_subscription.go / appstore_attribute.go）改为常驻守护方案：
+
+- **qimei36 固定为官方客户端真实值** `40c13e04ccc4ffd286e095a9300015718618`（不再每会话随机），登记帧、OAuth Cookie、回调 Cookie 三处一致；
+- type=1 登记帧（`{"guid","type":1,"qimei36"}`）等待 ack `{"Ret":0,"Msg":"ok"}`；
+- 订阅连接**常驻**（进程级 registry，LRU 上限 64），300s 周期心跳：WS Ping 帧（payload `{"guid","type":2}`）+ **type=5 设备属性上报帧**（androws_version 5.10.7600.6722 等 env_info），等 Pong；断线 1s→30s 指数退避自动重连；
+- 回调完成即释放该 guid 的守护连接（destroy 兜底）。
+
+真机回归（2026-12-17 19:57）：登记 ack ok → 扫码 → callback 302 `RC_SUCCESS`；core 507/507 通过。
+
+## 2026-12-15 subscribe 连接保活修复
+
+12-12 的修复在 12-15 再次 403（YYB-Go-Enhanced [#202](https://github.com/525815266/YYB-Go-Enhanced/issues/202)/[#203](https://github.com/525815266/YYB-Go-Enhanced/issues/203)，生态同日全挂）。官方 AndrowsSvr 客户端的完整协议：
+
+1. 扫码前连接 `wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe`，发送 `{"guid":"<32hex>","type":1,"qimei36":"<36hex>"}`，等待 ack `{"Ret":0,"Msg":"ok"}`（type=1 + qimei36，不是上游 v0.3.22 代码里的 type=2）；
+2. **该 wss 连接必须保持在线**，`pcyyb_oauth` 回调才放行；连接断开 50ms 内即回到 403 `-107`。
+
+实现：`createQrSession` 建立 subscribe 连接并保持存活（挂在 `WxLoginSession.subscribeSocket`），`confirm` 回调完成后关闭，`destroy` 兜底关闭；UA 同步更新为 12-14 的 CefView 变体。真机回归（2026-12-15 20:44）：登记 ack ok → 扫码 → callback 302 `RC_SUCCESS`；core 507/507 通过。
+
+## 2026-12-12 pcyyb_oauth 回调 403 修复
+
+「WeChat authorization callback failed (HTTP 403)」根因：腾讯 2026-12-11 起 `pcyyb_oauth` 网关校验回调请求的官方应用宝客户端特征，旧实现的裸 `Mozilla/5.0` UA、写死 `state=web`、无 `guid`/`qimei36` Cookie 一律返回 403 `RC_NO_AUTH_ERR (-107)`。与生态内 YYB-Go-Enhanced [#198](https://github.com/525815266/YYB-Go-Enhanced/issues/198)/[#197](https://github.com/525815266/YYB-Go-Enhanced/issues/197) 同期发生，对齐其 v0.3.21 修复：
+
+- `createQrSession` 的 OAuth `state` 改为每次会话随机 32 位 hex（与回调参数、`guid` Cookie 三者一致）；
+- 回调请求补齐 `User-Agent: …YYBAppClient/5.10.7600.6722`、`Referer: https://open.weixin.qq.com/`、`Cookie: guid=<state>; qimei36=<36位hex>`；
+- `request()` 不再无条件覆盖调用方 UA/Cookie，改为缺省补齐；诊断脚本 `tools/diagnose-wx-login.js` 同步更新。
+
+真机回归（2026-12-12 21:28）：扫码 → 405 取码 → callback 302 `RC_SUCCESS`，下发 openid/accesstoken/refreshtoken/expires_in=7200；core 507/507 通过。tools/out 下的诊断产物不入库。
+
 ## 2026-11-02 双端分别更新
 
 QQ 抓包确认 `1.16.1.6_20261028`、TSDK `v3.9.0.1793452320`。微信启动后下载第 78 版官方包，配置资源明确为 `version=1.16.1.6`、`proto=20261028`，微信 WeChatAppEx 小程序界面也显示 `1.16.1.6`；微信默认版本单独更新为 `1.16.1.6_20261028`。
