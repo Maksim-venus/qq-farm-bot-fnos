@@ -15,6 +15,7 @@ const { GATEWAY_PREFIX, stripGatewayPrefix, getListenSocketPath, isAdminOnly, is
 const { createModuleLogger } = require('../../services/logger');
 
 const { createAdminContext } = require('./context');
+const { createAccessLogger } = require('./access-log');
 const { mountSystemRoutes } = require('./system-routes');
 const { mountAccountRoutes } = require('./account-routes');
 const { mountFarmRoutes } = require('./farm-routes');
@@ -54,6 +55,9 @@ function startAdminServer(dataProvider: any): void {
         if (stripped !== null) req.url = stripped;
         next();
     });
+
+    // HTTP 访问日志（含 CDN 真实 IP：CF-Connecting-IP / X-Real-IP / X-Forwarded-For），写入 data/logs/access.log
+    app.use(createAccessLogger());
 
     // 飞牛网关已校验 NAS 登录态；默认仅允许飞牛管理员访问
     app.use((req: any, res: any, next: any) => {
