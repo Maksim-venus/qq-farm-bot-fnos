@@ -496,7 +496,7 @@ export async function getFriendLandsDetail(friendGid: number, propagateErrors: b
         const enterReply: any = await enterFriendFarm(friendGid);
         entered = true;
         const lands: any[] = enterReply.lands || [];
-        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* [fnos-fork] 不认识的菜通知不影响读好友农场 */ }
+        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* 不认识的菜通知不影响读好友农场 */ }
         const state: any = getUserState();
         const plantBlacklist: number[] = getPlantBlacklist(state.accountId);
         const analyzed: AnalyzeResult = analyzeFriendLands(lands, state.gid, '', { plantBlacklist });
@@ -649,7 +649,7 @@ export async function doFriendOperation(friendGid: any, opType: string, propagat
 
     try {
         const lands: any[] = enterReply.lands || [];
-        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* [fnos-fork] 不认识的菜通知不影响好友操作 */ }
+        try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, ''); } catch { /* 不认识的菜通知不影响好友操作 */ }
         const state: any = getUserState();
         const plantBlacklist: number[] = getPlantBlacklist(state.accountId);
         const status: AnalyzeResult = analyzeFriendLands(lands, state.gid, '', { plantBlacklist });

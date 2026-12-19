@@ -424,7 +424,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             // 2026-11-16 牧场增强：设置页牧场空间「自动控制」读取
             const fnosGrassLands = require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(id ? (store.getConfigSnapshot(id) || {}).fnosGrassLands : undefined); // 2026-11-16
             const fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(id ? (store.getConfigSnapshot(id) || {}).fnosRanch : undefined);
-            // [fnos-fork] 2026-12-10 节令日历。没有单独保存过时不返回，前端回退到 fnosRanch 旧值
+            // 2026-12-10 节令日历。没有单独保存过时不返回，前端回退到 fnosRanch 旧值
             const fnosSolar = id ? (store.getConfigSnapshot(id) || {}).fnosSolar : undefined;
             const travelAuto = id ? (store.getConfigSnapshot(id) || {}).travelAuto !== false : true;
             const ui = store.getUI();

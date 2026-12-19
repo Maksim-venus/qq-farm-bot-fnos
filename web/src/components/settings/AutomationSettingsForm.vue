@@ -498,7 +498,7 @@ const ranchFeedStages = [
       </div>
 
       <div v-if="!inRanch" class="automation-card-column">
-        <!-- [fnos-fork] 2026-12-10 节令日历是农场策略：从牧场「飞牛增强」挪到这里，随「保存自动控制」写入 fnosSolar -->
+        <!-- 2026-12-10 节令日历是农场策略：从牧场「飞牛增强」挪到这里，随「保存自动控制」写入 fnosSolar -->
         <section v-if="settings.fnosSolar" class="farm-card rounded-2xl p-4" data-testid="fnos-solar">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
@@ -515,14 +515,14 @@ const ranchFeedStages = [
           </div>
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="automation-setting-item">
-              <BaseSwitch v-model="settings.fnosSolar.solarAutoClaim" label="节令日历：节令奖励自动领取" title="每个节令开放期间（约 7 天）可免费领一次基础奖励，季度奖励在服务器标记可领时一起领；节令 0 点开放后几分钟内领取，没有可领的就睡到下一个节令开放" data-testid="fnos-solar-claim" />
+              <BaseSwitch v-model="settings.fnosSolar.solarAutoClaim" label="节令日历：节令奖励自动领取" title="节令开放后自动领一次免费奖励，没有可领的就等到下一节令。" data-testid="fnos-solar-claim" />
             </div>
             <div class="automation-setting-item">
-              <BaseSwitch v-model="settings.fnosSolar.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按游戏官方配置里的正确答案作答，答对再领一份奖励；配置里没有答案、或这个答案被服务器判错过时跳过并写日志，不随机猜" data-testid="fnos-solar-answer" />
+              <BaseSwitch v-model="settings.fnosSolar.solarAutoAnswer" label="节令日历：节令问题自动答题" title="按官方正确答案自动答题领奖，没有答案就跳过，不随机猜。" data-testid="fnos-solar-answer" />
             </div>
           </div>
           <p class="mt-3 text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-            节令日历的奖励和答题都免费、不消耗东西；答题只用游戏官方配置里的正确答案，没有答案的新题跳过（日志标签「活动」），请到「节令日历」页面手动答。
+            节令奖励和答题都免费，没有答案的新题跳过，可到「节令日历」页面手动答。
           </p>
         </section>
 

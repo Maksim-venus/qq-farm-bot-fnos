@@ -537,7 +537,7 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 friendCount: saved.length,
             });
         } else if (msg.type === 'unknown_crop_notice') {
-            // [fnos-fork] 不认识的菜：主进程按当前 Bark 配置去重后通知，失败不影响账号进程
+            // 不认识的菜：主进程按当前 Bark 配置去重后通知，失败不影响账号进程
             Promise.resolve().then(() => require('../services/fnos-unknown-crop-notice').deliverUnknownCropNotice(msg.sightings, {
                 accountName: worker.name,
             })).catch((e: any) => {

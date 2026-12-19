@@ -1157,7 +1157,7 @@ function getOfflineGeneralSnapshot(cfg = localOffline.value): string {
     msg: cfg.msg,
     offlineDeleteSec: cfg.offlineDeleteSec,
     barkCritical: cfg.barkCritical !== false,
-    unknownCropBark: cfg.unknownCropBark !== false, //
+    unknownCropBark: cfg.unknownCropBark !== false,
   })
 }
 
@@ -2234,14 +2234,14 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                   </p>
                 </div>
 
-                <!-- [fnos-fork] 不认识的菜：复用已配置的 Bark，不另开渠道 -->
+                <!-- 不认识的菜：复用已配置的 Bark，不另开渠道 -->
                 <div class="mt-3 flex flex-col gap-1">
                   <BaseSwitch
                     v-model="localOffline.unknownCropBark"
                     label="发现不认识的菜时用 Bark 通知"
                   />
                   <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
-                    自己的土地、背包种子或好友农场里出现对照表（内置和云端）都没有名字的作物或种子时，用已配置的 Bark 通知一次，并带上未知 id 和地块编号。同一个 id 只在首次发现时通知，重启后也不会重复；云端对照认出该 id 后就不再通知。没配 Bark 或推送失败不影响农场。默认开启，改动后点「保存通知设置」生效。
+                    发现对照表里没有的作物或种子时，用已配置的 Bark 对每个未知 id 通知一次。
                   </p>
                 </div>
 

@@ -147,7 +147,7 @@ export interface OfflineConfig {
   offlineDeleteSec: number
   /** Bark 下线提醒使用重要警告（静音/勿扰也响铃），缺省视为开启 */
   barkCritical?: boolean
-  /** [fnos-fork] 发现不认识的菜时用 Bark 通知，缺省视为开启 */
+  /** 发现不认识的菜时用 Bark 通知，缺省视为开启 */
   unknownCropBark?: boolean
 }
 
@@ -358,7 +358,7 @@ function fnosNormalizeRanch(input: unknown): FnosRanch {
 
 export interface FnosGrassLands { count: number, autoBuy: boolean }
 
-// [fnos-fork] 2026-12-10 节令日历（与 utils/fnos-ranch.ts 的 fnosNormalizeSolar 相同；此处内联，store 不多依赖其他模块）
+// 2026-12-10 节令日历（与 utils/fnos-ranch.ts 的 fnosNormalizeSolar 相同；此处内联，store 不多依赖其他模块）
 export interface FnosSolar {
   solarAutoClaim: boolean
   solarAutoAnswer: boolean
@@ -452,7 +452,7 @@ export interface SettingsState {
   /** 2026-11-16 最后 X 块地只种牧草（农场「自动控制」） */
   fnosGrassLands: FnosGrassLands
   /**
-   * [fnos-fork] 2026-12-10 节令日历（农场「设置 → 自动控制」）。
+   * 2026-12-10 节令日历（农场「设置 → 自动控制」）。
    * 未单独保存过时为空，界面回退到 fnosRanch 里的旧值。
    */
   fnosSolar?: FnosSolar

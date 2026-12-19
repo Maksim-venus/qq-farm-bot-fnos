@@ -648,7 +648,7 @@ interface StartOptions {
 
 function onFnosFriendLandsChanged(payload: any): void {
     try { fnosTimetable.notePushLands(payload && payload.hostGid, (payload && payload.lands) || []); } catch { /* ignore */ }
-    // [fnos-fork] 人在好友农场时的土地推送里若有不认识的作物，也通知一次
+    // 人在好友农场时的土地推送里若有不认识的作物，也通知一次
     try {
         const gid = toNum(payload && payload.hostGid);
         const cached = (getFriendsListCacheOnly() || []).find((friend: any) => toNum(friend && friend.gid) === gid);

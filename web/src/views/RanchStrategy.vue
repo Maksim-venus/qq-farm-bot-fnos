@@ -9,7 +9,7 @@ import { useAccountStore } from '@/stores/account'
 import { useSettingStore } from '@/stores/setting'
 import { useStatusStore } from '@/stores/status'
 import { useToastStore } from '@/stores/toast'
-import { fnosNormalizeRanch, fnosRanchForSave } from '@/utils/fnos-ranch' // [fnos-fork] 牧场增强随牧场策略页保存；节令开关不跟着保存
+import { fnosNormalizeRanch, fnosRanchForSave } from '@/utils/fnos-ranch' // 牧场增强随牧场策略页保存；节令开关不跟着保存
 
 // 牧场的自动化开关与养殖策略独立成页，避免和农场账号设置混在一起。
 const fertilizerLandTypeOptions = [

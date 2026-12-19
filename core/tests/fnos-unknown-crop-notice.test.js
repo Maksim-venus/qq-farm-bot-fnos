@@ -1,4 +1,4 @@
-// [fnos-fork] 不认识的菜：对照表判断、Bark 文案、去重持久化，以及失败/未配置不影响主流程。
+// 不认识的菜：对照表判断、Bark 文案、去重持久化，以及失败/未配置不影响主流程。
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

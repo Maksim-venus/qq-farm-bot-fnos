@@ -153,7 +153,7 @@ export interface AccountConfig {
   /** 2026-11-16 农场最后 X 块地只种牧草（见 services/farm/fnos-grass-lands.ts） */
   fnosGrassLands?: import('../services/farm/fnos-grass-lands').FnosGrassLandsConfig;
   /**
-   * [fnos-fork] 2026-12-10 节令日历（农场「设置 → 自动控制」）。
+   * 2026-12-10 节令日历（农场「设置 → 自动控制」）。
    * 未保存过时不写这个字段，调度回退到 fnosRanch 里的旧开关。
    */
   fnosSolar?: import('../services/fnos-solar-auto').FnosSolarConfig;
@@ -181,7 +181,7 @@ export interface OfflineReminder {
   offlineDeleteSec: number;
   /** Bark 渠道下线提醒使用重要警告（level=critical，静音/勿扰也响铃）；缺省视为开启 */
   barkCritical: boolean;
-  /** [fnos-fork] 发现对照表不认识的作物/种子时用已配置的 Bark 通知；缺省视为开启 */
+  /** 发现对照表不认识的作物/种子时用已配置的 Bark 通知；缺省视为开启 */
   unknownCropBark: boolean;
 }
 

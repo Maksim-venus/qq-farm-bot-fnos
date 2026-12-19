@@ -573,7 +573,7 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     if (src.fnosRanch !== undefined && src.fnosRanch !== null) {
         cfg.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(src.fnosRanch, cfg.fnosRanch);
     }
-    // [fnos-fork] 2026-12-10 节令日历。只在配置里真有这个字段时才写入
+    // 2026-12-10 节令日历。只在配置里真有这个字段时才写入
     if (src.fnosSolar !== undefined && src.fnosSolar !== null) {
         cfg.fnosSolar = require('../../services/fnos-solar-auto').normalizeFnosSolar(src.fnosSolar);
     }

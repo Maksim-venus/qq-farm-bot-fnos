@@ -840,7 +840,7 @@ async function getBagSeeds(): Promise<any[]> {
     }
 
     const seeds = Array.from(merged.values());
-    // [fnos-fork] 背包里出现对照表不认识的种子时，用 Bark 通知一次（失败不影响取背包）
+    // 背包里出现对照表不认识的种子时，用 Bark 通知一次（失败不影响取背包）
     try { require('./fnos-unknown-crop-notice').noteBagSeeds(seeds); } catch { /* ignore */ }
     return seeds;
 }

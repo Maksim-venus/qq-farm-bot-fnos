@@ -67,7 +67,7 @@ export function fnosNormalizeRanch(input: unknown): FnosRanch {
 }
 
 /**
- * [fnos-fork] 2026-12-10 节令日历开关从牧场 fnosRanch 挪到农场「设置 → 自动控制」。
+ * 2026-12-10 节令日历开关从牧场 fnosRanch 挪到农场「设置 → 自动控制」。
  * 单独存在 accountConfigs.fnosSolar，随「保存自动控制」写入；牧场策略保存不再带这两个字段。
  * 旧配置只写在 fnosRanch 里时，读取回退到那里，默认仍为开。
  */
