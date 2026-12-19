@@ -1,26 +1,26 @@
 export {};
 /**
- * [fnos-fork] 牧场 fork 功能（2026-11-16，本 fork 新增，上游没有）。设置在 accountConfigs.<id>.fnosRanch，
+ * 牧场 飞牛 功能（2026-11-16，飞牛版新增，原先没有）。设置在 accountConfigs.<id>.fnosRanch，
  * 页面在「设置 → 牧场空间 → 自动控制」的「飞牛增强」卡片，随 /api/settings/save 保存。
- * 上游 #135/#136 已有的好友牧场自动偷 / 清理 / 放蚊子 / 抚摸、牧场巡查按到期让路与优先农场，本 fork 不再另做（2026.11.16.1 起删除了
- * fork 的同类开关），只在上游流程上叠加：
+ * 功能 #135/#136 已有的好友牧场自动偷 / 清理 / 放蚊子 / 抚摸、牧场巡查按到期让路与优先农场，本项目不再另做（2026.11.16.1 起删除了
+ * 飞牛版同类开关），只在原有流程上叠加：
  *
- * 1. 牧场也等大号（小号）：复用「大小号协作」里的 holdForMaster / timeoutMinutes，作用于上游「自动收获」。
+ * 1. 牧场也等大号（小号）：复用「大小号协作」里的 holdForMaster / timeoutMinutes，作用于原有「自动收获」。
  *    依据 animalpb.ProductLotDetail.stealers：货架 can_collect 时大号 GID 已在 stealers → 放行；remain_num 全为 0 → 放行；
  *    否则从首次看到可收算起超时放行（农场 timeoutMinutes；为 0 时用 altHoldFallbackMinutes，默认 60）。
- *    还有货架在等时只用 HarvestRanch op=4 收成熟动物，不碰货架；全部放行后按上游 op=1 一键收。
- * 2. 牧场图鉴：自动领取（上游 claimIllustrated normal/giant，先报价再按 expected 提交）；
+ *    还有货架在等时只用 HarvestRanch op=4 收成熟动物，不碰货架；全部放行后按原有 op=1 一键收。
+ * 2. 牧场图鉴：自动领取（原有 claimIllustrated normal/giant，先报价再按 expected 提交）；
  *    普通图鉴 = GetIllustratedListV2{type:101}.has_claimable_reward → ClaimAllRewardsV2{type:101}；
  *    巨大图鉴 = GetRanchWeightScoreV2 levels[].can_claim && !claimed → 逐级 ClaimRanchWeightScoreRewardV2{id}。
  *    2026-11-17 起默认开启；每 30 分钟最多读一次（红点 ranch_reward_available 提前），只有这项要做时不再每轮巡查都进牧场；
  *    自动完成：自动买幼崽时优先挑产物还没进图鉴的动物。
- * 3. 上游好友牧场自动化（friends.automateFriend）的大小号规则（类比农场 fnos-alt-coop）：
+ * 3. 原有好友牧场自动化（friends.automateFriend）的大小号规则（类比农场 fnos-alt-coop）：
  *    - 偷：小号开了「不偷大号的菜」（skipStealMaster）不偷大号；
  *    - 清理：小号开了「只给大号放捣乱」（badOnlyMaster）不帮大号清，留给大号自己清；
  *    - 放蚊子：小号开了「只给大号放捣乱」→ 只给大号放；其余情况不给自己的大号 / 小号 / 同一大号下的其它小号放。
- * 4. 上游好友牧场自动化里的额外动作（上游没有）：
- *    - 帮好友生产：2026-11-25 起删除 fork 的 friendHelpProduce，统一用上游 #185/#187「自动帮忙生产」（automation.ranch_friend_produce）；
- *      旧配置开着 fork 开关且上游开关未设置时，读配置时迁移成上游开关打开（migrateFnosHelpProduce），旧字段丢弃；
+ * 4. 原有好友牧场自动化里的额外动作（原先没有）：
+ *    - 帮好友生产：2026-11-25 起删除 飞牛版 friendHelpProduce，统一用功能 #185/#187「自动帮忙生产」（automation.ranch_friend_produce）；
+ *      旧配置开着 飞牛 开关且原有开关未设置时，读配置时迁移成原有开关打开（migrateFnosHelpProduce），旧字段丢弃；
  *    - 给好友加牧草 friendFeed：FeedMachineService.AddFeed {instance_id, add_count, use_gold, host_gid}；每次最多 friendFeedPerTime，不超过好友牧草机剩余容量。
  *      2026-11-17 起「加草来源」friendFeedSource：
  *        warehouse（默认）= 用农场仓库的牧草（物品 7001），use_gold 不带（=false），每份扣 1 个 7001（1117-grass #70/#104：
@@ -43,17 +43,17 @@ export interface FnosRanchConfig {
     altHoldFallbackMinutes: number;
     illustratedAutoClaim: boolean;
     illustratedAutoComplete: boolean;
-    /** [fnos-fork] 牧歌初启 成长手册奖励（每个已完成任务 + 积分档位）自动领取，默认开 */
+    /** 牧歌初启 成长手册奖励（每个已完成任务 + 积分档位）自动领取，默认开 */
     mugeAutoClaim: boolean;
-    /** [fnos-fork] 2026-12-09 以薯换福（农场活动）每日红薯种子自动领取，默认开（services/fnos-yishu-activity.ts，农场侧定时检查） */
+    /** 2026-12-09 以薯换福（农场活动）每日红薯种子自动领取，默认开（services/fnos-yishu-activity.ts，农场侧定时检查） */
     yishuAutoClaimSeed: boolean;
-    /** [fnos-fork] 2026-12-09 节令日历：开放中节令的基础奖励（及可领的季度奖励）自动领取，默认开（services/fnos-solar-auto.ts） */
+    /** 2026-12-09 节令日历：开放中节令的基础奖励（及可领的季度奖励）自动领取，默认开（services/fnos-solar-auto.ts） */
     solarAutoClaim: boolean;
-    /** [fnos-fork] 2026-12-09 节令日历：按官方配置 SolarTerms.answer_index 自动答题，默认开；配置里没有答案的题跳过不猜 */
+    /** 2026-12-09 节令日历：按官方配置 SolarTerms.answer_index 自动答题，默认开；配置里没有答案的题跳过不猜 */
     solarAutoAnswer: boolean;
     /** 给好友加牧草（AddFeed） */
     friendFeed: boolean;
-    /** [fnos-fork] 2026-11-17 加草来源：warehouse = 农场仓库牧草 7001（默认，use_gold:false）；gold = 金币（约 60/份） */
+    /** 2026-11-17 加草来源：warehouse = 农场仓库牧草 7001（默认，use_gold:false）；gold = 金币（约 60/份） */
     friendFeedSource: FnosFriendFeedSource;
     /** 每次给一个好友最多加多少牧草 */
     friendFeedPerTime: number;
@@ -61,7 +61,7 @@ export interface FnosRanchConfig {
     friendFeedGoldKeep: number;
 }
 
-/** 2026.11.16.1 起删除的旧字段（被上游 #135/#136 取代，从未发布过）；读到时丢弃。 */
+/** 2026.11.16.1 起删除的旧字段（被原有实现 #135/#136 取代，从未发布过）；读到时丢弃。 */
 const REMOVED_FNOS_RANCH_KEYS = [
     'rotation', 'rotationIdleMinutes', 'rotationMinGapSeconds',
     'friendSteal', 'friendClean', 'friendMosquito', 'friendPutMosquito', 'friendPutPerFriend',
@@ -71,12 +71,12 @@ const REMOVED_FNOS_RANCH_KEYS = [
 const DEFAULT_FNOS_RANCH: FnosRanchConfig = {
     altHold: true,
     altHoldFallbackMinutes: 60,
-    illustratedAutoClaim: true, // [fnos-fork] 2026-11-17 牧场图鉴 / 巨大图鉴奖励自动领取默认开启（老配置一次性迁移见 fnos-claim-default-migration）
+    illustratedAutoClaim: true, // 2026-11-17 牧场图鉴 / 巨大图鉴奖励自动领取默认开启（老配置一次性迁移见 fnos-claim-default-migration）
     illustratedAutoComplete: false,
-    mugeAutoClaim: true, // [fnos-fork] 牧歌初启成长手册奖励自动领取默认开
-    yishuAutoClaimSeed: true, // [fnos-fork] 2026-12-09 以薯换福每日红薯种子自动领取默认开（只领免费种子，不消耗任何东西）
-    solarAutoClaim: true, // [fnos-fork] 2026-12-09 节令日历奖励自动领取默认开（免费奖励，不消耗东西）
-    solarAutoAnswer: true, // [fnos-fork] 2026-12-09 节令答题默认开（只用官方配置答案，答错/无答案不重试）
+    mugeAutoClaim: true, // 牧歌初启成长手册奖励自动领取默认开
+    yishuAutoClaimSeed: true, // 2026-12-09 以薯换福每日红薯种子自动领取默认开（只领免费种子，不消耗任何东西）
+    solarAutoClaim: true, // 2026-12-09 节令日历奖励自动领取默认开（免费奖励，不消耗东西）
+    solarAutoAnswer: true, // 2026-12-09 节令答题默认开（只用官方配置答案，答错/无答案不重试）
     friendFeed: false,
     friendFeedSource: 'warehouse',
     friendFeedPerTime: 10,
@@ -90,8 +90,8 @@ function clampInt(value: any, min: number, max: number, fallback: number): numbe
 }
 
 /**
- * [fnos-fork] 2026-11-25 帮忙生产合并成上游一个开关：旧配置 fnosRanch.friendHelpProduce=true 且 automation.ranch_friend_produce
- * 未设置时，返回把上游开关设为开的 automation；其余情况原样返回（不改入参）。旧字段由 normalizeFnosRanch 丢弃。
+ * 2026-11-25 帮忙生产合并成原有一个开关：旧配置 fnosRanch.friendHelpProduce=true 且 automation.ranch_friend_produce
+ * 未设置时，返回把原有开关设为开的 automation；其余情况原样返回（不改入参）。旧字段由 normalizeFnosRanch 丢弃。
  */
 function migrateFnosHelpProduce(src: Record<string, any> | null | undefined): Record<string, any> | undefined {
     const automation = src && src.automation && typeof src.automation === 'object' && !Array.isArray(src.automation) ? src.automation : undefined;
@@ -113,11 +113,11 @@ function normalizeFnosRanch(input: unknown, fallback: FnosRanchConfig = DEFAULT_
         illustratedAutoClaim: bool('illustratedAutoClaim'),
         illustratedAutoComplete: bool('illustratedAutoComplete'),
         mugeAutoClaim: bool('mugeAutoClaim'),
-        yishuAutoClaimSeed: bool('yishuAutoClaimSeed'), // [fnos-fork] 2026-12-09
-        solarAutoClaim: bool('solarAutoClaim'), // [fnos-fork] 2026-12-09 节令日历
-        solarAutoAnswer: bool('solarAutoAnswer'), // [fnos-fork] 2026-12-09 节令答题
+        yishuAutoClaimSeed: bool('yishuAutoClaimSeed'), // 2026-12-09
+        solarAutoClaim: bool('solarAutoClaim'), // 2026-12-09 节令日历
+        solarAutoAnswer: bool('solarAutoAnswer'), // 2026-12-09 节令答题
         friendFeed: bool('friendFeed'),
-        // [fnos-fork] 2026-11-17 旧配置没有此字段 → 默认仓库牧草
+        // 2026-11-17 旧配置没有此字段 → 默认仓库牧草
         friendFeedSource: FRIEND_FEED_SOURCES.includes(src.friendFeedSource) ? src.friendFeedSource : (FRIEND_FEED_SOURCES.includes(base.friendFeedSource) ? base.friendFeedSource : 'warehouse'),
         friendFeedPerTime: int('friendFeedPerTime', 1, 500),
         friendFeedGoldKeep: int('friendFeedGoldKeep', 0, 999999999),
@@ -215,7 +215,7 @@ function decideShelfHold(shelf: any, masterGid: number, firstSeenMs: number, now
 
 /**
  * 根据当前牧场原始数据（state.loadRaw 的 raw.cells.facilities[].ranch.shelves）给出收获方式：
- * - mode 'all'：照上游一键收（op=1）；
+ * - mode 'all'：照原有一键收（op=1）；
  * - mode 'animals'：有货架还在等大号，只收成熟动物（op=4）；
  * wakeAtMs：最近一个货架超时放行的时间（供调度提前唤醒）。
  */
@@ -279,7 +279,7 @@ async function runBook(nowMs: number = Date.now()): Promise<boolean> {
                     const done = await operateQuoted('claimIllustrated', { kind });
                     if (done) {
                         changed = true;
-                        // [fnos-fork] 2026-11-17 日志写明领到的东西（巨大图鉴附领取的等级数）
+                        // 2026-11-17 日志写明领到的东西（巨大图鉴附领取的等级数）
                         const got = (done.result.rewards || []).map((item: any) => `${item.name || `物品 #${item.id}`} ×${item.count}`).join('、');
                         const levels = kind === 'giant' && done.quote.count ? `${done.quote.count} 级` : '';
                         log(`${kind === 'normal' ? '牧场图鉴' : '巨大图鉴'}奖励已领取${levels ? `（${levels}）` : ''}：${got || done.result.notice || '（回包未列出物品）'}`, { event: 'fnos牧场图鉴', result: 'ok', kind });
@@ -304,7 +304,7 @@ async function runBook(nowMs: number = Date.now()): Promise<boolean> {
 // ============ 2b. 牧歌初启 成长手册自动领取 ============
 const MUGE_INTERVAL_MS = 30 * 60 * 1000;
 /**
- * [fnos-fork] 牧歌初启成长手册：任务奖励（op 82，task_id=0 = 一次领全部 status=2 的任务）+ 积分档位奖励（op 83，tier_id=0 = 领全部可领档位）。
+ * 牧歌初启成长手册：任务奖励（op 82，task_id=0 = 一次领全部 status=2 的任务）+ 积分档位奖励（op 83，tier_id=0 = 领全部可领档位）。
  * 每次先领任务（涨积分），再领档位，最多循环 6 轮直到没有可领的；活动未开始 / 已结束 / 无可领项都静默。
  */
 async function runMuge(nowMs: number = Date.now()): Promise<boolean> {
@@ -339,7 +339,7 @@ async function runMuge(nowMs: number = Date.now()): Promise<boolean> {
     return changed;
 }
 
-/** 自动完成图鉴：在上游选出的候选里，优先挑产物还没进图鉴的动物；没有就返回 null 交还上游策略。 */
+/** 自动完成图鉴：在原有选出的候选里，优先挑产物还没进图鉴的动物；没有就返回 null 交还原有策略策略。 */
 function pickAnimalForBook(candidates: any[]): any | null {
     let enabled = false;
     try { enabled = readConfigs().ranch.illustratedAutoComplete; } catch { enabled = false; }
@@ -352,7 +352,7 @@ function pickAnimalForBook(candidates: any[]): any | null {
 }
 
 
-/** 上游 updateDeadline 用：自己牧场有没有「现在就该收」的东西（等大号的货架不算，避免反复进场）。 */
+/** 原有 updateDeadline 用：自己牧场有没有「现在就该收」的东西（等大号的货架不算，避免反复进场）。 */
 function ownHarvestReady(raw: any): boolean {
     const facilities = raw?.cells?.facilities || [];
     if (facilities.some((f: any) => (f?.ranch?.animals || []).some((a: any) => a?.can_harvest))) return true;
@@ -361,16 +361,16 @@ function ownHarvestReady(raw: any): boolean {
     return planOwnHarvest(raw).mode === 'all';
 }
 
-/** 牧场一圈里还有 fork 要做的事（让上游 getRoutineState 不要判为「今日无事」）。 */
+/** 牧场一圈里还有 飞牛 要做的事（让原有 getRoutineState 不要判为「今日无事」）。 */
 function hasForkWork(nowMs: number = Date.now()): boolean {
     try {
         const { ranch } = readConfigs();
-        // [fnos-fork] 2026-11-17 图鉴只在到期时算「有活」，避免只开了图鉴领取也每轮巡查都进牧场
+        // 2026-11-17 图鉴只在到期时算「有活」，避免只开了图鉴领取也每轮巡查都进牧场
         return ((ranch.illustratedAutoClaim || ranch.illustratedAutoComplete) && nowMs >= rt.nextBookAt) || (ranch.mugeAutoClaim && nowMs >= rt.nextMugeAt) || ranch.friendFeed;
     } catch { return false; }
 }
 
-/** [fnos-fork] 红点 ranch_reward_available：下次牧场巡查就检查图鉴。开关关着返回 false。 */
+/** 红点 ranch_reward_available：下次牧场巡查就检查图鉴。开关关着返回 false。 */
 function markBookDue(): boolean {
     try {
         const { ranch } = readConfigs();
@@ -380,7 +380,7 @@ function markBookDue(): boolean {
     return true;
 }
 
-// ============ 3. 上游好友牧场自动化的大小号规则 ============
+// ============ 3. 原有好友牧场自动化的大小号规则 ============
 /** 与本账号有大小号关系的 GID：我的大号、我的小号、同一大号下的其它小号（本实例内已登记的账号）。 */
 function readRelatedGids(myGid: number, alt: any): number[] {
     const out = new Set<number>();
@@ -404,7 +404,7 @@ function readRelatedGids(myGid: number, alt: any): number[] {
 
 
 /**
- * 纯函数：某个好友在上游 automateFriend 里某个动作是否允许（action 为上游 FRIEND_CONTROLS 的键：steal / cleanFriend / putMosquito / stroke）。
+ * 纯函数：某个好友在原有 automateFriend 里某个动作是否允许（action 为原有 FRIEND_CONTROLS 的键：steal / cleanFriend / putMosquito / stroke）。
  * alt 为本账号 fnosAltAccount（小号设置）；relatedGids 为与本账号有大小号关系的 GID。
  */
 function friendActionAllowed(input: { gid: number; action: string; alt: any; relatedGids: number[] }): boolean {
@@ -424,7 +424,7 @@ function friendActionAllowed(input: { gid: number; action: string; alt: any; rel
 }
 
 /**
- * [fnos-fork] 纯函数：面板手动按钮用的置灰原因（与 friendActionAllowed 同一套规则），允许时返回空串。
+ * 纯函数：面板手动按钮用的置灰原因（与 friendActionAllowed 同一套规则），允许时返回空串。
  * 牧场好友列表的「偷取 / 捣乱」与详情里的「一键清理 / 放蚊子」都按这个置灰，后端手动入口也按这个拦截。
  */
 function friendActionBlockReason(input: { gid: number; action: string; alt: any; relatedGids: number[] }): string {
@@ -442,7 +442,7 @@ function friendActionBlockReason(input: { gid: number; action: string; alt: any;
     return '大小号协作规则不允许';
 }
 
-/** [fnos-fork] 当前账号对某个好友的手动操作置灰原因：{ steal, putMosquito, cleanFriend }，空串表示允许。 */
+/** 当前账号对某个好友的手动操作置灰原因：{ steal, putMosquito, cleanFriend }，空串表示允许。 */
 function manualFriendRules(hostGid: unknown): Record<'steal' | 'putMosquito' | 'cleanFriend', string> {
     let alt: any = null;
     try { alt = readConfigs().alt; } catch { alt = null; }
@@ -452,7 +452,7 @@ function manualFriendRules(hostGid: unknown): Record<'steal' | 'putMosquito' | '
     return { steal: reason('steal'), putMosquito: reason('putMosquito'), cleanFriend: reason('cleanFriend') };
 }
 
-/** [fnos-fork] 手动入口（报价与执行）按大小号规则拦截。 */
+/** 手动入口（报价与执行）按大小号规则拦截。 */
 function assertManualFriendAction(hostGid: unknown, action: string): void {
     const rules: Record<string, string> = manualFriendRules(hostGid);
     const reason = rules[action];
@@ -469,7 +469,7 @@ function relatedGidsCached(myGid: number, alt: any, nowMs: number = Date.now()):
 }
 
 let lastRuleLog = '';
-/** 包一层上游 automateFriend 的 enabled 回调，叠加大小号规则。 */
+/** 包一层原有 automateFriend 的 enabled 回调，叠加大小号规则。 */
 function wrapFriendWanted(hostGid: unknown, wanted: (action: string) => boolean): (action: string) => boolean {
     let alt: any = null;
     try { alt = readConfigs().alt; } catch { alt = null; }
@@ -487,23 +487,23 @@ function wrapFriendWanted(hostGid: unknown, wanted: (action: string) => boolean)
     };
 }
 
-// ============ 4. 上游好友牧场自动化里的额外动作 ============
+// ============ 4. 原有好友牧场自动化里的额外动作 ============
 function friendExtrasEnabled(): boolean {
     try { const { ranch } = readConfigs(); return ranch.friendFeed; } catch { return false; }
 }
 
-/** 上游 friends 阶段开始时调用：记下可用金币、仓库牧草（含预留扣减）。 */
+/** 原有 friends 阶段开始时调用：记下可用金币、仓库牧草（含预留扣减）。 */
 function beginFriendPhase(input: { gold: number; grass?: number }): void {
     const today = (() => { try { return require('../../utils/utils').getSystemDateKey(); } catch { return ''; } })();
     if (rt.dayKey !== today) { rt.dayKey = today; rt.exhausted = {}; }
     rt.wallet = { gold: Math.max(0, num(input.gold)), grass: Math.max(0, num(input.grass)) };
-    if (rt.wallet.grass > 0) rt.lastLog['feed-grass-out'] = ''; // [fnos-fork] 仓库又有牧草了，下次用完再提示
+    if (rt.wallet.grass > 0) rt.lastLog['feed-grass-out'] = ''; // 仓库又有牧草了，下次用完再提示
 }
 
 /**
  * 纯函数：给好友加多少牧草。
  * - 金币：扣到 friendFeedGoldKeep 为止（约 60 金币/份）；
- * - 仓库牧草（[fnos-fork] 2026-11-17 默认）：最多用到仓库 7001 的库存，不看金币。
+ * - 仓库牧草（2026-11-17 默认）：最多用到仓库 7001 的库存，不看金币。
  * wallet 传数字时按金币（兼容旧调用）。
  */
 function planFriendFeed(machine: { capacity: number; feedCount: number } | null, wallet: number | { gold?: number; grass?: number },
@@ -542,7 +542,7 @@ async function feedFriend(host: string, entry: any): Promise<any | null> {
     if (!ranch.friendFeed || rt.exhausted.feed === rt.dayKey) return null;
     const machine = friendFeedMachine(entry);
     if (!machine) return null;
-    const useWarehouse = ranch.friendFeedSource !== 'gold'; // [fnos-fork] 2026-11-17 默认用仓库牧草
+    const useWarehouse = ranch.friendFeedSource !== 'gold'; // 2026-11-17 默认用仓库牧草
     const room = Math.max(0, machine.capacity - machine.feedCount);
     const wanted = Math.min(room, ranch.friendFeedPerTime);
     const count = planFriendFeed(machine, rt.wallet, ranch);

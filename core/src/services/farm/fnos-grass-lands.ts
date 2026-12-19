@@ -1,18 +1,18 @@
 export {};
 /**
- * [fnos-fork] 农场「最后 X 块地只种牧草」（2026-11-16，本 fork 新增，上游没有）
+ * 农场「最后 X 块地只种牧草」（2026-11-16，飞牛版新增，原先没有）
  *
  * 设置：accountConfigs.<id>.fnosGrassLands = { count, autoBuy }，页面在「设置 → 自动控制 → 种植」卡片，随 /api/settings/save 保存。
  * - count = X（0 = 关闭，最大 24）：已解锁土地按地块编号从小到大排序，最后 X 块只种牧草（作物 1020040，种子 20040，
  *   收获牧草 7001 ×20，生长 10 分钟，1×1）。这些地空出来时只种牧草，不参与图鉴优先播种和原有策略；其余空地照旧。
  * - autoBuy（默认开）：背包牧草种子不够时，从商店 4 的商品 2129（牧草种子，20 金币/个，最低等级 1，单次最多 99，
  *   来源：Goods.json 与 1116-2 抓包 ShopInfo{shop_id:4} 回包一致）补买差额；关闭或买不到时这几块地留空并记日志（每种原因只记一次）。
- * 只在自动播种（farm/planting.ts autoPlantEmptyLands 的 [fnos-fork] 挂钩）生效；手动播种、大小号协作（收获规则）不受影响。
+ * 只在自动播种（farm/planting.ts autoPlantEmptyLands 的 挂钩）生效；手动播种、大小号协作（收获规则）不受影响。
  */
 
 const GRASS_SEED_ID = 20040;
 const GRASS_PLANT_ID = 1020040;
-const GRASS_FRUIT_ID = 7001; // [fnos-fork] 2026-11-16 牧草收获物：不自动出售（留给牧场）
+const GRASS_FRUIT_ID = 7001; // 2026-11-16 牧草收获物：不自动出售（留给牧场）
 const GRASS_SHOP_ID = 4;
 const GRASS_GOODS_ID = 2129;
 const MAX_COUNT = 24;
@@ -131,7 +131,7 @@ async function plantFnosGrassLands(landIds: number[], options: { lands?: any[]; 
     return out;
 }
 
-/** [fnos-fork] 2026-11-16 所有正在长牧草的地（无论是否自动种的）都不自动施肥：从目标里剔除。 */
+/** 2026-11-16 所有正在长牧草的地（无论是否自动种的）都不自动施肥：从目标里剔除。 */
 function isGrassLand(land: any): boolean {
     const plant = land && land.plant;
     if (!plant) return false;

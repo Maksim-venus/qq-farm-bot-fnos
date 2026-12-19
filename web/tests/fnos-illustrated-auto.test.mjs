@@ -1,4 +1,4 @@
-// [fnos-fork] 图鉴自动设置（2026-11-15 起在「自动控制」里）的前端纯函数与设置页结构测试
+// 图鉴自动设置（2026-11-15 起在「自动控制」里）的前端纯函数与设置页结构测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -27,7 +27,7 @@ test('读取回包：缺字段补默认（奖励领取默认开 2026-11-17，自
   assert.deepEqual(m.fnosNormalizeIllustratedAuto({ autoClaimRewards: true, autoComplete: false, fnosMilkTeaExtra: {} }), { autoClaimRewards: true, autoComplete: false })
 })
 
-test('设置页：图鉴开关在「自动控制」里，随「保存自动控制」一起保存；活动设置只剩占位；不再有奶茶 fork 选项', () => {
+test('设置页：图鉴开关在「自动控制」里，随「保存自动控制」一起保存；活动设置只剩占位；不再有奶茶扩展选项', () => {
   const read = rel => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8')
   const form = read('components/settings/AutomationSettingsForm.vue')
   assert.match(form, /data-testid="fnos-illustrated-auto"/)
@@ -38,17 +38,17 @@ test('设置页：图鉴开关在「自动控制」里，随「保存自动控�
   const page = read('views/Settings.vue')
   assert.match(page, /fnosIllustratedAuto: fnosNormalizeIllustratedAuto\(/)
   assert.match(page, /key: 'fnos-alt', label: '活动设置'/)
-  const fork = read('components/settings/FnosForkSettings.vue')
-  assert.match(fork, /牧歌初启/) // 2026-11-17 占位换成上游活动说明
-  assert.doesNotMatch(fork, /illustrated/i)
-  // 去掉注释后，界面与逻辑里不应再有任何奶茶 fork 选项
+  const settingsView = read('components/settings/FnosForkSettings.vue')
+  assert.match(settingsView, /牧歌初启/) // 2026-11-17 占位换成活动说明
+  assert.doesNotMatch(settingsView, /illustrated/i)
+  // 去掉注释后，界面与逻辑里不应再有任何奶茶扩展选项
   const strip = text => text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
-  for (const text of [fork, form, page, store].map(strip)) {
+  for (const text of [settingsView, form, page, store].map(strip)) {
     assert.doesNotMatch(text, /milk-tea|MilkTea|奶茶|雇佣|工资|金露云酪|seedExchange/)
   }
 })
 
-test('[fnos-fork] 2026-11-17 牧场图鉴 / 巨大图鉴领取默认开；农场日志「图鉴奖励」筛选包含实际事件名', () => {
+test('2026-11-17 牧场图鉴 / 巨大图鉴领取默认开；农场日志「图鉴奖励」筛选包含实际事件名', () => {
   const read = rel => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8')
   assert.match(read('utils/fnos-ranch.ts'), /illustratedAutoClaim: true/)
   assert.match(read('stores/setting.ts'), /illustratedAutoClaim: true/)

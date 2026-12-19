@@ -1,4 +1,4 @@
-// [fnos-fork] Bark 推送：成功码 200 不再误判为失败；下线提醒支持重要警告（level=critical）
+// Bark 推送：成功码 200 不再误判为失败；下线提醒支持重要警告（level=critical）
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

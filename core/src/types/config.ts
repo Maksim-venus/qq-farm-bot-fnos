@@ -101,26 +101,26 @@ export interface AccountConfig {
   autoAcceptHarvestStealEnabled: boolean;
   autoAcceptHarvestStealHarvest: number;
   autoAcceptHarvestStealSteal: number;
-  /** [fnos-fork] 大号/小号：本账号是否为小号及其大号（见 services/farm/fnos-alt-account.ts） */
+  /** 大号/小号：本账号是否为小号及其大号（见 services/farm/fnos-alt-account.ts） */
   fnosAltAccount?: {
     enabled: boolean;
     masterGid: number;
     masterName: string;
-    /** [fnos-fork] 成熟作物先留给大号偷（缺省视为 true）；关闭时小号正常收获，timeoutMinutes 不生效 */
+    /** 成熟作物先留给大号偷（缺省视为 true）；关闭时小号正常收获，timeoutMinutes 不生效 */
     holdForMaster?: boolean;
     timeoutMinutes: number;
-    /** [fnos-fork] 2026.10.21.3 大小号协作：不偷大号的菜 */
+    /** 2026.10.21.3 大小号协作：不偷大号的菜 */
     skipStealMaster?: boolean;
-    /** [fnos-fork] 2026.10.21.3 大小号协作：放草/放虫只对大号做 */
+    /** 2026.10.21.3 大小号协作：放草/放虫只对大号做 */
     badOnlyMaster?: boolean;
   };
-  /** [fnos-fork] 2026-10-28 图鉴奖励自动领取、自动完成图鉴（见 services/fnos-illustrated-auto.ts） */
+  /** 2026-10-28 图鉴奖励自动领取、自动完成图鉴（见 services/fnos-illustrated-auto.ts） */
   fnosIllustratedAuto?: {
     autoClaimRewards: boolean;
     autoComplete: boolean;
   };
   /**
-   * [fnos-fork] 在线期间来偷菜的自动删除（键名沿用旧的 fnosStealRatio）。
+   * 在线期间来偷菜的自动删除（键名沿用旧的 fnosStealRatio）。
    * 2026-11-23 起偷收比阈值 / 忽略申请 / Bark / 筛选 / 自动删除已下架，旧字段读取时丢弃。
    * 见 services/friend/fnos-steal-ratio.ts。
    */
@@ -128,21 +128,21 @@ export interface AccountConfig {
     /** 缺省 false */
     autoDeleteOnlineStealer?: boolean;
   };
-  /** [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳（见 services/fnos-quiet-priority.ts） */
+  /** 2026-11-16 自己收菜优先 / 空闲时只保留心跳（见 services/fnos-quiet-priority.ts） */
   fnosQuietPriority?: {
     ownHarvestFirst: boolean;
     mergeWindowSec: number;
     idleKeepaliveOnly: boolean;
     idleMinMinutes: number;
     idleMaxMinutes: number;
-    /** [fnos-fork] 2026-11-17 按时间表偷菜 / 好友扫描间隔（分钟）/ 自家提前秒数 */
+    /** 2026-11-17 按时间表偷菜 / 好友扫描间隔（分钟）/ 自家提前秒数 */
     timetableSteal?: boolean;
     friendScanMinutes?: number;
     ownLeadSec?: number;
   };
-  /** [fnos-fork] 2026-11-16 牧场增强：小号等大号、图鉴、好友牧场帮生产/加牧草（见 services/ranch/fnos-ranch.ts） */
+  /** 2026-11-16 牧场增强：小号等大号、图鉴、好友牧场帮生产/加牧草（见 services/ranch/fnos-ranch.ts） */
   fnosRanch?: import('../services/ranch/fnos-ranch').FnosRanchConfig;
-  /** [fnos-fork] 2026-11-16 农场最后 X 块地只种牧草（见 services/farm/fnos-grass-lands.ts） */
+  /** 2026-11-16 农场最后 X 块地只种牧草（见 services/farm/fnos-grass-lands.ts） */
   fnosGrassLands?: import('../services/farm/fnos-grass-lands').FnosGrassLandsConfig;
 }
 
@@ -164,7 +164,7 @@ export interface OfflineReminder {
   title: string;
   msg: string;
   offlineDeleteSec: number;
-  /** [fnos-fork] Bark 渠道下线提醒使用重要警告（level=critical，静音/勿扰也响铃）；缺省视为开启 */
+  /** Bark 渠道下线提醒使用重要警告（level=critical，静音/勿扰也响铃）；缺省视为开启 */
   barkCritical: boolean;
 }
 

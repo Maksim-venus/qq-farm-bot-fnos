@@ -40,7 +40,7 @@ function sanitizeMeta(value: any, depth = 0): any {
     return out;
 }
 
-// ============ [fnos-fork] 2026-11-17 combined.log 按天切分，只留 7 天 ============
+// ============ 2026-11-17 combined.log 按天切分，只留 7 天 ============
 // 原来 data/logs/combined.log 只追加不切分（NAS 上已 400MB+）。现在每天一个文件 combined-YYYY-MM-DD.log（本机时区），
 // 启动时删掉 7 天前的；旧的 combined.log 在主进程启动时改名归档为 combined-legacy-<日期>.log，
 // 超过 10MB 的只保留末尾 10MB（只读末尾一段，不整读大文件，不拖慢启动），归档同样 7 天后删除。
@@ -178,7 +178,7 @@ function ensureFallbackLogDir(): string {
     const dataDir = ensureDataDir();
     const dir = path.join(dataDir, 'logs');
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fnosPrepareLogDir(dir); // [fnos-fork]
+    fnosPrepareLogDir(dir);
     fallbackLogDir = dir;
     return fallbackLogDir;
 }
@@ -194,7 +194,7 @@ function appendFallbackLog(level: string, moduleName: string, message: string, m
             meta: sanitizeMeta(meta || {}),
         };
         const line = `${JSON.stringify(payload)}\n`;
-        fs.appendFileSync(fnosCombinedLogFile(dir), line, 'utf8'); // [fnos-fork] 按天切分
+        fs.appendFileSync(fnosCombinedLogFile(dir), line, 'utf8'); // 按天切分
         if (level === 'error') {
             fs.appendFileSync(path.join(dir, 'error.log'), line, 'utf8');
         }
@@ -243,7 +243,7 @@ function getRootLogger(): any {
     const dataDir = ensureDataDir();
     const logDir = path.join(dataDir, 'logs');
     if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
-    fnosPrepareLogDir(logDir); // [fnos-fork] 归档旧 combined.log、删 7 天前的按天日志
+    fnosPrepareLogDir(logDir); // 归档旧 combined.log、删 7 天前的按天日志
 
     const level = String(process.env.LOG_LEVEL || 'info').toLowerCase();
     const { combine, timestamp, errors, json, colorize, printf } = winston.format;
@@ -272,7 +272,7 @@ function getRootLogger(): any {
                     }),
                 ),
             }),
-            // [fnos-fork] 按天切分：combined-YYYY-MM-DD.log，只留 7 天
+            // 按天切分：combined-YYYY-MM-DD.log，只留 7 天
             new FnosDailyFileTransport({
                 dir: logDir,
                 format: combine(timestamp(), errors({ stack: true }), json()),

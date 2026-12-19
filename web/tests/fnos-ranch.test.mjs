@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-16 牧场增强（fnosRanch）与「最后 X 块地只种牧草」（fnosGrassLands）的前端纯函数与设置页结构测试
+// 2026-11-16 牧场增强（fnosRanch）与「最后 X 块地只种牧草」（fnosGrassLands）的前端纯函数与设置页结构测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -26,9 +26,9 @@ test('fnosRanch：缺字段补默认、数值夹取', () => {
   const r = m.fnosNormalizeRanch({ altHoldFallbackMinutes: 1, friendFeedPerTime: 9999, friendHelpProduce: 1, altHold: false, rotation: true, friendSteal: true })
   assert.equal(r.altHoldFallbackMinutes, 5)
   assert.equal(r.friendFeedPerTime, 500)
-  assert.equal('friendHelpProduce' in r, false) // 2026-11-25 并入上游「自动帮忙生产」
+  assert.equal('friendHelpProduce' in r, false) // 2026-11-25 并入原有「自动帮忙生产」
   assert.equal(r.altHold, false)
-  // 2026.11.16.1 起被上游取代的旧字段读到即丢弃
+  // 2026.11.16.1 起被原有实现取代的旧字段读到即丢弃
   assert.equal('rotation' in r, false)
   assert.equal('friendSteal' in r, false)
   assert.equal('friendHelpProduce' in m.FNOS_RANCH_DEFAULT, false)
@@ -48,9 +48,9 @@ test('设置页：牧场空间自动控制有「飞牛增强」卡片；农场�
     assert.doesNotMatch(form, new RegExp(`settings\\.fnosRanch\\.${k}"`))
   assert.match(form, /settings\.fnosRanch\.friendFeedPerTime/)
   assert.match(form, /settings\.fnosRanch\.friendFeedGoldKeep/)
-  assert.match(form, /金币（约 60\/份）/) // [fnos-fork] 2026-11-17 加草来源可选金币
+  assert.match(form, /金币（约 60\/份）/) // 2026-11-17 加草来源可选金币
   assert.doesNotMatch(form, /friendFeedKeep/)
-  // 2026-11-25 帮忙生产只剩上游「自动帮忙生产」一个开关
+  // 2026-11-25 帮忙生产只剩原有「自动帮忙生产」一个开关
   assert.doesNotMatch(form, /fnosRanch\.friendHelpProduce/)
   assert.match(form, /\['ranch_friend_produce', '自动帮忙生产'\]/)
   assert.doesNotMatch(form, /待抓包/)
@@ -64,7 +64,7 @@ test('设置页：牧场空间自动控制有「飞牛增强」卡片；农场�
   assert.match(page, /delete payload\.fnosRanch/)
 })
 
-// [fnos-fork] 2026-11-17 牧场最近访客
+// 2026-11-17 牧场最近访客
 test('fnos-ranch-visitors：筛选、徽标、时间格式；牧场好友分区含「最近访客」标签', () => {
   const v = loadModule('fnos-ranch-visitors')
   assert.deepEqual(v.FNOS_RANCH_VISITOR_FILTERS.map(f => f.key), ['all', 'steal', 'bad', 'help', 'stroke', 'other'])
@@ -91,13 +91,13 @@ test('牧场好友列表按牧场等级从高到低排序，未读取的按 Lv1'
   assert.doesNotMatch(panel, /Number\(b\?\.level\)/)
 })
 
-test('[fnos-fork] 2026-11-17 农牧轮流：农场日志可筛「农牧轮次」，牧场「牧场巡查」含轮次切换', () => {
+test('2026-11-17 农牧轮流：农场日志可筛「农牧轮次」，牧场「牧场巡查」含轮次切换', () => {
   const read = rel => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8')
   assert.match(read('components/RunLogCard.vue'), /value: 'fnos轮次切换,fnos轮次插队'/)
   assert.match(read('utils/fnos-log-space.ts'), /ranch_automation,ranch_scene_restore,fnos牧场轮次'/)
 })
 
-test('[fnos-fork] 2026-11-17 给好友加牧草来源：默认仓库牧草，旧配置缺字段迁移到默认，设置页可选', () => {
+test('2026-11-17 给好友加牧草来源：默认仓库牧草，旧配置缺字段迁移到默认，设置页可选', () => {
   assert.equal(m.fnosNormalizeRanch({}).friendFeedSource, 'warehouse')
   assert.equal(m.fnosNormalizeRanch({ friendFeedSource: 'gold' }).friendFeedSource, 'gold')
   assert.equal(m.fnosNormalizeRanch({ friendFeedSource: 'xx' }).friendFeedSource, 'warehouse')
@@ -106,7 +106,7 @@ test('[fnos-fork] 2026-11-17 给好友加牧草来源：默认仓库牧草，旧
   assert.match(form, /仓库牧草（默认）/)
 })
 
-test('[fnos-fork] 2026-11-17 上游牧场策略独立页：fork 牧场增强 fnosRanch 跟着移过去并一起保存；牧场设置页保留 fork 栏目', () => {
+test('2026-11-17 牧场策略独立页：飞牛牧场增强 fnosRanch 跟着移过去并一起保存；牧场设置页保留飞牛栏目', () => {
   const read = rel => readFileSync(new URL(`../src/${rel}`, import.meta.url), 'utf8')
   const strategy = read('views/RanchStrategy.vue')
   assert.match(strategy, /next\.fnosRanch = fnosNormalizeRanch\(next\.fnosRanch\)/)

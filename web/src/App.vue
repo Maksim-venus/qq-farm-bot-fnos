@@ -14,10 +14,10 @@ import { useAppUpdateStore } from '@/stores/app-update'
 import { useStatusStore } from '@/stores/status'
 import { createNaiveThemeOverrides } from '@/ui/naive-theme'
 
-// [fnos-fork] 固定浅色，不再使用 naive-ui darkTheme。
+// 固定浅色，不再使用 naive-ui darkTheme。
 const themeOverrides = createNaiveThemeOverrides()
 
-// 上游 #182：实时连接重连 / 服务端前端构建号变化时检查面板版本（飞牛版 fpk 升级后自动刷新到新页面）。
+// 功能 #182：实时连接重连 / 服务端前端构建号变化时检查面板版本（飞牛版 fpk 升级后自动刷新到新页面）。
 const appUpdateStore = useAppUpdateStore()
 const statusStore = useStatusStore()
 const { realtimeReconnecting, realtimeReconnectCount, serverWebBuildId } = storeToRefs(statusStore)

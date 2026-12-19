@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 好友时间表「还多久可偷」列：前端纯函数与页面结构测试
+// 2026-11-17 好友时间表「还多久可偷」列：前端纯函数与页面结构测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'

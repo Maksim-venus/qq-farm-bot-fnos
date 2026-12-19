@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [fnos-fork] 2026-11-17 牧场最近访客：好友来我牧场做了什么，展示方式与农场「好友 → 最近访客」一致。
+// 2026-11-17 牧场最近访客：好友来我牧场做了什么，展示方式与农场「好友 → 最近访客」一致。
 // 数据来自 InteractRecords（scene_id=2），后端按账号合并保存，服务器只给最近一段时也保留较早记录。
 import { NButton } from 'naive-ui/es/button'
 import { NButtonGroup } from 'naive-ui/es/button-group'

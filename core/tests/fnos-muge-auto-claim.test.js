@@ -1,4 +1,4 @@
-// [fnos-fork] 牧歌初启成长手册奖励自动领取：任务 + 积分档位全部领取、开关、静默处理。
+// 牧歌初启成长手册奖励自动领取：任务 + 积分档位全部领取、开关、静默处理。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

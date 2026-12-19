@@ -195,7 +195,7 @@ test('损坏的当日状态必须暴露读取错误，后续调用也不能绕�
     assert.equal(h.methods.length, 2);
 });
 
-test('上游 Worker 的登录与跨日强制任务遵守邮箱时刻，同日整点只运行邮箱', async (t) => {
+test('原有 Worker 的登录与跨日强制任务遵守邮箱时刻，同日整点只运行邮箱', async (t) => {
     const h = emailHarness(t);
     const email = h.load();
     const filename = path.resolve(__dirname, '../dist/core/worker.js');
@@ -218,7 +218,7 @@ test('上游 Worker 的登录与跨日强制任务遵守邮箱时刻，同日整
         '../services/monthcard': { performDailyMonthCardGift: noop },
         '../services/mall': { buyFreeGifts: noop },
         '../services/qqvip': { performDailyVipGift: noop },
-        // 上游 PR #134 在日常例程里加了牧场例程；本测试只关心邮箱，牧场视为今日已完成。
+        // 功能 PR #134 在日常例程里加了牧场例程；本测试只关心邮箱，牧场视为今日已完成。
         '../services/ranch/automation': { getRoutineState: () => ({ doneToday: true, nextCheckAt: 0 }), resetSchedule: noop, run: async () => {} },
         '../utils/utils': { ...h.utils, setLogHook: noop },
     };
@@ -227,7 +227,7 @@ test('上游 Worker 的登录与跨日强制任务遵守邮箱时刻，同日整
         start() { loginReady = true; startDailyRoutineTimer(); },
     })`, {
         exports: {}, Date: h.ClockDate,
-        // [fnos-fork] 上游 #181 起 worker 顶层调用 process.once('disconnect')，模拟进程补上 once（上游测试本身缺这一项会崩）
+        // 功能 #181 起 worker 顶层调用 process.once('disconnect')，模拟进程补上 once（现有测试本身缺这一项会崩）
         process: { env: { FARM_ACCOUNT_ID: 'worker' }, send: noop, on: noop, once: noop },
         require: name => modules[name] || {},
     }, { filename });

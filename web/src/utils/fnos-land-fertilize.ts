@@ -1,5 +1,5 @@
-// [fnos-fork] 地块卡片单块施肥：可施肥判断与禁用原因。
-// 判断规则与 FarmPanel.vue 里的 isFertilizeCandidate / canOrganicFertilize 保持一致（上游 PR #105 的选地批量施肥）。
+// 地块卡片单块施肥：可施肥判断与禁用原因。
+// 判断规则与 FarmPanel.vue 里的 isFertilizeCandidate / canOrganicFertilize 保持一致（功能 PR #105 的选地批量施肥）。
 export type FnosCardFertilizerType = 'normal' | 'organic'
 
 export interface FnosCardFertilizeContext {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * [fnos-fork] 本 fork 新增的按账号设置（上游没有）：
+ * 飞牛版新增的按账号设置（原先没有）：
  * - 大号/小号：小号成熟作物留给大号偷，大号偷过才自动收获
- * - 2026-11-15：奶茶 fork 功能（自动雇佣/工作事项/收益/种子兑换/制作/工资/店铺升级）按用户要求下架；
+ * - 2026-11-15：奶茶扩展功能（自动雇佣/工作事项/收益/种子兑换/制作/工资/店铺升级）按用户要求下架；
  *   图鉴奖励领取 / 自动完成图鉴移到「自动控制」（AutomationSettingsForm），随自动控制一起保存。
  * 所在栏目：
  * - section="coop"：设置 → 大小号协作（大号/小号、不偷大号、只给大号放捣乱、在线期间来偷菜自动删除）
- * - section="activity"：设置 → 活动设置（2026-11-17 起说明上游「牧歌初启」活动和牧场每日福利的位置）
+ * - section="activity"：设置 → 活动设置（2026-11-17 起说明原有「牧歌初启」活动和牧场每日福利的位置）
  * 接口见 core/src/controllers/admin/fnos-fork-routes.ts；请求经 Axios baseURL，自动带飞牛网关前缀。
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -16,9 +16,8 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import { useToastStore } from '@/stores/toast'
-import { fnosNormalizeStealRatio } from '@/utils/fnos-steal-ratio' // [fnos-fork] 在线期间来偷菜的自动删除
-import { gatewayPath } from '@/utils/gateway' // [fnos-fork]
-
+import { fnosNormalizeStealRatio } from '@/utils/fnos-steal-ratio' // 在线期间来偷菜的自动删除
+import { gatewayPath } from '@/utils/gateway'
 const props = defineProps<{ accountId?: string | null, accountName?: string | null, section?: 'coop' | 'activity' }>()
 const isCoop = computed(() => props.section === 'coop')
 const toast = useToastStore()
@@ -26,9 +25,9 @@ const toast = useToastStore()
 interface AltAccount { enabled: boolean, masterGid: number, masterName: string, holdForMaster: boolean, timeoutMinutes: number, skipStealMaster: boolean, badOnlyMaster: boolean }
 interface FriendItem { gid: number | string, name?: string }
 
-// [fnos-fork] holdForMaster「成熟作物先留给大号偷」缺省为 true（旧配置没有该字段时保持原有行为）
+// holdForMaster「成熟作物先留给大号偷」缺省为 true（旧配置没有该字段时保持原有行为）
 const alt = ref<AltAccount>({ enabled: false, masterGid: 0, masterName: '', holdForMaster: true, timeoutMinutes: 0, skipStealMaster: false, badOnlyMaster: false })
-// [fnos-fork] 在线期间来偷菜自动删除，默认关
+// 在线期间来偷菜自动删除，默认关
 const stealRatio = ref(fnosNormalizeStealRatio(null))
 const stealSaving = ref(false)
 const friends = ref<FriendItem[]>([])
@@ -96,7 +95,7 @@ async function loadFriends(force = false) {
 }
 
 async function load() {
-  // [fnos-fork] 活动设置栏目目前只是占位，不读取任何接口
+  // 活动设置栏目目前只是占位，不读取任何接口
   if (!props.accountId || !isCoop.value)
     return
   loading.value = true
@@ -203,14 +202,14 @@ onMounted(() => {
       </h3>
     </div>
 
-    <!-- [fnos-fork] 2026-11-17 上游 PR #142 接入「牧歌初启」：活动本身在上游的「活动」页操作（没有自动项），这里只做说明，去掉原「当前没有进行中的活动」占位 -->
+    <!-- 2026-11-17 功能 PR #142 接入「牧歌初启」：活动本身在原有的「活动」页操作（没有自动项），这里只做说明，去掉原「当前没有进行中的活动」占位 -->
     <div v-if="!isCoop" class="farm-card rounded-2xl p-4 text-sm text-gray-600 leading-relaxed space-y-2 dark:text-gray-300" data-testid="fnos-activity-current">
       <div class="flex items-center gap-2 text-base text-gray-900 font-bold dark:text-gray-100">
         <img :src="gatewayPath('/activity-assets/muge/icon.png')" alt="" width="24" height="24" class="h-6 w-6 rounded">
         牧歌初启（牧场活动）
       </div>
       <p>庆典、好友、图鉴、牧场人格四个玩法都在「牧场 → 活动 → 牧歌初启」里手动操作，活动本身没有自动领取项。</p>
-      <p>同期上游新增的「每日商城福利」是牧场自动项，开关在「牧场 → 策略 → 日常牧场」；它和任务、分享、图鉴一样算杂项，只在没有收获 / 偷菜 / 帮忙到点时才做。</p>
+      <p>「每日商城福利」是牧场自动项，开关在「牧场 → 策略 → 日常牧场」；它和任务、分享、图鉴一样算杂项，只在没有收获 / 偷菜 / 帮忙到点时才做。</p>
     </div>
 
     <div v-else-if="!accountId" class="py-8 text-center text-gray-500">
@@ -269,7 +268,7 @@ onMounted(() => {
                 使用
               </BaseButton>
             </div>
-            <!-- [fnos-fork] 成熟作物先留给大号偷：开关（关闭时小号正常收获，超时不生效） -->
+            <!-- 成熟作物先留给大号偷：开关（关闭时小号正常收获，超时不生效） -->
             <div class="fnos-setting-item" data-testid="fnos-alt-hold-for-master">
               <BaseSwitch v-model="alt.holdForMaster" label="成熟作物先留给大号偷" />
             </div>
@@ -345,7 +344,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- [fnos-fork] 在线期间来偷菜的自动删除 -->
+      <!-- 在线期间来偷菜的自动删除 -->
       <section v-if="isCoop" class="fnos-fork-card farm-card rounded-2xl p-4" data-testid="fnos-steal-ratio">
         <div class="mb-4 flex items-start gap-3">
           <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600 dark:bg-orange-900/25 dark:text-orange-400">
@@ -380,7 +379,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* 与上游「自动控制」卡片一致：≥1280px 两列并排、等高，保存按钮贴底；更窄时上下排列 */
+/* 与原有「自动控制」卡片一致：≥1280px 两列并排、等高，保存按钮贴底；更窄时上下排列 */
 .fnos-fork-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -416,7 +415,7 @@ onMounted(() => {
   border-top: 1px solid var(--ui-border);
 }
 
-/* 开关行沿用上游 automation-setting-item 的外观 */
+/* 开关行沿用原有 automation-setting-item 的外观 */
 .fnos-setting-item {
   display: flex;
   min-height: 42px;

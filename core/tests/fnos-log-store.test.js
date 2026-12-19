@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 运行日志按账号、农场 / 牧场分开并持久化
+// 2026-11-17 运行日志按账号、农场 / 牧场分开并持久化
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -118,7 +118,7 @@ test('data-provider：指定账号走持久化日志，space=farm|ranch|all，�
         const all = provider.getLogs('1', { limit: 5, fnosSpace: 'all' });
         assert.equal(all.length, 6, '全部：农场、牧场各取 limit 条');
         assert.ok(all.some(e => e.meta.event === 'ranch_steal'));
-        assert.equal(provider.getLogs('1', { limit: 5 }).length, 5, '不带 space 时保持上游的总条数限制');
+        assert.equal(provider.getLogs('1', { limit: 5 }).length, 5, '不带 space 时保持原有的总条数限制');
         const steal = provider.getLogs('1', { limit: 50, fnosCategory: 'steal' });
         assert.equal(steal.length, 2);
         provider.clearLogs('1');

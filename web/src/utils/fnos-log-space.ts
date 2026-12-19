@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 运行日志农场 / 牧场区分：一张卡片顶部「全部 / 农场 / 牧场」切换，农场、牧场各用自己的筛选。
+// 2026-11-17 运行日志农场 / 牧场区分：一张卡片顶部「全部 / 农场 / 牧场」切换，农场、牧场各用自己的筛选。
 // 区分规则与 core/src/runtime/fnos-log-categories.ts 的 isFnosRanchLog 一致；/api/logs 带 space=farm|ranch 由服务端先按空间过滤。
 
 export type FnosLogSpace = 'farm' | 'ranch'
@@ -20,7 +20,7 @@ interface Option { label: string, value: string }
 /** 牧场事件筛选：一项可对应多个 meta.event（逗号分隔，服务端按“任一匹配”过滤）。 */
 export const FNOS_RANCH_EVENT_OPTIONS: Option[] = [
   { label: '所有事件', value: '' },
-  { label: '牧场巡查', value: 'ranch_automation,ranch_scene_restore,fnos牧场轮次' }, // [fnos-fork] 2026-11-17 含农牧轮次切换
+  { label: '牧场巡查', value: 'ranch_automation,ranch_scene_restore,fnos牧场轮次' }, // 2026-11-17 含农牧轮次切换
   { label: '收获', value: 'ranch_harvest' },
   { label: '生产', value: 'ranch_produce' },
   { label: '喂养 / 罐头', value: 'ranch_feed,ranch_useCan' },
@@ -40,7 +40,7 @@ export const FNOS_RANCH_EVENT_OPTIONS: Option[] = [
   { label: '牧场图鉴', value: 'fnos牧场图鉴,ranch_claimIllustrated' },
   { label: '牧场任务', value: 'ranch_task_claim' },
   { label: '分享礼包', value: 'ranch_daily_share' },
-  { label: '每日福利', value: 'ranch_daily_benefit' }, // [fnos-fork] 上游 PR #142
+  { label: '每日福利', value: 'ranch_daily_benefit' }, // 功能 PR #142
   { label: '其他增强', value: 'fnos牧场' },
 ]
 
@@ -66,7 +66,7 @@ export function fnosRanchEventParam(scope: string, event: string): string | unde
   return event || scope || undefined
 }
 
-// ============ [fnos-fork] 2026-11-17 农场、牧场日志合并成一张卡片：顶部「全部 / 农场 / 牧场」切换 ============
+// ============ 2026-11-17 农场、牧场日志合并成一张卡片：顶部「全部 / 农场 / 牧场」切换 ============
 export type FnosLogSpaceView = 'all' | 'farm' | 'ranch'
 
 export const FNOS_LOG_SPACE_VIEWS: { value: FnosLogSpaceView, label: string, icon: string }[] = [

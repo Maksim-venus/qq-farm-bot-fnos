@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-16「自己收菜优先」「空闲时只保留心跳」：前端纯函数与设置页结构测试
+// 2026-11-16「自己收菜优先」「空闲时只保留心跳」：前端纯函数与设置页结构测试
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -37,14 +37,14 @@ test('设置页：两项开关在「自动控制」里，随「保存自动控�
   assert.match(form, /settings\.fnosQuietPriority\.idleMaxMinutes/)
   assert.match(form, /先留给大号偷/)
   const store = read('stores/setting.ts')
-  assert.match(store, /'fnosQuietPriority', \/\/ \[fnos-fork\]/)
+  assert.match(store, /'fnosQuietPriority'/)
   assert.match(store, /fnosQuietPriority: fnosNormalizeQuietPriority\(data\.fnosQuietPriority\)/)
   const page = read('views/Settings.vue')
   assert.match(page, /fnosQuietPriority: fnosNormalizeQuietPriority\(null\)/)
   assert.match(page, /localAutomationSettings\.value\.fnosQuietPriority = fnosNormalizeQuietPriority\(/)
 })
 
-test('[fnos-fork] 2026-11-17 按时间表偷菜：默认开、扫描 5 分钟、提前 2 秒；范围收拢；设置页有开关和两个输入框', () => {
+test('2026-11-17 按时间表偷菜：默认开、扫描 5 分钟、提前 2 秒；范围收拢；设置页有开关和两个输入框', () => {
   const c = m.fnosNormalizeQuietPriority({ timetableSteal: false, friendScanMinutes: '0', ownLeadSec: 99 })
   assert.equal(c.timetableSteal, false)
   assert.equal(c.friendScanMinutes, 1)

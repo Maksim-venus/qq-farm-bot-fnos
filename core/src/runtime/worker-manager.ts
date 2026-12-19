@@ -307,7 +307,7 @@ function createWorkerManager(options: WorkerManagerOptions) {
 
         if (msg.type === 'status_sync') {
             worker.status = normalizeStatusForPanel(msg.data, accountId, worker.name);
-            try { require('./fnos-overview-writer').getOverviewWriter().onStatus(accountId, msg.data); } catch { /* [fnos-fork] 概览缓存不影响状态同步 */ }
+            try { require('./fnos-overview-writer').getOverviewWriter().onStatus(accountId, msg.data); } catch { /* 概览缓存不影响状态同步 */ }
             if (typeof onStatusSync === 'function') {
                 onStatusSync(accountId, worker.status, worker.name);
             }
@@ -380,7 +380,7 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 }
             }
         } else if (msg.type === 'fnos_overview') {
-            // [fnos-fork] 2026-11-23 Worker 拿到背包 / 钻石 / 牧场数据：后台直接写概览缓存
+            // 2026-11-23 Worker 拿到背包 / 钻石 / 牧场数据：后台直接写概览缓存
             try {
                 const writer = require('./fnos-overview-writer').getOverviewWriter();
                 if (msg.kind === 'bag') writer.onBag(accountId, msg.data);
@@ -402,8 +402,8 @@ function createWorkerManager(options: WorkerManagerOptions) {
             if (worker.logs.length > 1000) worker.logs.shift();
             globalLogs.push(logEntry);
             if (globalLogs.length > 1000) globalLogs.shift();
-            require('./fnos-log-categories').recordFnosLogCategories(logEntry); // [fnos-fork] 偷菜/报错分类缓冲
-            require('./fnos-log-store').getFnosLogStore().record(logEntry); // [fnos-fork] 按账号、农场 / 牧场分开并持久化
+            require('./fnos-log-categories').recordFnosLogCategories(logEntry); // 偷菜/报错分类缓冲
+            require('./fnos-log-store').getFnosLogStore().record(logEntry); // 按账号、农场 / 牧场分开并持久化
             if (typeof onWorkerLog === 'function') {
                 onWorkerLog(logEntry, accountId, worker.name);
             }

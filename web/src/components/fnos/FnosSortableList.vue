@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [fnos-fork] 可拖动排序的列表容器（pointer events 实现，鼠标和触屏都能用，不加依赖）。
+// 可拖动排序的列表容器（pointer events 实现，鼠标和触屏都能用，不加依赖）。
 // 用法：子项根元素带 data-fnos-sort-index="下标"，拖动手柄的 pointerdown 调用插槽里的 startDrag(index, event)；
 // 松手时发出 move(from, to)，由父组件改同一个数组的顺序。拖动中通过 indicatorFor(index) 提供插入位置提示，
 // 拖到滚动区上下边缘会自动滚动。只有按住手柄才进入拖动，手柄外的区域照常滑动页面。

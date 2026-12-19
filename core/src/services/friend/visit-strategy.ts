@@ -176,7 +176,7 @@ function addFriendToBlacklist(friendGid: any, friendName: string, reason: string
     });
     if (!sent) return false;
 
-    // [fnos-fork] 在线期间偷菜删除会带上明确原因；原来的封禁自动拉黑文案保持不变
+    // 在线期间偷菜删除会带上明确原因；原来的封禁自动拉黑文案保持不变
     const customReason = String(reason || '').trim();
     if (customReason && customReason !== '手动删除好友') {
         log('好友', `已将 ${friendName || `GID:${gid}`} 加入黑名单：${customReason}`, {
@@ -391,7 +391,7 @@ export function cacheFriendsListFromReply(reply: any): any[] {
             name: f.remark || f.name || `GID:${toNum(f.gid)}`,
             avatarUrl: String(f.avatar_url || '').trim(),
             level: toNum(f.level),
-            ranchLevel: toNum(f.fnos_ranch_level), // [fnos-fork] 好友牧场等级（GameFriend 字段 25）
+            ranchLevel: toNum(f.fnos_ranch_level), // 好友牧场等级（GameFriend 字段 25）
             gold: toNum(f.gold),
             plant: f.plant ? {
                 stealNum: toNum(f.plant.steal_plant_num),
@@ -429,7 +429,7 @@ export function cacheFriendsListFromReply(reply: any): any[] {
         friendLastSeenAt.clear();
     }
     friendsListCacheTime = Date.now();
-    try { require('../ranch/fnos-friend-levels').recordFromFriendList(result); } catch { /* [fnos-fork] 牧场等级缓存 */ }
+    try { require('../ranch/fnos-friend-levels').recordFromFriendList(result); } catch { /* 牧场等级缓存 */ }
     for (const friend of result) friendLastSeenAt.set(friend.gid, friendsListCacheTime);
     friendsListPartial = !!reply?.partial;
     return friendsListCache;
@@ -767,9 +767,9 @@ export interface VisitFriendOptions {
     allowHelp?: boolean;
     allowBad?: boolean;
     ignoreExpLimit?: boolean;
-    /** [fnos-fork] 大小号协作：对大号放捣乱，不看「自动捣乱」开关 */
+    /** 大小号协作：对大号放捣乱，不看「自动捣乱」开关 */
     forceBad?: boolean;
-    /** [fnos-fork] 大小号协作：帮忙时只浇水，不除草/除虫 */
+    /** 大小号协作：帮忙时只浇水，不除草/除虫 */
     helpWaterOnly?: boolean;
 }
 
@@ -790,7 +790,7 @@ export async function visitFriend(
     const ignoreExpLimit: boolean = !!options.ignoreExpLimit;
 
     const stealEnabled: boolean = allowSteal && !!isAutomationOn('friend_steal');
-    const badEnabled: boolean = allowBad && (!!options.forceBad || !!isAutomationOn('friend_bad')); // [fnos-fork] forceBad
+    const badEnabled: boolean = allowBad && (!!options.forceBad || !!isAutomationOn('friend_bad')); // forceBad
     const stopWhenExpLimit: boolean = !!isAutomationOn('friend_help_exp_limit') && !ignoreExpLimit;
     if (!stopWhenExpLimit) schedulerRef().setCanGetHelpExp(true);
     const protectDogBypassEnabled: boolean = !!isAutomationOn('friend_help_protect_dog_ignore_exp_limit');
@@ -831,7 +831,7 @@ export async function visitFriend(
 
     try {
         const lands: any[] = enterReply.lands || [];
-        // [fnos-fork] 2026-11-17 好友时间表：进来就记下这位好友下一块作物的成熟时间
+        // 2026-11-17 好友时间表：进来就记下这位好友下一块作物的成熟时间
         try { require('../fnos-timetable').noteFarmLands(gid, name, lands); } catch { /* ignore */ }
         if (lands.length === 0) {
             return { acted: false, entered: true };
@@ -851,7 +851,7 @@ export async function visitFriend(
         } else if (effectiveStopWhenExpLimit && !schedulerRef().getCanGetHelpExp()) {
             // 今日已达到经验上限后停止帮忙
         } else {
-            // [fnos-fork] 大小号协作：helpWaterOnly 时只帮「只缺水、没有草/虫」的地。
+            // 大小号协作：helpWaterOnly 时只帮「只缺水、没有草/虫」的地。
             // 帮忙用的 Farming 会把一块地上的草、虫、缺水一起处理，所以有草/虫的地整块不碰，留给大号自己清。
             const helpWaterOnly: boolean = !!options.helpWaterOnly;
             const allHelpLandIds: number[] = helpWaterOnly
@@ -978,7 +978,7 @@ export async function deleteFriend(friendGid: any, reason?: string): Promise<{ o
         ? friendsListCache.find((friend: any) => toNum(friend.gid) === gid)
         : null;
     const name: string = String((cached && cached.name) || '').trim() || `GID:${gid}`;
-    // [fnos-fork] reason 仅在线期间偷菜删除传入；手动删除保持原日志
+    // reason 仅在线期间偷菜删除传入；手动删除保持原日志
     const why = String(reason || '').trim();
 
     await delFriend(gid);

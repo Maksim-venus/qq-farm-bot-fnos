@@ -1,5 +1,5 @@
-// [fnos-fork] 2026.10.20.3 回归测试：用「真实」store（不 mock models/store），模拟 worker 运行中收到新配置、
-// 土地推送触发巡田、施肥后跟随收获、催熟后立即成熟的地。（奶茶自动雇佣部分随奶茶 fork 功能于 2026-11-15 下架）
+// 2026.10.20.3 回归测试：用「真实」store（不 mock models/store），模拟 worker 运行中收到新配置、
+// 土地推送触发巡田、施肥后跟随收获、催熟后立即成熟的地。（奶茶自动雇佣部分随奶茶扩展功能于 2026-11-15 下架）
 // 2026.10.20.1 的测试 mock 了一个 store 并不存在的方法，导致真机上小号/奶茶设置从未生效却全部测试通过。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -30,7 +30,7 @@ require.cache[dist('services/farm/api')] = {
             if (landsQueue.length) lastLands = landsQueue.shift();
             return { lands: lastLands };
         },
-        harvest: async (landIds, isAll = true) => { // 上游 #185 起第二个参数为 isAll 布尔值
+        harvest: async (landIds, isAll = true) => { // 功能 #185 起第二个参数为 isAll 布尔值
             const options = { isAll };
             harvestCalls.push({ landIds: [...landIds], isAll: options.isAll !== false });
             return { land: [] };
@@ -51,7 +51,7 @@ require.cache[dist('services/farm/planting')] = {
 require.cache[dist('services/farm/ripening')] = {
     exports: {
         isRipeningOnlyMode: (mode) => mode === 'normal_ripen' || mode === 'organic_ripen',
-        runRipeningFertilizer: async () => organicResult, // 上游 55df467 起巡田催熟走这个入口
+        runRipeningFertilizer: async () => organicResult, // 原有 55df467 起巡田催熟走这个入口
     },
 };
 require.cache[dist('services/mall')] = { exports: { checkAndBuyFertilizerBoth: async () => {} } };
@@ -72,7 +72,7 @@ const { onWorkerConfigApplied, logFnosForkStatus, readFnosForkConfigs } = requir
 const { resetFnosAltAccountRuntime } = require('../dist/services/farm/fnos-alt-account');
 const scheduler = require('../dist/services/farm/scheduler');
 
-/** 与 worker.ts applyRuntimeConfig 相同：applyConfigSnapshot(persist:false, accountId) 后调用 [fnos-fork] 挂钩 */
+/** 与 worker.ts applyRuntimeConfig 相同：applyConfigSnapshot(persist:false, accountId) 后调用 挂钩 */
 function workerApply(snapshot) {
     store.applyConfigSnapshot(snapshot, { persist: false, accountId: process.env.FARM_ACCOUNT_ID });
     onWorkerConfigApplied();

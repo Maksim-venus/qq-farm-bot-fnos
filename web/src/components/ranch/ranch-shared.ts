@@ -8,7 +8,7 @@ import { useRanchStore } from '@/stores/ranch'
 import { useToastStore } from '@/stores/toast'
 import { gatewayPath } from '@/utils/gateway'
 
-// [fnos-fork] 走飞牛网关前缀（/app/qq-farm-bot/game-config/...）；缺图由全局 <img> 占位图兜底。
+// 走飞牛网关前缀（/app/qq-farm-bot/game-config/...）；缺图由全局 <img> 占位图兜底。
 export const RANCH_IMAGE = (id: number | string) => gatewayPath(`/game-config/seed_images_named/seed_images/${id}.png`)
 /** 罐头桶在背包里按秒计量，展示时用对应罐头的图标。 */
 export const BUCKETS = [
@@ -110,7 +110,7 @@ export function provideRanchActions(): RanchActions {
     if (!quote || accountId !== String(currentAccountId.value || ''))
       return
     if (quote.skipped) {
-      toast.info((quote as any).message || '当前没有可操作项目') // [fnos-fork] 优先显示后端说明
+      toast.info((quote as any).message || '当前没有可操作项目') // 优先显示后端说明
       return
     }
     const chosen = { accountId, action, input, quote }

@@ -180,7 +180,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
                 isWarn: req.query.isWarn,
                 timeFrom: req.query.timeFrom || '',
                 timeTo: req.query.timeTo || '',
-                ...require('../../runtime/fnos-log-categories').fnosLogQueryOptions(req.query), // [fnos-fork] category/level
+                ...require('../../runtime/fnos-log-categories').fnosLogQueryOptions(req.query), // category/level
             };
 
             for (const accId of accountIds) {
@@ -191,7 +191,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             }
 
             // 按时间排序并限制数量
-            allLogs.sort((a: any, b: any) => (Number(b.ts) || 0) - (Number(a.ts) || 0)); // [fnos-fork] 原按 time 字符串相减得 NaN，改按 ts
+            allLogs.sort((a: any, b: any) => (Number(b.ts) || 0) - (Number(a.ts) || 0)); // 原按 time 字符串相减得 NaN，改按 ts
             const limitedLogs = allLogs.slice(0, options.limit);
 
             return res.json({ ok: true, data: limitedLogs });
@@ -207,13 +207,13 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             isWarn: req.query.isWarn,
             timeFrom: req.query.timeFrom || '',
             timeTo: req.query.timeTo || '',
-            ...require('../../runtime/fnos-log-categories').fnosLogQueryOptions(req.query), // [fnos-fork] category/level
+            ...require('../../runtime/fnos-log-categories').fnosLogQueryOptions(req.query), // category/level
         };
         const list = ctx.provider.getLogs(id, options);
         res.json({ ok: true, data: list });
     });
 
-    // [fnos-fork] 2026-11-17 牧场每日汇总：偷了几次、偷到什么、收获 / 出售 / 帮好友 / 放蚊子各几次（最近 7 天，持久化）
+    // 2026-11-17 牧场每日汇总：偷了几次、偷到什么、收获 / 出售 / 帮好友 / 放蚊子各几次（最近 7 天，持久化）
     app.get('/api/fnos/ranch-log-summary', (req: Request, res: Response) => {
         const id = getAccId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
@@ -222,7 +222,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
         res.json({ ok: true, data });
     });
 
-    // [fnos-fork] 2026-11-18 农场每日汇总：自己收获 / 施肥 / 种植，偷好友、帮忙除草除虫浇水（最近 7 天，按北京时间 0 点切日）
+    // 2026-11-18 农场每日汇总：自己收获 / 施肥 / 种植，偷好友、帮忙除草除虫浇水（最近 7 天，按北京时间 0 点切日）
     app.get('/api/fnos/farm-log-summary', (req: Request, res: Response) => {
         const id = getAccId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
@@ -231,7 +231,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
         res.json({ ok: true, data });
     });
 
-    // [fnos-fork] 2026-11-23 首页合并概览缓存：农场 / 牧场各一份快照，由后台（fnos-overview-writer）每次拿到数据就写；页面只读，非当前空间读这里
+    // 2026-11-23 首页合并概览缓存：农场 / 牧场各一份快照，由后台（fnos-overview-writer）每次拿到数据就写；页面只读，非当前空间读这里
     app.get('/api/fnos/overview-cache', (req: Request, res: Response) => {
         const id = getAccId(ctx, req);
         if (!id) return res.status(400).json({ ok: false, error: 'Missing x-account-id' });
@@ -247,7 +247,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const data = ctx.provider.clearLogs(id);
 
             if (ctx.io && ctx.provider && typeof ctx.provider.getLogs === 'function') {
-                const accountLogs = ctx.provider.getLogs(id, { limit: 300, fnosSpace: 'all' }); // [fnos-fork]
+                const accountLogs = ctx.provider.getLogs(id, { limit: 300, fnosSpace: 'all' });
                 ctx.io.to(`account:${id}`).emit('logs:snapshot', {
                     accountId: id,
                     logs: Array.isArray(accountLogs) ? accountLogs : [],
@@ -371,7 +371,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const title = String(body.title ?? saved.title ?? '').trim() || '账号下线提醒';
             const msg = String(body.msg ?? saved.msg ?? '').trim() || '账号下线';
             const ts = new Date().toISOString().replace('T', ' ').slice(0, 19);
-            // [fnos-fork] 测试也按设置走 Bark 重要警告，便于验证（草稿里的开关优先）
+            // 测试也按设置走 Bark 重要警告，便于验证（草稿里的开关优先）
             const barkCritical = Object.hasOwn(body, 'barkCritical') ? body.barkCritical !== false : saved.barkCritical !== false;
             const results = await sendPushChannels(targets, { title: `${title}（测试）`, content: `${msg}\n\n这是一条通知测试消息。\n时间: ${ts}`, barkCritical });
             if (single) {
@@ -416,12 +416,12 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const autoAcceptHarvestStealEnabled = id && (typeof store.getAutoAcceptHarvestStealEnabled === 'function') ? store.getAutoAcceptHarvestStealEnabled(id) : true;
             const autoAcceptHarvestStealHarvest = id && (typeof store.getAutoAcceptHarvestStealHarvest === 'function') ? store.getAutoAcceptHarvestStealHarvest(id) : 8;
             const autoAcceptHarvestStealSteal = id && (typeof store.getAutoAcceptHarvestStealSteal === 'function') ? store.getAutoAcceptHarvestStealSteal(id) : 1;
-            // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴：设置页「自动控制」读取（2026-11-15 起）
+            // 图鉴奖励领取 / 自动完成图鉴：设置页「自动控制」读取（2026-11-15 起）
             const fnosIllustratedAuto = id ? (store.getConfigSnapshot(id) || {}).fnosIllustratedAuto : undefined;
-            // [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳：设置页「自动控制」读取
+            // 2026-11-16 自己收菜优先 / 空闲时只保留心跳：设置页「自动控制」读取
             const fnosQuietPriority = id ? (store.getConfigSnapshot(id) || {}).fnosQuietPriority : undefined;
-            // [fnos-fork] 2026-11-16 牧场增强：设置页牧场空间「自动控制」读取
-            const fnosGrassLands = require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(id ? (store.getConfigSnapshot(id) || {}).fnosGrassLands : undefined); // [fnos-fork] 2026-11-16
+            // 2026-11-16 牧场增强：设置页牧场空间「自动控制」读取
+            const fnosGrassLands = require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(id ? (store.getConfigSnapshot(id) || {}).fnosGrassLands : undefined); // 2026-11-16
             const fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(id ? (store.getConfigSnapshot(id) || {}).fnosRanch : undefined);
             const ui = store.getUI();
             const offlineReminder = store.getOfflineReminder();

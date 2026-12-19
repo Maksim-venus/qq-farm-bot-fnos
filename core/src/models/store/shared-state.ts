@@ -7,13 +7,13 @@ const { DEFAULT_TIME_ZONE, normalizeTimeZone, resolveClientVersion } = require('
 const { getDataFile, ensureDataDir } = require('../../config/runtime-paths');
 const { createConfigStorage } = require('./config-storage');
 const { storageError } = require('../../services/json-db');
-// [fnos-fork] 大号/小号：账号配置 fnosAltAccount 的规范化
+// 大号/小号：账号配置 fnosAltAccount 的规范化
 const { normalizeFnosAltAccount } = require('../../services/farm/fnos-alt-account');
-// [fnos-fork] 图鉴奖励领取 / 自动完成图鉴（奶茶 fork 功能已于 2026-11-15 下架）
+// 图鉴奖励领取 / 自动完成图鉴（奶茶扩展功能已于 2026-11-15 下架）
 const { normalizeFnosIllustratedAuto } = require('../../services/fnos-illustrated-auto');
-// [fnos-fork] 偷收比：忽略高偷收比申请、好友页筛选、Bark、自动删除
+// 偷收比：忽略高偷收比申请、好友页筛选、Bark、自动删除
 const { normalizeFnosStealRatio } = require('../../services/friend/fnos-steal-ratio');
-const { normalizeFnosQuietPriority } = require('../../services/fnos-quiet-priority'); // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
+const { normalizeFnosQuietPriority } = require('../../services/fnos-quiet-priority'); // 自己收菜优先 / 空闲时只保留心跳
 const { parseHourOfDay } = require('../../utils/hour-of-day');
 const { RANCH_AUTOMATION_DEFAULTS, normalizeRanchSetting, migrateRanchMarketAutomation } = require('../../config/ranch-automation');
 
@@ -44,7 +44,7 @@ const DEFAULT_OFFLINE_REMINDER: OfflineReminder = {
     title: '账号下线提醒',
     msg: '账号下线',
     offlineDeleteSec: 0,
-    barkCritical: true, // [fnos-fork]
+    barkCritical: true,
 };
 
 const DEFAULT_LOGIN_SETTINGS: LoginSettings = {
@@ -352,17 +352,17 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
             : DEFAULT_ACCOUNT_CONFIG.autoAcceptHarvestStealEnabled,
         autoAcceptHarvestStealHarvest: normalizeAutoAcceptHarvestStealHarvest(base.autoAcceptHarvestStealHarvest, DEFAULT_ACCOUNT_CONFIG.autoAcceptHarvestStealHarvest),
         autoAcceptHarvestStealSteal: normalizeAutoAcceptHarvestStealSteal(base.autoAcceptHarvestStealSteal, DEFAULT_ACCOUNT_CONFIG.autoAcceptHarvestStealSteal),
-        // [fnos-fork] 大号/小号
+        // 大号/小号
         fnosAltAccount: normalizeFnosAltAccount(base.fnosAltAccount),
-        // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴
+        // 图鉴奖励领取 / 自动完成图鉴
         fnosIllustratedAuto: normalizeFnosIllustratedAuto(base.fnosIllustratedAuto),
-        // [fnos-fork] 偷收比
+        // 偷收比
         fnosStealRatio: normalizeFnosStealRatio(base.fnosStealRatio),
-        // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
+        // 自己收菜优先 / 空闲时只保留心跳
         fnosQuietPriority: normalizeFnosQuietPriority(base.fnosQuietPriority),
-        // [fnos-fork] 2026-11-16 牧场增强
+        // 2026-11-16 牧场增强
         fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(base.fnosRanch),
-        fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(base.fnosGrassLands), // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+        fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(base.fnosGrassLands), // 2026-11-16 最后 X 块地只种牧草
     };
 }
 
@@ -373,7 +373,7 @@ function normalizeFertilizerMode(value: unknown, fallback: FertilizerMode): Fert
 function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accountFallbackConfig): AccountConfig {
     const src: Record<string, any> = (input && typeof input === 'object') ? input as Record<string, any> : {};
     const cfg = cloneAccountConfig(fallback || DEFAULT_ACCOUNT_CONFIG);
-    // [fnos-fork] 2026-11-25 fork「好友牧场：帮忙生产」并入上游 ranch_friend_produce（旧开关开着且上游未设置 → 上游开）
+    // 2026-11-25 飞牛「好友牧场：帮忙生产」并入原有 ranch_friend_produce（旧开关开着且原有未设置 → 原有开）
     const srcAutomation = require('../../services/ranch/fnos-ranch').migrateFnosHelpProduce(src);
 
     if (srcAutomation && typeof srcAutomation === 'object') {
@@ -529,27 +529,27 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
         cfg.autoAcceptHarvestStealSteal = normalizeAutoAcceptHarvestStealSteal(src.autoAcceptHarvestStealSteal, cfg.autoAcceptHarvestStealSteal);
     }
 
-    // [fnos-fork] 大号/小号
+    // 大号/小号
     if (src.fnosAltAccount !== undefined && src.fnosAltAccount !== null) {
         cfg.fnosAltAccount = normalizeFnosAltAccount(src.fnosAltAccount, cfg.fnosAltAccount);
     }
-    // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴
+    // 图鉴奖励领取 / 自动完成图鉴
     if (src.fnosIllustratedAuto !== undefined && src.fnosIllustratedAuto !== null) {
         cfg.fnosIllustratedAuto = normalizeFnosIllustratedAuto(src.fnosIllustratedAuto, cfg.fnosIllustratedAuto);
     }
-    // [fnos-fork] 偷收比
+    // 偷收比
     if (src.fnosStealRatio !== undefined && src.fnosStealRatio !== null) {
         cfg.fnosStealRatio = normalizeFnosStealRatio(src.fnosStealRatio, cfg.fnosStealRatio);
     }
-    // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
+    // 自己收菜优先 / 空闲时只保留心跳
     if (src.fnosQuietPriority !== undefined && src.fnosQuietPriority !== null) {
         cfg.fnosQuietPriority = normalizeFnosQuietPriority(src.fnosQuietPriority, cfg.fnosQuietPriority);
     }
-    // [fnos-fork] 2026-11-16 最后 X 块地只种牧草
+    // 2026-11-16 最后 X 块地只种牧草
     if (src.fnosGrassLands !== undefined && src.fnosGrassLands !== null) {
         cfg.fnosGrassLands = require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(src.fnosGrassLands, cfg.fnosGrassLands);
     }
-    // [fnos-fork] 2026-11-16 牧场增强
+    // 2026-11-16 牧场增强
     if (src.fnosRanch !== undefined && src.fnosRanch !== null) {
         cfg.fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(src.fnosRanch, cfg.fnosRanch);
     }
@@ -567,13 +567,13 @@ accountFallbackConfig = {
     knownFriendGids: [],
     knownFriendGidSyncCooldownSec: DEFAULT_KNOWN_FRIEND_GID_SYNC_COOLDOWN_SEC,
     friendsListCacheTtlSec: DEFAULT_FRIENDS_LIST_CACHE_TTL_SEC,
-    // [fnos-fork] 未加载 store 前的兜底配置也带上 fnos 字段默认值，与 cloneAccountConfig 结果一致
+    // 未加载 store 前的兜底配置也带上 fnos 字段默认值，与 cloneAccountConfig 结果一致
     fnosAltAccount: normalizeFnosAltAccount(undefined),
     fnosIllustratedAuto: normalizeFnosIllustratedAuto(undefined),
     fnosStealRatio: normalizeFnosStealRatio(undefined),
     fnosQuietPriority: normalizeFnosQuietPriority(undefined),
-    fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(undefined), // [fnos-fork] 2026-11-16
-    fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(undefined), // [fnos-fork] 2026-11-16
+    fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(undefined), // 2026-11-16
+    fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(undefined), // 2026-11-16
 };
 
 const globalConfig: GlobalConfig = {
@@ -597,10 +597,10 @@ function resolveAccountId(accountId: unknown): string {
 function loadGlobalConfig(): void {
     try {
         ensureDataDir();
-        // [fnos-fork] 2026-11-15 奶茶 fork 功能下架：主进程启动时先清掉残留的奶茶设置字段（幂等，失败不影响启动）
+        // 2026-11-15 奶茶扩展功能下架：主进程启动时先清掉残留的奶茶设置字段（幂等，失败不影响启动）
         if (!process.env.FARM_ACCOUNT_ID) {
             try { require('../../services/fnos-milk-tea-cleanup').cleanupFnosMilkTeaData(require('node:path').dirname(STORE_FILE)); } catch { /* ignore */ }
-            // [fnos-fork] 2026-11-17 图鉴 / 牧场图鉴（含巨大图鉴）奖励自动领取改为默认开启：老配置一次性打开（有标记文件，只做一次）
+            // 2026-11-17 图鉴 / 牧场图鉴（含巨大图鉴）奖励自动领取改为默认开启：老配置一次性打开（有标记文件，只做一次）
             try { require('../../services/fnos-claim-default-migration').migrateIllustratedClaimDefaultOn(require('node:path').dirname(STORE_FILE)); } catch { /* ignore */ }
         }
         const data: any = configStorage.load({ migrate: !process.env.FARM_ACCOUNT_ID });

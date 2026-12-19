@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-10-28：图鉴奖励自动领取、自动完成图鉴（买未收藏作物的种子并优先播种）。
+// 2026-10-28：图鉴奖励自动领取、自动完成图鉴（买未收藏作物的种子并优先播种）。
 // 真实 store、真实 services/fnos-illustrated-auto 与 farm/planting.ts（autoPlantEmptyLands 挂钩），只 mock 网络、背包、土地/商店 RPC。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -46,7 +46,7 @@ mock('services/warehouse', {
     getBagSeeds: async () => st.bag.filter(v => !v.locked && gameConfig.getPlantBySeedId(v.id)).map(v => ({ seedId: v.id, name: gameConfig.getPlantBySeedId(v.id).name, count: v.count, plantSize: 1 })),
 });
 mock('services/farm/api', {
-    decodeChangedLands: (type, body) => type.decode(body), // 上游 #185
+    decodeChangedLands: (type, body) => type.decode(body), // 功能 #185
     getAllLands: async () => ({ lands: st.lands }),
     getShopInfo: async () => ({ goods_list: [] }),
     buyGoods: async () => { throw new Error('不应走商店购买'); },

@@ -3,7 +3,7 @@ import { defineConfig, presetAttributify, presetIcons, presetUno } from 'unocss'
 const FONT_WEIGHTS = { light: 300, normal: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900 }
 
 export default defineConfig({
-  // [fnos-fork] dark: 工具类只匹配不会出现的 .fnos-theme-dark，深色变体永不激活。
+  // dark: 工具类只匹配不会出现的 .fnos-theme-dark，深色变体永不激活。
   dark: { dark: '.fnos-theme-dark' },
   theme: {
     fontFamily: {
@@ -40,7 +40,7 @@ export default defineConfig({
     pipeline: {
       include: [
         /\.(vue|svelte|[jt]sx|mdx?|astro|elm|php|phtml|html)($|\?)/,
-        'src/**/*.{js,ts}',
+        'src*.{js,ts}',
       ],
     },
   },

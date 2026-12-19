@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 农场、牧场轮流：纯状态机（轮次切换、每边至少 1 分钟、等自家收获、插队、下次唤醒时间、超时兜底、日志）
+// 2026-11-17 农场、牧场轮流：纯状态机（轮次切换、每边至少 1 分钟、等自家收获、插队、下次唤醒时间、超时兜底、日志）
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const turns = require('../dist/services/fnos-turns');
@@ -164,8 +164,8 @@ test('[2026-11-17] nextWakeAt：农场轮也按自家提前蹲点时间唤醒；
     assert.equal(turns.nextWakeAt({ ...base, nowMs: D, friendTimedAt: 200 }), 200, '牧场轮里好友时间表到点');
 });
 
-test('[fnos-fork] 2026-11-17 上游牧场每日福利按杂项（空闲时）领取', () => {
+test('2026-11-17 原有牧场每日福利按杂项（空闲时）领取', () => {
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/services/ranch/automation.ts'), 'utf8');
     assert.match(src, /if \(!miscWait\) await phase\('benefit'/);
-    assert.match(src, /fnosRanch\.hasForkWork\(\)/); // [fnos-fork] 工作判断含 fork 独有待办；每日福利仍按杂项（见上一断言）
+    assert.match(src, /fnosRanch\.hasForkWork\(\)/); // 工作判断含 飞牛 独有待办；每日福利仍按杂项（见上一断言）
 });

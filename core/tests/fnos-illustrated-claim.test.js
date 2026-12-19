@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 图鉴 / 牧场图鉴 / 巨大图鉴奖励自动领取：默认开启 + 一次性迁移、领取检查节奏、红点触发、牧场图鉴只在到期时进场。
+// 2026-11-17 图鉴 / 牧场图鉴 / 巨大图鉴奖励自动领取：默认开启 + 一次性迁移、领取检查节奏、红点触发、牧场图鉴只在到期时进场。
 // 真实 store / fnos-fork-config / fnos-ranch，mock 网络、日志、牧场图鉴与报价接口。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -88,8 +88,8 @@ test('shop retains finite limits and enforces level, price and settlement condit
     await assert.rejects(h.service.operateMilkTeaActivity('exchange', { goodsId: 301, count: 1, expectedCosts: h.goods.cost }), /条件/);
     h.goods.cond_hints = [];
     await assert.rejects(h.service.operateMilkTeaActivity('exchange', { goodsId: 301, count: 1, expectedCosts: [{ id: 1001, count: 1 }] }), /费用已变化/);
-    // [fnos-fork] 上游 946fe02 起结算期允许兑换，原「结算期拒绝兑换」断言与新行为矛盾已删除；
-    // 夹具里兑换商店补上自身时间窗（上游代码按兑换商店时间窗判断，上游测试夹具缺这两个字段）
+    // 原有 946fe02 起结算期允许兑换，原「结算期拒绝兑换」断言与新行为矛盾已删除；
+    // 夹具里兑换商店补上自身时间窗（原有代码按兑换商店时间窗判断，现有测试夹具缺这两个字段）
     assert.equal(h.calls.length, 0);
 });
 test('fund unlock is serialized and claims require paid unlock without duplicate charges', async () => {

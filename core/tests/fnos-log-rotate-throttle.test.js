@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-17 combined.log 按天切分 / 刷屏日志每小时一次
+// 2026-11-17 combined.log 按天切分 / 刷屏日志每小时一次
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');

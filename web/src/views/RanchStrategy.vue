@@ -7,7 +7,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useSettingStore } from '@/stores/setting'
-import { fnosNormalizeRanch } from '@/utils/fnos-ranch' // [fnos-fork] 牧场增强随牧场策略页保存
+import { fnosNormalizeRanch } from '@/utils/fnos-ranch' // 牧场增强随牧场策略页保存
 import { useStatusStore } from '@/stores/status'
 import { useToastStore } from '@/stores/toast'
 
@@ -62,7 +62,7 @@ function syncFromStore() {
   }
   const next = JSON.parse(JSON.stringify(settings.value))
   next.automation = { ...next.automation }
-  next.fnosRanch = fnosNormalizeRanch(next.fnosRanch) // [fnos-fork] 轮换值守 / 小号等大号 / 牧场图鉴 / 帮好友生产 / 给好友加草（来源）
+  next.fnosRanch = fnosNormalizeRanch(next.fnosRanch) // 轮换值守 / 小号等大号 / 牧场图鉴 / 帮好友生产 / 给好友加草（来源）
   model.value = next
 }
 
@@ -126,7 +126,7 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const result = await settingStore.saveSettings(accountId, { automation: ranchAutomationOnly(model.value.automation), fnosRanch: fnosNormalizeRanch(model.value.fnosRanch) }) // [fnos-fork] fnosRanch 跟着牧场策略一起保存
+    const result = await settingStore.saveSettings(accountId, { automation: ranchAutomationOnly(model.value.automation), fnosRanch: fnosNormalizeRanch(model.value.fnosRanch) }) // fnosRanch 跟着牧场策略一起保存
     if (accountId !== currentAccountId.value)
       return
     if (!result.ok)

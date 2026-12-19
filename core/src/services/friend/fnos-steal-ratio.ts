@@ -1,6 +1,6 @@
 export {};
 /**
- * [fnos-fork] 在线期间来偷菜的自动删除（文件名沿用旧的 steal-ratio）
+ * 在线期间来偷菜的自动删除（文件名沿用旧的 steal-ratio）
  *
  * 2026-11-23 起偷收比相关的阈值、忽略好友申请、Bark、好友页筛选、自动删除均已下架，
  * 旧配置 fnosStealRatio 里的这些字段读取时直接丢弃，只认 autoDeleteOnlineStealer（默认关）。
@@ -24,14 +24,14 @@ const { readJsonFile, writeJsonFileAtomic } = require('../json-db');
 
 const CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const FIRST_TICK_DELAY_MS = 20 * 1000;
-/** [fnos-fork] 2026-11-17 杂项让路后多久再看 */
+/** 2026-11-17 杂项让路后多久再看 */
 const MISC_RETRY_MS = 30 * 1000;
-/** [fnos-fork] 在线期间偷菜自动删除：两次 DelFriend 至少间隔 1 分钟 */
+/** 在线期间偷菜自动删除：两次 DelFriend 至少间隔 1 分钟 */
 const ONLINE_STEAL_DELETE_INTERVAL_MS = 60 * 1000;
 const ONLINE_STEAL_DELETE_REASON = '在线期间偷菜';
 
 export interface FnosStealRatioConfig {
-    /** [fnos-fork] 在线期间来偷菜的自动删除，默认关。2026-11-23 起偷收比阈值 / 忽略申请 / Bark / 好友页筛选 / 自动删除均已下架，旧配置里的这些字段读取时丢弃 */
+    /** 在线期间来偷菜的自动删除，默认关。2026-11-23 起偷收比阈值 / 忽略申请 / Bark / 好友页筛选 / 自动删除均已下架，旧配置里的这些字段读取时丢弃 */
     autoDeleteOnlineStealer: boolean;
 }
 
@@ -157,7 +157,7 @@ function collectOnlineStealProtectedGids(input: {
  * 下线提醒渠道是 Bark 且填了 Key 时可以推送。
  * 渠道不是 Bark 时发不出去，不推。
  */
-/** 上游 #188 起推送支持多渠道：优先取已启用的 Bark 渠道，老配置（无 channels）退回主渠道。 */
+/** 功能 #188 起推送支持多渠道：优先取已启用的 Bark 渠道，老配置（无 channels）退回主渠道。 */
 function findOnlineStealBarkChannel(reminder: any): { endpoint?: string; token?: string; secret?: string } | null {
     const list = reminder && Array.isArray(reminder.channels) ? reminder.channels : [];
     const hit = list.find((e: any) => e && String(e.channel || '').trim().toLowerCase() === 'bark'
@@ -416,7 +416,7 @@ function currentSelfGid(): number {
 
 let activeScheduler: any = null;
 let activeTick: (() => Promise<any>) | null = null;
-/** [fnos-fork] 在线期间偷菜：只活在本进程。重连会起新进程，登录成功时 noteFnosOnlineSession 重建 */
+/** 在线期间偷菜：只活在本进程。重连会起新进程，登录成功时 noteFnosOnlineSession 重建 */
 let onlineSession: OnlineStealSession | null = null;
 
 function resetFnosStealRatioRuntime(): void {
@@ -562,7 +562,7 @@ function startFnosStealRatio(scheduler: any, runExclusive: (name: string, fn: ()
     resetFnosStealRatioRuntime();
     // 登录成功回调里已经记过上线时刻时不要再记一次，否则会把时刻推晚并清掉基线
     if (!onlineSession || onlineSession.onlineSinceSec <= 0) noteFnosOnlineSession();
-    // [fnos-fork] 2026-11-17 偷收比统计是杂项：自家收获 / 偷菜 / 帮忙即将到点或好友巡查在跑时先不做，30 秒后再看
+    // 2026-11-17 偷收比统计是杂项：自家收获 / 偷菜 / 帮忙即将到点或好友巡查在跑时先不做，30 秒后再看
     const fnosMiscWait = () => { try { return !!require('../fnos-timetable').miscShouldWait(); } catch { return false; } };
     const tick = (): Promise<any> => (require('../fnos-quiet-priority').isFnosIdleActive() ? Promise.resolve(null) /* 空闲时只保留心跳：本次跳过 */ : fnosMiscWait() ? (() => {
         try { scheduler.setTimeoutTask('fnos_steal_ratio_soon', MISC_RETRY_MS, tick); } catch { /* ignore */ }
@@ -593,7 +593,7 @@ function describeFnosStealRatio(cfg: FnosStealRatioConfig): string {
 }
 
 module.exports = {
-    loadAltRelationSnapshots, // [fnos-fork] 2026-11-16 fnos-ranch 大号优先巡查自己的小号牧场
+    loadAltRelationSnapshots, // 2026-11-16 fnos-ranch 大号优先巡查自己的小号牧场
     DEFAULT_FNOS_STEAL_RATIO,
     CHECK_INTERVAL_MS,
     ONLINE_STEAL_DELETE_INTERVAL_MS,

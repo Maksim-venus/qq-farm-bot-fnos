@@ -2,7 +2,7 @@ syntax = "proto3";
 package gamepb.activitypb;
 import "corepb.proto";
 
-// [fnos-fork] 2026-12-09 以薯换福（组 2026111707，主活动 2026111708，子活动 2026111709）。
+// 2026-12-09 以薯换福（组 2026111707，主活动 2026111708，子活动 2026111709）。
 // 字段来自 2026-12-09 抓包（GetGroup / Operate cmd 91、92、95、97、98 的请求与回包），
 // 只定义已经在抓包里看到的字段；含义不确定的字段名以 field_ 开头。
 message YishuHead {

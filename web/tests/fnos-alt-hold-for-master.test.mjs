@@ -1,4 +1,4 @@
-// [fnos-fork] 「成熟作物先留给大号偷」开关：默认值、缺省兼容与超时输入只在开关打开时显示
+// 「成熟作物先留给大号偷」开关：默认值、缺省兼容与超时输入只在开关打开时显示
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 // This repository runs its tests with Node's built-in runner.

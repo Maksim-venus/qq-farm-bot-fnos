@@ -87,7 +87,7 @@ export const useStatusStore = defineStore('status', () => {
   function pushRealtimeLog(entry: any) {
     const next = normalizeLogEntry(entry)
     logs.value.push(next)
-    // [fnos-fork] 农场、牧场各留 300 条，农场刷屏不会把牧场日志挤掉
+    // 农场、牧场各留 300 条，农场刷屏不会把牧场日志挤掉
     if (logs.value.length > FNOS_LOG_PER_SPACE_CAP)
       logs.value = fnosTrimLogsPerSpace(logs.value, FNOS_LOG_PER_SPACE_CAP)
   }

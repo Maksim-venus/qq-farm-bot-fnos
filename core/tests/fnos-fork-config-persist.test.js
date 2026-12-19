@@ -1,5 +1,5 @@
-// [fnos-fork] 大号/小号、图鉴：账号配置写入后重新加载不丢（升级不丢）；
-// 2026-11-15 奶茶 fork 功能下架：旧配置里的奶茶字段启动时被清理，其他设置不变。
+// 大号/小号、图鉴：账号配置写入后重新加载不丢（升级不丢）；
+// 2026-11-15 奶茶扩展功能下架：旧配置里的奶茶字段启动时被清理，其他设置不变。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -9,7 +9,7 @@ const { spawnSync } = require('node:child_process');
 
 const TEA_KEYS = ['fnosMilkTeaAutoHire', 'fnosMilkTeaDaily', 'fnosMilkTeaExtra'];
 
-// [fnos-fork] 上游 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
+// 原有 2026-10-22 起账号配置拆分为 data/account-configs/<id>.json（store.json 只留公共配置）
 function readAccountConfigFile(dataDir, id) {
     const name = /^\d+$/.test(id) ? id : `id-${Buffer.from(id, 'utf8').toString('hex')}`;
     return JSON.parse(fs.readFileSync(path.join(dataDir, 'account-configs', `${name}.json`), 'utf8'));
@@ -48,7 +48,7 @@ test('fnosAltAccount / fnosIllustratedAuto 持久化并在新进程中读回；�
     assert.deepEqual(out.tea, []);
     assert.equal(out.steal, 7);
     assert.equal(out.otherAlt.enabled, false);
-    assert.equal(out.otherIll.autoClaimRewards, true); // [fnos-fork] 2026-11-17 默认开
+    assert.equal(out.otherIll.autoClaimRewards, true); // 2026-11-17 默认开
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -59,8 +59,8 @@ const TEA_LEFTOVER = {
     fnosMilkTeaExtra: { autoCraft: true, craftGoldenCheese: false, autoClaimWages: true, autoUpgradeShop: true },
 };
 
-// [fnos-fork] 旧版 store.json（accountConfigs 聚合）升级：上游自动拆分迁移，fnos 字段保留，奶茶字段被清理
-test('升级：旧版聚合 store.json 拆分迁移后 fnos 字段保留，奶茶 fork 字段被清掉', () => {
+// 旧版 store.json（accountConfigs 聚合）升级：原有自动拆分迁移，fnos 字段保留，奶茶字段被清理
+test('升级：旧版聚合 store.json 拆分迁移后 fnos 字段保留，奶茶扩展字段被清掉', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fnos-fork-migrate-'));
     const legacy = {
         accountConfigs: {
@@ -97,8 +97,8 @@ test('升级：旧版聚合 store.json 拆分迁移后 fnos 字段保留，奶�
     fs.rmSync(dir, { recursive: true, force: true });
 });
 
-// [fnos-fork] 2026-11-15：已拆分格式（2026.10.22 之后版本）的 account-configs/<id>.json 里残留奶茶字段
-test('升级到 2026.11.15.1：账号配置文件里的奶茶 fork 字段启动时清掉，其他设置逐字不变，重复启动无副作用', () => {
+// 2026-11-15：已拆分格式（2026.10.22 之后版本）的 account-configs/<id>.json 里残留奶茶字段
+test('升级到 2026.11.15.1：账号配置文件里的奶茶扩展字段启动时清掉，其他设置逐字不变，重复启动无副作用', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fnos-fork-cleanup-'));
     const accountDir = path.join(dir, 'account-configs');
     fs.mkdirSync(accountDir, { recursive: true });
@@ -114,7 +114,7 @@ test('升级到 2026.11.15.1：账号配置文件里的奶茶 fork 字段启动�
     fs.writeFileSync(path.join(accountDir, '1.json'), JSON.stringify({ ...keep, ...TEA_LEFTOVER }, null, 2));
     fs.writeFileSync(path.join(accountDir, '3.json'), JSON.stringify({ stealDelaySeconds: 8 }, null, 2));
     fs.writeFileSync(path.join(dir, 'store.json'), JSON.stringify({ accountConfigStorageVersion: 1, ui: { theme: 'light' } }, null, 2));
-    // 上游奶茶活动不落本地数据；图鉴待种文件要原样保留
+    // 原有奶茶活动不落本地数据；图鉴待种文件要原样保留
     fs.mkdirSync(path.join(dir, 'fnos-illustrated'));
     fs.writeFileSync(path.join(dir, 'fnos-illustrated', '1.json'), '{"pending":[20021]}');
     const untouched3 = fs.readFileSync(path.join(accountDir, '3.json'), 'utf8');

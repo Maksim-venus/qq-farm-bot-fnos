@@ -191,7 +191,7 @@ async function clearIllustratedNew(fruitIds: number[]): Promise<{ cleared: numbe
 module.exports = {
     getIllustratedSnapshot,
     claimIllustratedRewards,
-    // [fnos-fork] 图鉴奖励自动领取 / 自动完成图鉴（services/fnos-illustrated-auto.ts）只读调用
+    // 图鉴奖励自动领取 / 自动完成图鉴（services/fnos-illustrated-auto.ts）只读调用
     getIllustratedList,
     getIllustratedLevels,
     clearIllustratedNew,

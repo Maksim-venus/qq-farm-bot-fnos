@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// [fnos-fork] 页头「游戏公告」：只读弹窗。请求走 Axios baseURL（与 gatewayPath() 同一网关前缀）。
+// 页头「游戏公告」：只读弹窗。请求走 Axios baseURL（与 gatewayPath() 同一网关前缀）。
 import { NButton } from 'naive-ui/es/button'
 import { NCard } from 'naive-ui/es/card'
 import { NModal } from 'naive-ui/es/modal'

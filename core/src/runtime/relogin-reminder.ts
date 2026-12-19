@@ -25,7 +25,7 @@ function createReloginReminderService(options: ReloginReminderOptions) {
         return sec === 0 ? Infinity : sec * 1000;
     }
 
-    // [fnos-fork] barkCritical：仅下线提醒传入（Bark 重要警告，静音/勿扰也响铃）；事件提醒保持普通推送
+    // barkCritical：仅下线提醒传入（Bark 重要警告，静音/勿扰也响铃）；事件提醒保持普通推送
     async function sendConfiguredPush(payload: { candidates?: PushNotification[]; title?: string; content?: string; accountId?: string; accountName?: string; logLabel?: string; barkCritical?: boolean } = {}): Promise<void> {
         const cfg = store.getOfflineReminder();
         const enabled = normalizeNotificationTypes(cfg?.notificationTypes);
@@ -86,7 +86,7 @@ function createReloginReminderService(options: ReloginReminderOptions) {
                 accountId,
                 accountName,
                 logLabel: '下线提醒',
-                barkCritical: cfg.barkCritical !== false, // [fnos-fork] Bark 下线提醒默认重要警告
+                barkCritical: cfg.barkCritical !== false, // Bark 下线提醒默认重要警告
             });
         } catch (e: any) {
             log('错误', `下线提醒发送异常: ${e.message}`);

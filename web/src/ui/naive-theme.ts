@@ -1,6 +1,6 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
 
-// [fnos-fork] 只返回浅色。dark 参数保留给旧调用，任何值都不再使用 darkTheme / 深色覆盖。
+// 只返回浅色。dark 参数保留给旧调用，任何值都不再使用 darkTheme / 深色覆盖。
 export function createNaiveThemeOverrides(dark = false): GlobalThemeOverrides {
   void dark
   return createLightOverrides()

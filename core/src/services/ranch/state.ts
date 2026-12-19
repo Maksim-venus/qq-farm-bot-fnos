@@ -101,7 +101,7 @@ async function loadBag(): Promise<any> {
 
 async function loadRaw(cells?: any): Promise<any> {
     const raw = { cells: cells || await rpc('cells'), bag: await loadBag() };
-    // [fnos-fork] 2026-11-23 首页概览缓存：牧场自动化每轮 / 页面读取都会走到这里
+    // 2026-11-23 首页概览缓存：牧场自动化每轮 / 页面读取都会走到这里
     try { require('../../runtime/fnos-overview-hooks').emitOverviewData('ranch', snapshot(raw)); } catch { /* 不影响牧场流程 */ }
     return raw;
 }
@@ -249,7 +249,7 @@ async function ranchCareer(gid: number): Promise<any> {
     };
 }
 
-// [fnos-fork] 2026-11-23 首页概览缓存的牧场生涯：牧场自动化每轮巡查最多拉一次生涯（默认间隔 4 分钟，失败也算一次），
+// 2026-11-23 首页概览缓存的牧场生涯：牧场自动化每轮巡查最多拉一次生涯（默认间隔 4 分钟，失败也算一次），
 // 拿到后补发给概览缓存；不再只靠打开牧场概览视图才更新。
 let careerRefreshAt = 0;
 const CAREER_REFRESH_MS = 4 * 60_000;
@@ -268,7 +268,7 @@ async function refreshOverviewCareer(now: number = Date.now(), minIntervalMs: nu
 function resetCareerRefreshForTest(): void { careerRefreshAt = 0; }
 
 async function getState(view = 'animals', shopId?: number, hostGid?: string): Promise<any> {
-    if (!['animals', 'facilities', 'bag', 'shop', 'market', 'tasks', 'friends', 'illustrated', 'activities', 'cans', 'overview', 'mall', 'visitors'].includes(view)) throw error('INVALID_ARGUMENT', '未知牧场页面'); // [fnos-fork] visitors
+    if (!['animals', 'facilities', 'bag', 'shop', 'market', 'tasks', 'friends', 'illustrated', 'activities', 'cans', 'overview', 'mall', 'visitors'].includes(view)) throw error('INVALID_ARGUMENT', '未知牧场页面'); // visitors
     if (!isUnlocked()) return { unlocked: false, sceneId: 2, reason: '牧场尚未解锁，请先在游戏中完成开启条件' };
     return inScene(async (cells: any) => {
         const raw = await loadRaw(cells);
@@ -296,19 +296,19 @@ async function getState(view = 'animals', shopId?: number, hostGid?: string): Pr
             state.activities = reply.activities.map((group: any) => ({ id: quantity(group.activity.activity_id), name: group.activity.name,
                 startTime: Number(group.activity.begin_time) * 1000, endTime: Number(group.activity.end_time) * 1000 }));
         }
-        if (view === 'visitors') state.visitors = await require('./fnos-visitors').fetchRanchVisitors(); // [fnos-fork] 牧场最近访客
+        if (view === 'visitors') state.visitors = await require('./fnos-visitors').fetchRanchVisitors(); // 牧场最近访客
         if (view === 'friends') {
             if (hostGid !== undefined) {
-                const grass = balance(raw.bag, 7001); // 上游 #179：赠送牧草可用数量
+                const grass = balance(raw.bag, 7001); // 功能 #179：赠送牧草可用数量
                 state.friendRanch = await require('./friends').getFriend(hostGid);
                 state.friendRanch.grassAvailable = (BigInt(grass.total) - BigInt(grass.locked)).toString();
             } else {
-// [fnos-fork] 列表带等级（好友列表协议只有农场等级 GameFriend.level；牧场等级要进好友牧场才有，列表字段 25 或缓存）、大小号置灰原因与今日剩余次数
-                // 上游 #160：按牧场场景同步名单并优先显示昵称
-                // 上游 #163：列表带 blacklisted，供前端「加入/移出黑名单」
+// 列表带等级（好友列表协议只有农场等级 GameFriend.level；牧场等级要进好友牧场才有，列表字段 25 或缓存）、大小号置灰原因与今日剩余次数
+                // 功能 #160：按牧场场景同步名单并优先显示昵称
+                // 功能 #163：列表带 blacklisted，供前端「加入/移出黑名单」
                 const blacklist = new Set(require('../../models/store').getRanchFriendBlacklist());
                 const fnosRanch = require('./fnos-ranch');
-                const ranchFriends = await getRanchFriendList(undefined, true); // 上游 #175：打开好友页时刷新可偷 / 可清理状态
+                const ranchFriends = await getRanchFriendList(undefined, true); // 功能 #175：打开好友页时刷新可偷 / 可清理状态
                 const farmByGid = new Map();
                 try {
                     for (const row of require('../friend').getFriendsListCacheOnly() || []) {
@@ -318,7 +318,7 @@ async function getState(view = 'animals', shopId?: number, hostGid?: string): Pr
                 state.friends = require('./fnos-friend-levels').decorateFriends(ranchFriends.map((friend: any) => {
                     const farm = farmByGid.get(String(friend.gid));
                     return {
-                        ...friend, // 上游 #175：canSteal / canHelp / stealLotCount / helpCount
+                        ...friend, // 功能 #175：canSteal / canHelp / stealLotCount / helpCount
                         gid: String(friend.gid),
                         name: friend.name,
                         avatarUrl: friend.avatarUrl,

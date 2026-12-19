@@ -7,7 +7,7 @@ const { types } = require('../utils/proto');
 const { getServerTimeSec, toNum } = require('../utils/utils');
 const { getItemById, getItemImageById, getItemName } = require('../config/gameConfig');
 const { util } = require('protobufjs');
-const { gatewayPath } = require('../config/fnos'); // [fnos-fork] 活动图片走飞牛网关前缀
+const { gatewayPath } = require('../config/fnos'); // 活动图片走飞牛网关前缀
 
 const GROUP_ID = '2026111700';
 const IDS = { celebration: '2026111702', friends: '2026111703', handbook: '2026111704', personality: '2026111705' };
@@ -67,7 +67,7 @@ async function getMugeActivity() {
         } : null,
         personality: personality ? {
             answers: answersDto(personality.answers), personalityId, settleCount: toNum(personality.settle_count),
-            image: gatewayPath(config.results.find(v => v.id === personalityId)?.image || ''), // [fnos-fork]
+            image: gatewayPath(config.results.find(v => v.id === personalityId)?.image || ''),
             shareRewardClaimed: personality.share_reward_claimed,
         } : null,
         questions: config.questions,

@@ -1,6 +1,6 @@
 export {};
 /**
- * [fnos-fork] 2026-11-17 牧场最近访客：好友来我牧场做了什么。
+ * 2026-11-17 牧场最近访客：好友来我牧场做了什么。
  *
  * 数据来源：gamepb.interactpb.InteractService.InteractRecords，请求带 scene_id=2（官方客户端在牧场里就是这么调的，
  * 抓包 1116-3 #229、1116-6 #301/#302、1116-7 #229/#230；农场访客是同一接口不带场景）。回包仍是 InteractRecord 列表，

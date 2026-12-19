@@ -1,5 +1,5 @@
 /**
- * [fnos-fork] 土地详情 6 列 × 4 行方块布局，和手机游戏里一致：
+ * 土地详情 6 列 × 4 行方块布局，和手机游戏里一致：
  * 列优先、从右往左编号——最右一列从上到下是 1-4，往左一列 5-8……最左一列 21-24。
  * 与 core/src/gameConfig/Land.json 的坐标一致：grid_y 5→0 对应从右到左的列，grid_x 0→3 对应从上到下的行。
  */
@@ -59,7 +59,7 @@ export function fnosLockedLandPlaceholder(id: number) {
 }
 
 /**
- * [fnos-fork] 2026-12-09 地块作物显示名：后端给的名称为空、但有作物 id 且地上有作物时，
+ * 2026-12-09 地块作物显示名：后端给的名称为空、但有作物 id 且地上有作物时，
  * 显示「未知作物 #id」（配置里查不到的新作物），不把它当成空地。
  */
 export function fnosLandPlantName(land: { status?: any, plantName?: any, plantId?: any, displayPlantId?: any } | null | undefined): string {

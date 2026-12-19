@@ -1,4 +1,4 @@
-// [fnos-fork] 在线期间来偷菜的自动删除、配置落盘（偷收比相关功能已于 2026-11-23 下架）
+// 在线期间来偷菜的自动删除、配置落盘（偷收比相关功能已于 2026-11-23 下架）
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -75,7 +75,7 @@ test('配置写入账号文件后读回；大小号 GID 不在删除保护名单
     // 旧字段（偷收比阈值、忽略申请、自动删除）读取时丢弃，只剩在线期间删除这一个开关
     assert.deepEqual(Object.keys(out.ratio), ['autoDeleteOnlineStealer']);
     assert.deepEqual(out.after, { autoDeleteOnlineStealer: true });
-    assert.equal(out.onlineProtected.includes(777), false); // 奶茶「优先雇佣人」排除已随奶茶 fork 功能下架
+    assert.equal(out.onlineProtected.includes(777), false); // 奶茶「优先雇佣人」排除已随奶茶扩展功能下架
     assert.ok(out.onlineProtected.includes(100));
     assert.ok(out.onlineProtected.includes(222));
     assert.equal(out.onlineProtected.includes(444), false);

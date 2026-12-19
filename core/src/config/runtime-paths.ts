@@ -23,13 +23,13 @@ function getSeaRoot(): string {
 }
 
 function getResourceRoot(): string {
-    // [fnos-fork] SEA / 飞牛包：优先环境变量和 server/resources，不走 pkg 的 src 回退。
+    // SEA / 飞牛包：优先环境变量和 server/resources，不走 pkg 的 src 回退。
     const override = String(process.env.QQ_FARM_RESOURCE_DIR || '').trim();
     if (override) return path.resolve(override);
     if (isSea) return path.join(getSeaRoot(), 'resources');
 
     const parent = path.join(__dirname, '..');
-    // 编译和（上游 pkg）打包后仍从 src 读取协议、配置和 WASM 等静态资源。
+    // 编译和（原有 pkg）打包后仍从 src 读取协议、配置和 WASM 等静态资源。
     if (path.basename(parent) === 'dist') return path.join(parent, '..', 'src');
     return parent;
 }
@@ -45,7 +45,7 @@ function getAppRootForWritable(): string {
 
 function getRuntimePaths() {
     const appRoot = getAppRootForWritable();
-    // [fnos-fork] 飞牛原生包：数据、运行时目录都放在 QQ_FARM_DATA_DIR（${TRIM_PKGVAR}/data）下，安装目录保持只读；
+    // 飞牛原生包：数据、运行时目录都放在 QQ_FARM_DATA_DIR（${TRIM_PKGVAR}/data）下，安装目录保持只读；
     // 前端目录沿用 getWebDistDir（QQ_FARM_WEB_DIR / SEA 的 server/web/dist）。
     const fnosDataDir = String(process.env.QQ_FARM_DATA_DIR || '').trim();
     const defaultRuntimeDir = fnosDataDir

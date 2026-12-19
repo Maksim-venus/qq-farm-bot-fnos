@@ -325,7 +325,7 @@ message CollectWeatherRequest {
     WeatherCollectOperateParams weather_collect_operate = 107;
 }
 
-// Compatibility aliases used by the upstream activity-center implementation.
+// Compatibility aliases used by the activity-center implementation.
 // The verified wire selectors remain field 107 for friend collection and
 // field 140 for weather research.
 message WeatherResearchOperateRequest {

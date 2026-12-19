@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-12-09 云端作物/种子/物品对照数据：内置补全、未知 id 兜底、同步与缓存。
+// 2026-12-09 云端作物/种子/物品对照数据：内置补全、未知 id 兜底、同步与缓存。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

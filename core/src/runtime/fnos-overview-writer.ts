@@ -1,4 +1,4 @@
-// [fnos-fork] 2026-11-23 首页合并概览：后台每次拿到农场 / 牧场数据就把概览快照写进 data/fnos-overview-cache/<账号>.json，
+// 2026-11-23 首页合并概览：后台每次拿到农场 / 牧场数据就把概览快照写进 data/fnos-overview-cache/<账号>.json，
 // 不依赖首页是否打开。同一账号同一边写盘节流（默认 15 秒），内容没变不写；节流期间的最新数据用定时器补写。
 // 快照字段与前端 web/src/utils/fnos-overview.ts 的 OverviewSnapshot 一致。
 export {};
@@ -75,7 +75,7 @@ function buildFarmSnapshot(input: { status: any, items?: any[] | null, diamond?:
             { key: 'diamond', label: '钻石', value: input.diamond !== null && input.diamond !== undefined ? amount(input.diamond) : (prevAsset('diamond') ?? '0') },
         ],
         stock,
-        // [fnos-fork] 农场生涯：游戏生涯接口（CareerInfoGet）里自己的累计收获 / 累计偷菜；没取到就沿用缓存
+        // 农场生涯：游戏生涯接口（CareerInfoGet）里自己的累计收获 / 累计偷菜；没取到就沿用缓存
         career: input.career ? { harvest: Number(input.career.harvest) || 0, steal: Number(input.career.steal) || 0 } : (input.prev?.career || null),
         facilities: [],
         todo: [],

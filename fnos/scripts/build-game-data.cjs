@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /**
- * [fnos-fork] 云端作物/种子/物品对照数据生成器。
+ * 云端作物/种子/物品对照数据生成器。
  *
  * 用法（在仓库根目录）：
  *   node fnos/scripts/build-game-data.cjs \

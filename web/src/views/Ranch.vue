@@ -21,7 +21,7 @@ const RanchTaskPanel = defineAsyncComponent(() => import('@/components/ranch/Ran
 const RanchBookPanel = defineAsyncComponent(() => import('@/components/ranch/RanchBookPanel.vue'))
 const RanchMallPanel = defineAsyncComponent(() => import('@/components/ranch/RanchMallPanel.vue'))
 const RanchFriendsPanel = defineAsyncComponent(() => import('@/components/ranch/RanchFriendsPanel.vue'))
-const RanchVisitorsPanel = defineAsyncComponent(() => import('@/components/ranch/RanchVisitorsPanel.vue')) // [fnos-fork] 牧场最近访客
+const RanchVisitorsPanel = defineAsyncComponent(() => import('@/components/ranch/RanchVisitorsPanel.vue')) // 牧场最近访客
 const RanchActivityPanel = defineAsyncComponent(() => import('@/components/ranch/RanchActivityPanel.vue'))
 
 // 与农场对应页面使用同样的分区：个人（牧场/设施/背包/任务）、图鉴、商城等。
@@ -43,7 +43,7 @@ const SECTIONS: Record<Section, Tab[]> = {
   ],
   friends: [
     { key: 'friends', label: '好友', icon: 'i-carbon-user-multiple', panel: RanchFriendsPanel },
-    { key: 'visitors', label: '最近访客', icon: 'i-carbon-recently-viewed', panel: RanchVisitorsPanel }, // [fnos-fork]
+    { key: 'visitors', label: '最近访客', icon: 'i-carbon-recently-viewed', panel: RanchVisitorsPanel },
   ],
   activity: [{ key: 'activity', label: '活动', icon: 'i-carbon-gift', panel: RanchActivityPanel }],
 }

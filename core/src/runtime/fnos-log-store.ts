@@ -1,7 +1,7 @@
 /**
- * [fnos-fork] 2026-11-17 运行日志按账号、按空间（农场 / 牧场）分开存，并持久化到 data/。
+ * 2026-11-17 运行日志按账号、按空间（农场 / 牧场）分开存，并持久化到 data/。
  *
- * 背景：上游的 globalLogs 是所有账号共用的 1000 条内存环形缓冲，三个号一起跑时只能存 50 分钟左右，
+ * 背景：原有的 globalLogs 是所有账号共用的 1000 条内存环形缓冲，三个号一起跑时只能存 50 分钟左右，
  * 农场 / 好友日志占九成以上，牧场日志很快就被挤掉；重启后也全部丢失。
  *
  * 这里为每个账号的农场、牧场各维护一份独立缓冲：
@@ -86,8 +86,8 @@ const SUMMARY_COUNTERS: Record<string, keyof FnosRanchDaySummary> = {
     ranch_putMosquito: 'putMosquito',
     ranch_fnosBad: 'putMosquito',
     ranch_stroke: 'stroke',
-    ranch_produceFriend: 'helpProduce', // [fnos-fork] 2026-11-25 帮忙生产只剩上游 produceFriend
-    ranch_fnosHelpProduce: 'helpProduce', // 旧版 fork 帮忙生产（历史日志）
+    ranch_produceFriend: 'helpProduce', // 2026-11-25 帮忙生产只剩原有 produceFriend
+    ranch_fnosHelpProduce: 'helpProduce', // 旧版 飞牛 帮忙生产（历史日志）
     ranch_fnosFeedFriend: 'feedFriend',
 };
 

@@ -37,7 +37,7 @@ let fertilizerGiftLastOpenAt: number = 0;
 let charitySettlementGiftLastOpenAt: number = 0;
 let pendingBagRequest: Promise<any> | null = null;
 
-// [fnos-fork] 2026-11-23 首页概览缓存：只取化肥桶 / 收藏点，规则同 getBagDetail 的 systemItems
+// 2026-11-23 首页概览缓存：只取化肥桶 / 收藏点，规则同 getBagDetail 的 systemItems
 function emitOverviewBag(reply: any): void {
     try {
         const items = (getBagItems(reply) || [])
@@ -66,7 +66,7 @@ async function getBag(options: { fresh?: boolean } = {}): Promise<any> {
         const body: Uint8Array = types.BagRequest.encode(types.BagRequest.create({})).finish();
         const { body: replyBody } = await sendMsgAsync('gamepb.itempb.ItemService', 'Bag', body);
         const reply = types.BagReply.decode(replyBody);
-        emitOverviewBag(reply); // [fnos-fork] 首页概览缓存：每次读到背包都把概览用到的几项交给主进程
+        emitOverviewBag(reply); // 首页概览缓存：每次读到背包都把概览用到的几项交给主进程
         return reply;
     })();
     pendingBagRequest = request;
@@ -177,7 +177,7 @@ async function batchUseItems(items: any[]): Promise<any> {
 }
 
 function isFruitItemId(id: number): boolean {
-    // [fnos-fork] 作物表里还没有、但物品表标为果实（type 6）的也算果实（云端/内置物品表先于作物表更新时）。
+    // 作物表里还没有、但物品表标为果实（type 6）的也算果实（云端/内置物品表先于作物表更新时）。
     return !!getPlantByFruitId(Number(id)) || toNum(getItemById(Number(id))?.type) === 6;
 }
 
@@ -702,7 +702,7 @@ async function sellAllFruits(): Promise<void> {
             const count: number = toNum(item.count);
             const expireTime: number = getItemExpireTime(item);
             if (isFruitItemId(id) && count > 0
-                && id !== require('./farm/fnos-grass-lands').GRASS_FRUIT_ID // [fnos-fork] 2026-11-16 牧草不自动出售
+                && id !== require('./farm/fnos-grass-lands').GRASS_FRUIT_ID // 2026-11-16 牧草不自动出售
                 && !isItemLocked(item)
                 && getEffectiveSellInfo(id, { ...baseContext, expireTime }).sellable) {
                 toSell.push(item);
@@ -821,7 +821,7 @@ async function getBagSeeds(): Promise<any[]> {
 
         const plant: any = getPlantBySeedId(seedId);
         const seedInfo: any = getItemById(seedId);
-        // [fnos-fork] 作物配置里没有、但物品表标为种子（或无物品信息且是 2xxxx 种子编号）的也列出来，
+        // 作物配置里没有、但物品表标为种子（或无物品信息且是 2xxxx 种子编号）的也列出来，
         // 显示「未知种子 #id」、按 1×1 处理，种植资格仍以服务端校验为准。
         const unknownSeed = !plant && (seedInfo ? toNum(seedInfo.type) === 5 : (seedId >= 20000 && seedId < 30000));
         if (!plant && !unknownSeed) continue;
