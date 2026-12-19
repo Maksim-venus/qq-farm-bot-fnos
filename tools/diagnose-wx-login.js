@@ -5,12 +5,13 @@
  *
  * 目的：定位「手机扫码正常但套件回调 403」的确切原因。
  * 它复刻 core/src/services/wx-login/service.ts 的每一步，并把**原始响应**全部打印出来，
- * 特别是轮询到 405 时的 wx_code 提取，以及 callback 的真实返回体。
+ * 特别是独立 PC qimei36 签发、subscribe ack、轮询到 405 时的 wx_code 提取，以及 callback 的真实返回体。
  *
  * 用法：
- *   node tools/diagnose-wx-login.js
+ *   pnpm -C core build && node tools/diagnose-wx-login.js
  *
  * 流程：
+ *   0. 为随机 guid 通过 snowflake /ola/v2 签发独立 PC qimei36 并完成 subscribe 登记
  *   1. 生成二维码，保存为 tools/out/wx-qr.jpg 并打印路径
  *   2. 你打开图片，用微信扫码并在手机上确认
  *   3. 脚本自动轮询，拿到 code 后立刻调 callback
@@ -23,6 +24,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+let qimeiProfile;
+try {
+    qimeiProfile = require('../core/dist/services/wx-login/qimei-profile');
+} catch (error) {
+    console.error('无法加载 core/dist/services/wx-login/qimei-profile，请先运行 pnpm -C core build');
+    throw error;
+}
+const { mintPCQimei36, isPCAppstoreQimei36, resolveEnvAppstoreQimei36 } = qimeiProfile;
+
 const OAUTH_APP_ID = 'wxd44977328b36e647';
 const QR_CONNECT_URL = 'https://open.weixin.qq.com/connect/qrconnect';
 const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
@@ -34,13 +44,21 @@ const APPSTORE_SUBSCRIBE_URL = 'wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe';
 const OUT_DIR = path.join(__dirname, 'out');
 
 const cookies = new Map();
-// 腾讯 pcyyb_oauth 网关校验（2026-12-15 起，对齐 YYB-Go-Enhanced v0.3.23）：
-// 1) guid 经 subscribe 通道 type=1 登记帧（带 qimei36）登记，等 ack {"Ret":0}；
-// 2) 该 wss 连接必须保持在线（300s 心跳：WS Ping type=2 + type=5 属性上报）；
-// 3) qimei36 用官方客户端固定值，登记/OAuth/回调三处一致。
-const APPSTORE_QIMEI36 = '40c13e04ccc4ffd286e095a9300015718618';
 let STATE = '';
+let QIMEI36 = '';
 let SUBSCRIBE_WS = null;
+
+function maskQimei(qimei) {
+    if (!qimei || qimei.length < 14) return qimei || '(空)';
+    return `${qimei.slice(0, 6)}...${qimei.slice(24, 28)}...${qimei.slice(-6)}`;
+}
+
+function newAppstoreGuid() {
+    const guid = crypto.randomBytes(16);
+    guid[6] = (guid[6] & 0x0f) | 0x40;
+    guid[8] = (guid[8] & 0x3f) | 0x80;
+    return guid.toString('hex');
+}
 
 function appstoreAttributePayload(guid, qimei36) {
     const now = Math.floor(Date.now() / 1000);
@@ -93,11 +111,14 @@ function appstoreAttributePayload(guid, qimei36) {
 
 async function openSubscribe(guid, qimei36) {
     const ws = new WebSocket(APPSTORE_SUBSCRIBE_URL, { headers: { 'User-Agent': USER_AGENT } });
-    await new Promise((resolve, reject) => {
+    const ack = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('subscribe handshake timed out')), 15000);
         ws.addEventListener('message', event => {
             const data = typeof event.data === 'string' ? event.data : String(event.data);
-            if (data.includes('"Ret":0') || data.includes('"ret":0')) { clearTimeout(timer); resolve(); }
+            if (data.includes('"Ret":0') || data.includes('"ret":0')) {
+                clearTimeout(timer);
+                resolve(data);
+            }
         });
         ws.addEventListener('open', () => {
             // 官方 AndrowsSvr 登记帧：type=1 + qimei36，服务器回 {"Ret":0,"Msg":"ok"}。
@@ -113,20 +134,34 @@ async function openSubscribe(guid, qimei36) {
         } catch { clearInterval(pingTimer); }
     }, 300000);
     ws._pingTimer = pingTimer;
-    return ws;
+    return { ws, ack };
 }
 
-async function mintGuid(qimei36) {
+async function prepareDeviceIdentity() {
+    const guid = newAppstoreGuid();
+    const envQimei = resolveEnvAppstoreQimei36();
+    let qimei36 = envQimei;
+    let source = 'YYB_APPSTORE_QIMEI36 环境变量';
+    if (!qimei36) {
+        const minted = await mintPCQimei36(guid);
+        qimei36 = minted.qimei36;
+        source = 'snowflake /ola/v2 (cpt=1) 实时签发';
+    }
+    const isPC = isPCAppstoreQimei36(qimei36);
+    console.log(`  设备 guid     : ${guid}`);
+    console.log(`  qimei36 来源  : ${source}`);
+    console.log(`  qimei36 脱敏  : ${maskQimei(qimei36)} (PC 3000 校验: ${isPC ? '通过' : '失败'})`);
+    if (!isPC) {
+        throw new Error('qimei36 未通过 PC 3000 标记校验');
+    }
+
     let lastErr;
     for (let attempt = 0; attempt < 2; attempt++) {
-        const guid = crypto.randomBytes(16);
-        guid[6] = (guid[6] & 0x0f) | 0x40;
-        guid[8] = (guid[8] & 0x3f) | 0x80;
-        const value = guid.toString('hex');
         try {
-            SUBSCRIBE_WS = await openSubscribe(value, qimei36);
-            console.log(`  设备 guid 已登记（ack ok，守护连接 + 300s 心跳在线）: ${value}`);
-            return value;
+            const { ws, ack } = await openSubscribe(guid, qimei36);
+            SUBSCRIBE_WS = ws;
+            console.log(`  subscribe ack : ${ack}`);
+            return { guid, qimei36 };
         } catch (error) {
             lastErr = error;
             if (attempt === 0) await new Promise(r => setTimeout(r, 300));
@@ -158,8 +193,10 @@ function cookieHeader() {
 
 async function httpGet(url, timeoutMs = 35000, extraHeaders = {}) {
     const headers = { 'User-Agent': USER_AGENT, ...extraHeaders };
-    const c = cookieHeader();
-    if (c) headers.Cookie = c;
+    const existing = headers.Cookie || '';
+    const jar = cookieHeader();
+    const combined = [existing, jar].filter(Boolean).join('; ');
+    if (combined) headers.Cookie = combined;
     const res = await fetch(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(timeoutMs) });
     const setCookies = storeCookies(res.headers);
     const buf = Buffer.from(await res.arrayBuffer());
@@ -186,9 +223,11 @@ async function main() {
     console.log('=== 微信扫码登录诊断 ===');
     console.log('');
 
-    // 步骤 0：登记设备 guid
-    console.log('[0/4] 登记设备 guid（subscribe 通道）');
-    STATE = await mintGuid(APPSTORE_QIMEI36);
+    // 步骤 0：签发独立 PC qimei36 并登记设备 guid
+    console.log('[0/4] 签发独立 PC qimei36 并登记设备 guid（subscribe 通道）');
+    const identity = await prepareDeviceIdentity();
+    STATE = identity.guid;
+    QIMEI36 = identity.qimei36;
     console.log('');
 
     // 步骤 1：建立会话
@@ -202,7 +241,9 @@ async function main() {
         fast_login: '1',
         self_redirect: 'true',
     });
-    const page = await httpGet(`${QR_CONNECT_URL}?${params}`);
+    const page = await httpGet(`${QR_CONNECT_URL}?${params}`, 35000, {
+        Cookie: `guid=${STATE}; qimei36=${QIMEI36}`,
+    });
     dump('qrconnect', page, false);
 
     const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.buf.toString('utf8'))?.[1];
@@ -279,7 +320,7 @@ async function main() {
     const cbParams = new URLSearchParams({ login_type: 'WX', code: oauthCode, state: STATE });
     const callback = await httpGet(`${CALLBACK_URL}?${cbParams}`, 35000, {
         Referer: CALLBACK_REFERER,
-        Cookie: `${cookieHeader()}; guid=${STATE}; qimei36=${APPSTORE_QIMEI36}`,
+        Cookie: `guid=${STATE}; qimei36=${QIMEI36}`,
     });
     dump('callback', callback);
     try { SUBSCRIBE_WS?.close(); } catch { /* ignore */ }
@@ -296,11 +337,8 @@ async function main() {
         console.log(`   腾讯原始响应: ${cbBody.replace(/\s+/g, ' ').slice(0, 300)}`);
         console.log('');
         console.log('   对照表：');
-        console.log('     RC_NO_AUTH_ERR (-107)  → code 无效/已用过/过期');
+        console.log('     RC_NO_AUTH_ERR (-107)  → code 无效/已用过/过期或 qimei36/subscribe 未通过校验');
         console.log('     其他 code              → 需要进一步查腾讯文档');
-        console.log('');
-        console.log('   如果这里也 403，说明**不是套件的问题**，是腾讯对这个 code 的判定。');
-        console.log('   下一步：检查手机端是否真的点了「确认」，以及微信账号是否限制了第三方登录。');
     }
 }
 

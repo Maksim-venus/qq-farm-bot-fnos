@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
 import { getNativeWxLoginCode } from './native-protocol';
+import {
+    isPCAppstoreQimei36,
+    mintPCQimei36,
+    normalizeAppstoreQimei36,
+    resolveEnvAppstoreQimei36,
+} from './qimei-profile';
 
 const QR_CONNECT_URL = 'https://open.weixin.qq.com/connect/qrconnect';
 const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
@@ -9,9 +15,10 @@ const CALLBACK_REFERER = 'https://open.weixin.qq.com/';
 const LOGIN_BUFFER_URL = 'https://yybadaccess.3g.qq.com/pc_yyb_auth/pcyyb_get_wx_login_buffer_auth';
 const USER_INFO_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_get_user_info';
 const OAUTH_APP_ID = 'wxd44977328b36e647';
-// 腾讯 pcyyb_oauth 网关校验官方应用宝客户端特征（YYB-Go-Enhanced #198/#199）：
+// 腾讯 pcyyb_oauth 网关校验官方应用宝客户端特征（YYB-Go-Enhanced #198/#199 / v0.3.26）：
 // 1) UA 需带 YYBAppClient 标识（2026-12-14 起为 CefView 变体）；
-// 2) 回调 guid 必须先经 subscribe 通道登记，否则 403（RC_NO_AUTH_ERR -107）。
+// 2) 每个 guid 需经 snowflake /ola/v2 (cpt=1) 实时签发独立 PC 型 qimei36（offset 24 = 3000）；
+// 3) 回调 guid + qimei36 必须先经 subscribe 通道登记并保持在线，否则 403（RC_NO_AUTH_ERR -107）。
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0 CefView/1.0 (Windows; en-us) YYBAppClient/5.10.7600.6722 Safari/537.36';
 const LOGIN_BUFFER_ACCESS_KEY = 'wgrdg373hy26ww2';
 const APPSTORE_SUBSCRIBE_URL = 'wss://yybadaccessuse.3g.qq.com/pcyyb/subscribe';
@@ -23,7 +30,7 @@ export interface WxLoginSession {
     uuid: string;
     /** OAuth state：回调网关校验要求的 32 位十六进制随机串，同时作为 guid Cookie。 */
     state?: string;
-    /** 回调网关校验要求的 36 位十六进制设备标识。 */
+    /** 回调网关校验要求的 36 位十六进制独立 PC 型设备标识（offset 24 = 3000）。 */
     qimei36?: string;
     /** 设备 guid 是否已完成 subscribe 登记。 */
     guidRegistered?: boolean;
@@ -31,6 +38,12 @@ export interface WxLoginSession {
     openid?: string;
     nickname?: string;
     loginBuffer?: string;
+}
+
+export interface WxLoginServiceOptions {
+    mintQimei36?: (guid: string) => Promise<string>;
+    acquireSubscription?: (guid: string, qimei36: string) => Promise<void>;
+    releaseSubscription?: (guid: string) => void;
 }
 
 interface HttpResult {
@@ -174,12 +187,8 @@ async function fetchUserInfo(
     return JSON.parse(response.body.toString('utf8'));
 }
 
-function randomHex(bytes: number): string {
-    return crypto.randomBytes(bytes).toString('hex');
-}
-
 /**
- * 常驻应用宝订阅守护（对齐 YYB-Go-Enhanced v0.3.23 appstore_subscription.go）。
+ * 常驻应用宝订阅守护（对齐 YYB-Go-Enhanced v0.3.26）。
  *
  * 2026-12-15 起网关要求：以该 guid 注册的 wss subscribe 连接必须保持在线，
  * pcyyb_oauth 回调才放行（断开 50ms 内即 403 -107）。官方 AndrowsSvr 客户端协议：
@@ -204,11 +213,7 @@ interface AppstoreSubscription {
 
 const appstoreSubscriptions = new Map<string, AppstoreSubscription>();
 const APPSTORE_PING_INTERVAL_MS = 300_000;
-const APPSTORE_PONG_TIMEOUT_MS = 15_000;
 const APPSTORE_MAX_SUBSCRIPTIONS = 64;
-
-/** 应用宝渠道统一设备 qimei36（官方客户端值，登记/OAuth/回调三处一致）。 */
-export const APPSTORE_QIMEI36 = '40c13e04ccc4ffd286e095a9300015718618';
 
 function appstoreAttributePayload(guid: string, qimei36: string): string {
     const now = Math.floor(Date.now() / 1000);
@@ -338,10 +343,10 @@ function startPingLoop(sub: AppstoreSubscription): void {
  * 取一条已登记的订阅守护：同 guid 复用现有连接，否则新建。
  * 回调完成后调用 releaseAppstoreSubscription 释放引用（LRU 上限淘汰）。
  */
-async function acquireAppstoreSubscription(guid: string, qimei36: string): Promise<AppstoreSubscription> {
+async function acquireAppstoreSubscription(guid: string, qimei36: string): Promise<void> {
     const key = `pcyyb:${guid}`;
     const existing = appstoreSubscriptions.get(key);
-    if (existing && existing.connected) return existing;
+    if (existing && existing.connected) return;
     if (existing) stopSubscription(existing);
     appstoreSubscriptions.delete(key);
     while (appstoreSubscriptions.size >= APPSTORE_MAX_SUBSCRIPTIONS) {
@@ -356,7 +361,7 @@ async function acquireAppstoreSubscription(guid: string, qimei36: string): Promi
         try {
             const sub = await connectSubscription(guid, qimei36);
             appstoreSubscriptions.set(key, sub);
-            return sub;
+            return;
         } catch (error) {
             lastError = error;
             if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 300));
@@ -382,12 +387,39 @@ function newAppstoreGuid(): string {
     return bytes.toString('hex');
 }
 
+/**
+ * 为本次会话的 guid 获取独立的 PC 型 qimei36：
+ * - 若配置了 YYB_APPSTORE_QIMEI36 且通过 isPCAppstoreQimei36 校验，优先使用环境变量值；
+ * - 否则通过 snowflake /ola/v2 (cpt=1) 实时签发与该 guid 绑定的独立 PC qimei36。
+ */
+export async function resolveSessionQimei36(guid: string): Promise<string> {
+    const envOverride = resolveEnvAppstoreQimei36();
+    if (envOverride) {
+        return envOverride;
+    }
+    const minted = await mintPCQimei36(guid);
+    return minted.qimei36;
+}
+
 export class WxLoginService {
+    private readonly mintQimei36Fn: (guid: string) => Promise<string>;
+    private readonly acquireSubscriptionFn: (guid: string, qimei36: string) => Promise<void>;
+    private readonly releaseSubscriptionFn: (guid: string) => void;
+
+    constructor(options: WxLoginServiceOptions = {}) {
+        this.mintQimei36Fn = options.mintQimei36 ?? resolveSessionQimei36;
+        this.acquireSubscriptionFn = options.acquireSubscription ?? acquireAppstoreSubscription;
+        this.releaseSubscriptionFn = options.releaseSubscription ?? releaseAppstoreSubscription;
+    }
+
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
-        const qimei36 = APPSTORE_QIMEI36;
         const state = newAppstoreGuid();
-        await acquireAppstoreSubscription(state, qimei36);
+        const qimei36 = normalizeAppstoreQimei36(await this.mintQimei36Fn(state));
+        if (!isPCAppstoreQimei36(qimei36)) {
+            throw new Error(`Invalid PC qimei36 issued for session: ${qimei36 || '(empty)'}`);
+        }
+        await this.acquireSubscriptionFn(state, qimei36);
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
@@ -397,7 +429,12 @@ export class WxLoginService {
             fast_login: '1',
             self_redirect: 'true',
         });
-        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, { headers: { 'User-Agent': USER_AGENT } });
+        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, {
+            headers: {
+                'User-Agent': USER_AGENT,
+                Cookie: `guid=${state}; qimei36=${qimei36}`,
+            },
+        });
         if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
         const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
         if (!uuid) throw new Error('Unable to parse the WeChat QR session');
@@ -429,28 +466,34 @@ export class WxLoginService {
     async confirm(session: WxLoginSession): Promise<{ openid: string; loginBuffer: string }> {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
         if (!session.state) throw new Error('WeChat login session is missing the OAuth state');
-        const qimei36 = session.qimei36 || APPSTORE_QIMEI36;
+        let qimei36 = normalizeAppstoreQimei36(session.qimei36);
+        if (!isPCAppstoreQimei36(qimei36)) {
+            qimei36 = normalizeAppstoreQimei36(await this.mintQimei36Fn(session.state));
+            if (!isPCAppstoreQimei36(qimei36)) {
+                throw new Error(`Invalid PC qimei36 issued for session: ${qimei36 || '(empty)'}`);
+            }
+        }
         session.qimei36 = qimei36;
         // guid 未登记时补建订阅守护（诊断脚本直连 confirm 等场景）。
         if (session.guidRegistered !== true) {
-            await acquireAppstoreSubscription(session.state, qimei36);
+            await this.acquireSubscriptionFn(session.state, qimei36);
             session.guidRegistered = true;
         }
         try {
             return await this.exchangeCallback(session, qimei36);
         } finally {
             // 回调完成后释放该 guid 的订阅守护。
-            releaseAppstoreSubscription(session.state);
+            this.releaseSubscriptionFn(session.state);
         }
     }
 
     private async exchangeCallback(session: WxLoginSession, qimei36: string): Promise<{ openid: string; loginBuffer: string }> {
-        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: session.state });
+        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode!, state: session.state! });
         const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {
             headers: {
                 'User-Agent': USER_AGENT,
                 Referer: CALLBACK_REFERER,
-                Cookie: `${cookieHeader(session.cookies)}; guid=${session.state}; qimei36=${qimei36}`,
+                Cookie: `guid=${session.state}; qimei36=${qimei36}`,
             },
         });
         if (callback.status < 200 || callback.status >= 400) throw new Error(`WeChat authorization callback failed (HTTP ${callback.status})`);
@@ -494,6 +537,6 @@ export class WxLoginService {
         session.openid = undefined;
         session.nickname = undefined;
         session.loginBuffer = undefined;
-        if (session.state) releaseAppstoreSubscription(session.state);
+        if (session.state) this.releaseSubscriptionFn(session.state);
     }
 }
