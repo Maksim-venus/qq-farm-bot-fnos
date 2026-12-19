@@ -302,10 +302,10 @@ export interface FnosRanch {
   mugeAutoClaim: boolean
   /** 2026-12-09 以薯换福每日红薯种子自动领取 */
   yishuAutoClaimSeed: boolean
-  /** 2026-12-09 节令日历奖励自动领取 */
-  solarAutoClaim: boolean
-  /** 2026-12-09 节令日历自动答题（官方配置答案） */
-  solarAutoAnswer: boolean
+  /** 2026-12-09 旧位置。2026-12-10 起改存 fnosSolar，牧场保存会省略 */
+  solarAutoClaim?: boolean
+  /** 2026-12-09 旧位置，见 solarAutoClaim */
+  solarAutoAnswer?: boolean
   friendFeed: boolean
   /** 2026-11-17 加草来源：warehouse = 农场仓库牧草（默认）；gold = 金币 */
   friendFeedSource: 'warehouse' | 'gold'
@@ -355,6 +355,19 @@ function fnosNormalizeRanch(input: unknown): FnosRanch {
 }
 
 export interface FnosGrassLands { count: number, autoBuy: boolean }
+
+// [fnos-fork] 2026-12-10 节令日历（与 utils/fnos-ranch.ts 的 fnosNormalizeSolar 相同；此处内联，store 不多依赖其他模块）
+export interface FnosSolar {
+  solarAutoClaim: boolean
+  solarAutoAnswer: boolean
+}
+function fnosNormalizeSolar(input: unknown): FnosSolar {
+  const src: Record<string, any> = input && typeof input === 'object' ? input as Record<string, any> : {}
+  return {
+    solarAutoClaim: src.solarAutoClaim !== undefined ? !!src.solarAutoClaim : true,
+    solarAutoAnswer: src.solarAutoAnswer !== undefined ? !!src.solarAutoAnswer : true,
+  }
+}
 
 function fnosNormalizeGrassLands(input: unknown): FnosGrassLands {
   const src: Record<string, any> = input && typeof input === 'object' ? input as Record<string, any> : {}
@@ -429,6 +442,11 @@ export interface SettingsState {
   fnosRanch: FnosRanch
   /** 2026-11-16 最后 X 块地只种牧草（农场「自动控制」） */
   fnosGrassLands: FnosGrassLands
+  /**
+   * [fnos-fork] 2026-12-10 节令日历（农场「设置 → 自动控制」）。
+   * 未单独保存过时为空，界面回退到 fnosRanch 里的旧值。
+   */
+  fnosSolar?: FnosSolar
 }
 
 type SaveableSettingsKey
@@ -459,6 +477,8 @@ type SaveableSettingsKey
     | 'fnosQuietPriority'
     | 'fnosRanch'
     | 'fnosGrassLands'
+    | 'fnosSolar' // 节令日历
+
 export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
 
 const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
@@ -489,6 +509,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'fnosQuietPriority',
   'fnosRanch',
   'fnosGrassLands',
+  'fnosSolar', // 节令日历
 ]
 
 function createDefaultSettings(): SettingsState {
@@ -586,6 +607,7 @@ export const useSettingStore = defineStore('setting', () => {
       fnosQuietPriority: fnosNormalizeQuietPriority(data.fnosQuietPriority),
       fnosRanch: fnosNormalizeRanch(data.fnosRanch),
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands),
+      fnosSolar: data.fnosSolar ? fnosNormalizeSolar(data.fnosSolar) : undefined, // 2026-12-10 未保存过则留空，界面回退旧值
     }
   }
 

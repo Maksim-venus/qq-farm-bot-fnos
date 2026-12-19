@@ -112,6 +112,30 @@ test('只开领取：不答题；只开答题：不领取', async () => {
     store.applyConfigSnapshot({ fnosRanch: { solarAutoClaim: true, solarAutoAnswer: true } }, { accountId: '7' });
 });
 
+test('fnosSolar 优先于旧的 fnosRanch；之后牧场保存带上相反的旧值也不会改回去', async () => {
+    reset();
+    store.applyConfigSnapshot({ fnosRanch: { solarAutoClaim: false, solarAutoAnswer: false } }, { accountId: '7' });
+    assert.equal(await solar.runSolarTick(7e12, { force: true }), 0, '还没单独保存 fnosSolar 时沿用旧值');
+    assert.equal(store.getConfigSnapshot('7').fnosSolar, undefined);
+    reset();
+    store.applyConfigSnapshot({ fnosSolar: { solarAutoClaim: true, solarAutoAnswer: false } }, { accountId: '7' });
+    assert.equal(store.getConfigSnapshot('7').fnosSolar.solarAutoClaim, true);
+    assert.equal(store.getConfigSnapshot('7').fnosSolar.solarAutoAnswer, false);
+    assert.equal(store.getConfigSnapshot('7').fnosRanch.solarAutoClaim, false, '旧字段留在原地');
+    assert.equal(await solar.runSolarTick(7e12, { force: true }), 1);
+    assert.deepEqual(net.calls.filter(c => c.method !== 'GetSolarTermsV2').map(c => c.method), ['ClaimSolarTermsV2']);
+    reset();
+    store.applyConfigSnapshot({ fnosRanch: { solarAutoClaim: false, solarAutoAnswer: true, friendFeed: true } }, { accountId: '7' });
+    assert.equal(store.getConfigSnapshot('7').fnosSolar.solarAutoAnswer, false, '牧场保存不能把答题开关改回去');
+    assert.equal(store.getConfigSnapshot('7').fnosRanch.friendFeed, true);
+    assert.equal(store.getConfigSnapshot('7').fnosRanch.solarAutoAnswer, true, '旧字段可以被牧场保存改写，但调度不读它');
+    assert.equal(await solar.runSolarTick(7e12, { force: true }), 1);
+    assert.deepEqual(net.calls.filter(c => c.method !== 'GetSolarTermsV2').map(c => c.method), ['ClaimSolarTermsV2']);
+    store.applyConfigSnapshot({ fnosRanch: { solarAutoClaim: false } }, { accountId: '7' });
+    assert.equal(store.getConfigSnapshot('7').fnosRanch.solarAutoAnswer, true, '牧场保存省略的旧字段沿用');
+    store.applyConfigSnapshot({ fnosSolar: { solarAutoClaim: true, solarAutoAnswer: true } }, { accountId: '7' });
+});
+
 test('配置里没有答案：跳过不猜，只写一次提示', async () => {
     const entry = config.events.find(v => v.id === 405);
     const original = entry.answer_index;

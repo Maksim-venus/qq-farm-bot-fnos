@@ -367,6 +367,7 @@ function createDataProvider(options: DataProviderOptions) {
                 'fnosQuietPriority', // 自己收菜优先 / 空闲时只保留心跳
                 'fnosRanch', // 2026-11-16 牧场增强
                 'fnosGrassLands', // 2026-11-16 最后 X 块地只种牧草
+                'fnosSolar', // 2026-12-10 节令日历（农场自动控制）
             ]) {
                 copyIfPresent(key);
             }
