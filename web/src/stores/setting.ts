@@ -368,6 +368,12 @@ function fnosNormalizeIllustratedAuto(input: any): FnosIllustratedAuto {
   return { autoClaimRewards: src.autoClaimRewards !== undefined ? !!src.autoClaimRewards : true /* [fnos-fork] 2026-11-17 默认开 */, autoComplete: src.autoComplete !== undefined ? !!src.autoComplete : false }
 }
 
+export interface FnosQiongniangAuto { enabled: boolean }
+function fnosNormalizeQiongniangAuto(input: any): FnosQiongniangAuto {
+  const src = input && typeof input === 'object' ? input : {}
+  return { enabled: src.enabled !== undefined ? !!src.enabled : true }
+}
+
 // [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳（与 utils/fnos-quiet-priority.ts 相同；此处内联，store 不多依赖其他模块）
 export interface FnosQuietPriority { ownHarvestFirst: boolean, mergeWindowSec: number, idleKeepaliveOnly: boolean, idleMinMinutes: number, idleMaxMinutes: number, timetableSteal: boolean, friendScanMinutes: number, ownLeadSec: number }
 function fnosQuietInt(src: any, key: string, min: number, max: number, fallback: number): number {
@@ -420,6 +426,7 @@ export interface SettingsState {
   autoAcceptHarvestStealSteal: number
   /** [fnos-fork] 图鉴奖励自动领取 / 自动完成图鉴（2026-11-15 起在「自动控制」里随设置一起保存） */
   fnosIllustratedAuto: FnosIllustratedAuto
+  fnosQiongniangAuto: FnosQiongniangAuto
   /** [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳（「自动控制」里随设置一起保存） */
   fnosQuietPriority: FnosQuietPriority
   /** [fnos-fork] 2026-11-16 牧场增强（牧场空间「自动控制」） */
@@ -453,6 +460,7 @@ type SaveableSettingsKey
     | 'autoAcceptHarvestStealHarvest'
     | 'autoAcceptHarvestStealSteal'
     | 'fnosIllustratedAuto' // [fnos-fork]
+    | 'fnosQiongniangAuto'
     | 'fnosQuietPriority' // [fnos-fork]
     | 'fnosRanch' // [fnos-fork]
     | 'fnosGrassLands' // [fnos-fork]
@@ -484,6 +492,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'autoAcceptHarvestStealHarvest',
   'autoAcceptHarvestStealSteal',
   'fnosIllustratedAuto', // [fnos-fork]
+  'fnosQiongniangAuto',
   'fnosQuietPriority', // [fnos-fork]
   'fnosRanch', // [fnos-fork]
   'fnosGrassLands', // [fnos-fork]
@@ -517,6 +526,7 @@ function createDefaultSettings(): SettingsState {
     autoAcceptHarvestStealHarvest: 8,
     autoAcceptHarvestStealSteal: 1,
     fnosIllustratedAuto: fnosNormalizeIllustratedAuto(null), // [fnos-fork]
+    fnosQiongniangAuto: fnosNormalizeQiongniangAuto(null),
     fnosQuietPriority: fnosNormalizeQuietPriority(null), // [fnos-fork]
     fnosRanch: fnosNormalizeRanch(null), // [fnos-fork]
     fnosGrassLands: fnosNormalizeGrassLands(null), // [fnos-fork]
@@ -581,6 +591,7 @@ export const useSettingStore = defineStore('setting', () => {
       autoAcceptHarvestStealHarvest: data.autoAcceptHarvestStealHarvest ?? defaults.autoAcceptHarvestStealHarvest,
       autoAcceptHarvestStealSteal: data.autoAcceptHarvestStealSteal ?? defaults.autoAcceptHarvestStealSteal,
       fnosIllustratedAuto: fnosNormalizeIllustratedAuto(data.fnosIllustratedAuto), // [fnos-fork]
+      fnosQiongniangAuto: fnosNormalizeQiongniangAuto(data.fnosQiongniangAuto),
       fnosQuietPriority: fnosNormalizeQuietPriority(data.fnosQuietPriority), // [fnos-fork]
       fnosRanch: fnosNormalizeRanch(data.fnosRanch), // [fnos-fork]
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands), // [fnos-fork]

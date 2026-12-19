@@ -11,6 +11,7 @@ const { storageError } = require('../../services/json-db');
 const { normalizeFnosAltAccount } = require('../../services/farm/fnos-alt-account');
 // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴（奶茶 fork 功能已于 2026-11-15 下架）
 const { normalizeFnosIllustratedAuto } = require('../../services/fnos-illustrated-auto');
+const { normalizeFnosQiongniangAuto } = require('../../services/fnos-qiongniang-activity');
 // [fnos-fork] 偷收比：忽略高偷收比申请、好友页筛选、Bark、自动删除
 const { normalizeFnosStealRatio } = require('../../services/friend/fnos-steal-ratio');
 const { normalizeFnosQuietPriority } = require('../../services/fnos-quiet-priority'); // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
@@ -356,6 +357,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         fnosAltAccount: normalizeFnosAltAccount(base.fnosAltAccount),
         // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴
         fnosIllustratedAuto: normalizeFnosIllustratedAuto(base.fnosIllustratedAuto),
+        fnosQiongniangAuto: normalizeFnosQiongniangAuto(base.fnosQiongniangAuto),
         // [fnos-fork] 偷收比
         fnosStealRatio: normalizeFnosStealRatio(base.fnosStealRatio),
         // [fnos-fork] 自己收菜优先 / 空闲时只保留心跳
@@ -537,6 +539,9 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     if (src.fnosIllustratedAuto !== undefined && src.fnosIllustratedAuto !== null) {
         cfg.fnosIllustratedAuto = normalizeFnosIllustratedAuto(src.fnosIllustratedAuto, cfg.fnosIllustratedAuto);
     }
+    if (src.fnosQiongniangAuto !== undefined && src.fnosQiongniangAuto !== null) {
+        cfg.fnosQiongniangAuto = normalizeFnosQiongniangAuto(src.fnosQiongniangAuto, cfg.fnosQiongniangAuto);
+    }
     // [fnos-fork] 偷收比
     if (src.fnosStealRatio !== undefined && src.fnosStealRatio !== null) {
         cfg.fnosStealRatio = normalizeFnosStealRatio(src.fnosStealRatio, cfg.fnosStealRatio);
@@ -570,6 +575,7 @@ accountFallbackConfig = {
     // [fnos-fork] 未加载 store 前的兜底配置也带上 fnos 字段默认值，与 cloneAccountConfig 结果一致
     fnosAltAccount: normalizeFnosAltAccount(undefined),
     fnosIllustratedAuto: normalizeFnosIllustratedAuto(undefined),
+    fnosQiongniangAuto: normalizeFnosQiongniangAuto(undefined),
     fnosStealRatio: normalizeFnosStealRatio(undefined),
     fnosQuietPriority: normalizeFnosQuietPriority(undefined),
     fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(undefined), // [fnos-fork] 2026-11-16

@@ -24,7 +24,7 @@ export type AutomationSettingsFormModel = Pick<
   | 'autoAcceptHarvestStealHarvest'
   | 'autoAcceptHarvestStealSteal'
 > & { emailClaimHour: number | string }
-& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands'>> // [fnos-fork] 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地
+& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQiongniangAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands'>>
 
 withDefaults(defineProps<{
   inRanch?: boolean
@@ -316,6 +316,9 @@ const ranchFeedStages = [
                 label="自动邮箱领取（时）"
                 help="默认 10 时，每天检查一次；0 时为午夜。加减到边界会循环。"
               />
+            </div>
+            <div v-if="settings.fnosQiongniangAuto" class="automation-setting-item" data-testid="fnos-qiongniang-auto">
+              <BaseSwitch v-model="settings.fnosQiongniangAuto.enabled" class="automation-setting-item" label="琼酿换万金：自动领种子、酿造、升级并分享出售" />
             </div>
           </div>
         </section>

@@ -418,6 +418,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const autoAcceptHarvestStealSteal = id && (typeof store.getAutoAcceptHarvestStealSteal === 'function') ? store.getAutoAcceptHarvestStealSteal(id) : 1;
             // [fnos-fork] 图鉴奖励领取 / 自动完成图鉴：设置页「自动控制」读取（2026-11-15 起）
             const fnosIllustratedAuto = id ? (store.getConfigSnapshot(id) || {}).fnosIllustratedAuto : undefined;
+            const fnosQiongniangAuto = require('../../services/fnos-qiongniang-activity').normalizeFnosQiongniangAuto(id ? (store.getConfigSnapshot(id) || {}).fnosQiongniangAuto : undefined);
             // [fnos-fork] 2026-11-16 自己收菜优先 / 空闲时只保留心跳：设置页「自动控制」读取
             const fnosQuietPriority = id ? (store.getConfigSnapshot(id) || {}).fnosQuietPriority : undefined;
             // [fnos-fork] 2026-11-16 牧场增强：设置页牧场空间「自动控制」读取
@@ -425,7 +426,7 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(id ? (store.getConfigSnapshot(id) || {}).fnosRanch : undefined);
             const ui = store.getUI();
             const offlineReminder = store.getOfflineReminder();
-            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, ui, offlineReminder } });
+            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQiongniangAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, ui, offlineReminder } });
         } catch (e: any) {
             handleApiError(res, e);
         }

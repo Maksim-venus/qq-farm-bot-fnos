@@ -805,6 +805,7 @@ function startBusinessLoops(): void {
     require('../services/fnos-yishu-activity').startFnosYishu(workerScheduler, runExclusiveAutomationTask);
     // [fnos-fork] 2026-12-09 节令日历自动领取 / 自动答题（两个开关都关时不发请求）
     require('../services/fnos-solar-auto').startFnosSolarAuto(workerScheduler, runExclusiveAutomationTask);
+    require('../services/fnos-qiongniang-activity').startFnosQiongniang(workerScheduler, runExclusiveAutomationTask);
 }
 
 function runMysteryShopTick(): Promise<void> {

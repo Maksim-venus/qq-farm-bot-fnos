@@ -64,6 +64,15 @@ async function reportActivityShare(source: number, scene: number): Promise<void>
     await sendMsgNoReply('gamepb.sharepb.ShareService', 'ReportShare', body);
 }
 
+async function reportActivityShareAndWait(source: number, scene: number): Promise<any> {
+    const body: Uint8Array = types.ReportShareRequest.encode(types.ReportShareRequest.create({
+        field_1: source,
+        field_4: scene,
+    })).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.sharepb.ShareService', 'ReportShare', body);
+    return types.ReportShareReply.decode(replyBody);
+}
+
 async function checkDailyShareStatus(force: boolean = false): Promise<boolean> {
     const now: number = Date.now();
     if (claimedDateKey === getSystemDateKey()) return false;
@@ -123,7 +132,9 @@ async function checkDailyShareStatus(force: boolean = false): Promise<boolean> {
 
 module.exports = {
     checkDailyShareStatus,
+    checkCanShare,
     reportActivityShare,
+    reportActivityShareAndWait,
     getInviteInfo,
     getShareDailyState: () => ({
         key: DAILY_KEY,
