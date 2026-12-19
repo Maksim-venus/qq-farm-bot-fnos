@@ -1135,6 +1135,7 @@ function getOfflineGeneralSnapshot(cfg = localOffline.value): string {
     msg: cfg.msg,
     offlineDeleteSec: cfg.offlineDeleteSec,
     barkCritical: cfg.barkCritical !== false,
+    unknownCropBark: cfg.unknownCropBark !== false, //
   })
 }
 
@@ -1177,8 +1178,8 @@ async function handleSaveChannel(change: PushChannelChange, onDone: (ok: boolean
 async function handleSaveOffline() {
   offlineSaving.value = true
   try {
-    const { title, msg, offlineDeleteSec, notificationTypes, barkCritical } = localOffline.value
-    const res = await settingStore.saveOfflineConfig({ title, msg, offlineDeleteSec, notificationTypes, barkCritical: barkCritical !== false  })
+    const { title, msg, offlineDeleteSec, notificationTypes, barkCritical, unknownCropBark } = localOffline.value
+    const res = await settingStore.saveOfflineConfig({ title, msg, offlineDeleteSec, notificationTypes, barkCritical: barkCritical !== false, unknownCropBark: unknownCropBark !== false })
 
     if (res.ok) {
       localOffline.value = normalizeOfflineConfig(settingStore.settings.offlineReminder)
@@ -2207,6 +2208,17 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
                   />
                   <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
                     开启后 Bark 下线提醒在静音或勿扰时也会响，需在 iPhone 里允许 Bark 的「重要警告」。
+                  </p>
+                </div>
+
+                <!-- [fnos-fork] 不认识的菜：复用已配置的 Bark，不另开渠道 -->
+                <div class="mt-3 flex flex-col gap-1">
+                  <BaseSwitch
+                    v-model="localOffline.unknownCropBark"
+                    label="发现不认识的菜时用 Bark 通知"
+                  />
+                  <p class="text-xs text-gray-500 leading-relaxed dark:text-gray-400">
+                    自己的土地、背包种子或好友农场里出现对照表（内置和云端）都没有名字的作物或种子时，用已配置的 Bark 通知一次，并带上未知 id 和地块编号。同一个 id 只在首次发现时通知，重启后也不会重复；云端对照认出该 id 后就不再通知。没配 Bark 或推送失败不影响农场。默认开启，改动后点「保存通知设置」生效。
                   </p>
                 </div>
 

@@ -536,6 +536,16 @@ function createWorkerManager(options: WorkerManagerOptions) {
                 accountName: worker.name,
                 friendCount: saved.length,
             });
+        } else if (msg.type === 'unknown_crop_notice') {
+            // [fnos-fork] 不认识的菜：主进程按当前 Bark 配置去重后通知，失败不影响账号进程
+            Promise.resolve().then(() => require('../services/fnos-unknown-crop-notice').deliverUnknownCropNotice(msg.sightings, {
+                accountName: worker.name,
+            })).catch((e: any) => {
+                log('错误', `不认识的菜通知失败: ${e && e.message ? e.message : e}`, {
+                    accountId: String(accountId),
+                    accountName: worker.name,
+                });
+            });
         } else if (msg.type === 'push_notify') {
             if (!Array.isArray(msg.candidates) || typeof sendConfiguredPush !== 'function') return;
             Promise.resolve(sendConfiguredPush({

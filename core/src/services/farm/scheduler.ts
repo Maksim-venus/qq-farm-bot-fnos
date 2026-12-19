@@ -145,6 +145,8 @@ function observeFarmLands(lands: any[], full = false): void {
         if (!full) pendingHarvest.delete(toNum(land.id));
     }
     updateMaturityWake();
+    // [fnos-fork] 自己的土地上出现对照表不认识的作物时，用 Bark 通知一次（失败不影响巡田）
+    try { require('../fnos-unknown-crop-notice').noteOwnLands(lands); } catch { /* ignore */ }
 }
 
 function schedulePlantContinuation(generation: number, pacing: any, delayMs?: number): void {
