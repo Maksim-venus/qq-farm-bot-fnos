@@ -36,6 +36,8 @@ message EnterReply {
     BriefDogInfo brief_dog_info = 3;                // 好友当前上场的狗
     // field 4: nudge_info (不需要)
     gamepb.weatherpb.WeatherStatus weather = 13;    // 当前好友农场的现场天气（最新版权威来源）
+    // 点击兔子抓包确认：field 14 为该好友农场当前社交事件（含 6011 小兔子）。
+    repeated gamepb.plantpb.FarmSocialEvent social_events = 14;
 }
 
 // ============ 离开好友农场 ============

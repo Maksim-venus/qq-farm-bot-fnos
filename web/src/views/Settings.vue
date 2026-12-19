@@ -909,10 +909,12 @@ const localAutomationSettings = ref({
     friend: false,
     friend_auto_accept: true,
     farm_push: false,
+    farm_rabbit_click: true,
     land_upgrade: true,
     friend_steal: false,
     friend_help: false,
     friend_bad: true,
+    friend_rabbit: true,
     friend_help_exp_limit: false,
     friend_help_protect_dog_ignore_exp_limit: true,
     fertilizer_gift: false,
@@ -950,6 +952,7 @@ const localAutomationSettings = ref({
   fnosGrassLands: fnosNormalizeGrassLands(null), // 2026-11-16 最后 X 块地只种牧草
   fnosSolar: fnosNormalizeSolar(null), // 2026-12-10 节令日历（农场自动控制）
   travelAuto: true,
+  friendRabbitTargetGids: [] as number[],
 })
 
 const fertilizerOptions = [
@@ -973,10 +976,12 @@ function syncLocalAutomationSettings() {
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
+        farm_rabbit_click: true,
         land_upgrade: false,
         friend_steal: false,
         friend_help: false,
         friend_bad: false,
+        friend_rabbit: true,
         friend_help_exp_limit: false,
         friend_help_protect_dog_ignore_exp_limit: true,
         fertilizer_gift: false,
@@ -1006,10 +1011,12 @@ function syncLocalAutomationSettings() {
         friend: false,
         friend_auto_accept: true,
         farm_push: false,
+        farm_rabbit_click: true,
         land_upgrade: false,
         friend_steal: false,
         friend_help: false,
         friend_bad: false,
+        friend_rabbit: true,
         friend_help_exp_limit: false,
         friend_help_protect_dog_ignore_exp_limit: true,
         fertilizer_gift: false,
@@ -1060,6 +1067,9 @@ function syncLocalAutomationSettings() {
     // 2026-12-10 已保存的 fnosSolar 优先；没有则沿用 fnosRanch 里的旧开关，避免升级后被默认值打开
     localAutomationSettings.value.fnosSolar = fnosEffectiveSolar(settings.value.fnosSolar, settings.value.fnosRanch)
     localAutomationSettings.value.travelAuto = settings.value.travelAuto !== false
+    localAutomationSettings.value.friendRabbitTargetGids = Array.isArray(settings.value.friendRabbitTargetGids)
+      ? settings.value.friendRabbitTargetGids.map(Number).filter(gid => Number.isFinite(gid) && gid > 0)
+      : []
     savedAutomationSnapshot.value = JSON.stringify(localAutomationSettings.value)
   }
 }
@@ -1945,6 +1955,7 @@ watch(() => statusStore.realtimeReconnectCount, (count) => {
             :in-ranch="inRanch"
             :fertilizer-land-type-options="fertilizerLandTypeOptions"
             :fertilizer-options="fertilizerOptions"
+            :account-id="currentAccountId || ''"
             @save="saveAutomationSettings"
           />
         </div>

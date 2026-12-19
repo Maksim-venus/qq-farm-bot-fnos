@@ -42,6 +42,7 @@ export interface AutomationConfig {
   farm?: boolean
   farm_harvest_tiangong?: boolean
   farm_push?: boolean
+  farm_rabbit_click?: boolean
   land_upgrade?: boolean
   friend?: boolean
   friend_auto_accept?: boolean
@@ -54,6 +55,7 @@ export interface AutomationConfig {
   friend_steal?: boolean
   friend_help?: boolean
   friend_bad?: boolean
+  friend_rabbit?: boolean
   friend_help_exp_limit?: boolean
   friend_help_protect_dog_ignore_exp_limit?: boolean
   fertilizer_gift?: boolean
@@ -456,6 +458,8 @@ export interface SettingsState {
   fnosSolar?: FnosSolar
   /** 川蜀纪行自动控制，默认开启 */
   travelAuto: boolean
+  /** 自动放兔子的目标好友 GID；空数组表示所有符合条件的好友 */
+  friendRabbitTargetGids: number[]
 }
 
 type SaveableSettingsKey
@@ -489,6 +493,7 @@ type SaveableSettingsKey
     | 'fnosGrassLands'
     | 'fnosSolar' // 节令日历
     | 'travelAuto'
+    | 'friendRabbitTargetGids'
 
 export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
 
@@ -523,6 +528,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'fnosGrassLands',
   'fnosSolar', // 节令日历
   'travelAuto',
+  'friendRabbitTargetGids',
 ]
 
 function createDefaultSettings(): SettingsState {
@@ -558,6 +564,7 @@ function createDefaultSettings(): SettingsState {
     fnosRanch: fnosNormalizeRanch(null),
     fnosGrassLands: fnosNormalizeGrassLands(null),
     travelAuto: true,
+    friendRabbitTargetGids: [],
   }
 }
 
@@ -625,6 +632,9 @@ export const useSettingStore = defineStore('setting', () => {
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands),
       fnosSolar: data.fnosSolar ? fnosNormalizeSolar(data.fnosSolar) : undefined, // 2026-12-10 未保存过则留空，界面回退旧值
       travelAuto: data.travelAuto !== false,
+      friendRabbitTargetGids: Array.isArray(data.friendRabbitTargetGids)
+        ? data.friendRabbitTargetGids.map(Number).filter((gid: number) => Number.isFinite(gid) && gid > 0)
+        : [],
     }
   }
 

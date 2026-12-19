@@ -773,6 +773,8 @@ export interface VisitFriendOptions {
     forceBad?: boolean;
     /** 大小号协作：帮忙时只浇水，不除草/除虫 */
     helpWaterOnly?: boolean;
+    /** 进入已打开的好友农场后尝试放小兔子 */
+    allowRabbit?: boolean;
 }
 
 /**
@@ -805,8 +807,19 @@ export async function visitFriend(
     const helpEnabled: boolean = options.allowHelp !== false
         && !!isAutomationOn('friend_help')
         && !helpBlockedByExpLimit;
+    const rabbitEnabled: boolean = options.allowRabbit !== false
+        && !!isAutomationOn('friend_rabbit');
 
-    if (!stealEnabled && !badEnabled && !helpEnabled) {
+    if (rabbitEnabled && !stealEnabled && !badEnabled && !helpEnabled) {
+        try {
+            const rabbit = require('../friend-rabbit');
+            if (rabbit.isDailyLimitReached() || !(await rabbit.canStartRabbitRound())) {
+                return { acted: false, entered: false, status: 'no_action' };
+            }
+        } catch { /* 检查失败时仍尝试进入，由放兔子流程自行跳过 */ }
+    }
+
+    if (!stealEnabled && !badEnabled && !helpEnabled && !rabbitEnabled) {
         // 这一轮对这位好友无事可做：一个请求都不发
         return {
             acted: false,
@@ -817,7 +830,8 @@ export async function visitFriend(
 
     let enterReply: any;
     try {
-        enterReply = await enterFriendFarm(gid);
+        const rabbitOnly = rabbitEnabled && !stealEnabled && !badEnabled && !helpEnabled;
+        enterReply = await enterFriendFarm(gid, 'normal', rabbitOnly ? 5 : 2);
     } catch (e: any) {
         // 连接异常交给整轮巡查处理，不能当作单个好友失败后继续扫名单。
         if (isGatewayYieldError(e) || String(e.message).includes('stage=pending')) throw e;
@@ -835,18 +849,36 @@ export async function visitFriend(
         const lands: any[] = enterReply.lands || [];
         // 2026-11-17 好友时间表：进来就记下这位好友下一块作物的成熟时间
         try { require('../fnos-timetable').noteFarmLands(gid, name, lands); } catch { /* ignore */ }
-        // [fnos-fork] 好友农场里不认识的作物：Bark 通知一次，失败不影响本次拜访
+        // 好友农场里不认识的作物：Bark 通知一次，失败不影响本次拜访
         try { require('../fnos-unknown-crop-notice').noteFriendLands(lands, name); } catch { /* ignore */ }
+        const actions: string[] = [];
+        if (rabbitEnabled) {
+            try {
+                const rabbitResult: any = await require('../friend-rabbit').tryAutoPlaceRabbit(
+                    { gid, name },
+                    enterReply,
+                    { accountId, myGid },
+                );
+                if (rabbitResult?.placed) {
+                    actions.push('放兔子');
+                    totalActions.rabbit = (totalActions.rabbit || 0) + 1;
+                }
+            } catch { /* 放兔子失败不影响偷菜/帮忙/捣乱 */ }
+        }
+
         if (lands.length === 0) {
-            return { acted: false, entered: true };
+            if (actions.length > 0) {
+                log('好友', `${name}: ${actions.join('/')}`, {
+                    module: 'friend', event: '照顾好友', result: 'ok', friendName: name, friendGid: gid, actions
+                });
+            }
+            return { acted: actions.length > 0, entered: true };
         }
 
         const plantBlacklist: number[] = getPlantBlacklist(accountId);
         const status: AnalyzeResult = analyzeFriendLands(lands, myGid, name, { plantBlacklist });
 
         // 执行操作
-        const actions: string[] = [];
-
         // 1. 帮助操作 (除草/除虫/浇水)
         const protectDogBypass: boolean = protectDogBypassEnabled && canBypassHelpExpLimitForProtectDog(enterReply);
         const effectiveStopWhenExpLimit: boolean = stopWhenExpLimit && !protectDogBypass;

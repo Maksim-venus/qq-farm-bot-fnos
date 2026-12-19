@@ -206,11 +206,12 @@ message AllLandsRequest {
     int64 host_gid = 1;      // 0或自己的GID=查看自己
 }
 
-// 农场级社交事件。实机已确认 5005=青蛙使坏瓶；它不绑定某一块土地。
+// 农场级社交事件。实机已确认 5005=青蛙使坏瓶、6011=小兔子；它不绑定某一块土地。
 message FarmSocialEvent {
     int64 item_id = 1;
     int64 visitor_gid = 2;
     int64 timestamp = 3;
+    int64 expire_time = 4;  // 小兔子持续 3 天（259200 秒）；青蛙抓包未带此字段
 }
 
 message AllLandsReply {

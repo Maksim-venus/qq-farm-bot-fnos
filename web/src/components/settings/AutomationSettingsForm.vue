@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { SettingsState } from '@/stores/setting'
 import { NCheckbox, NCheckboxGroup } from 'naive-ui/es/checkbox'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import api, { getApiErrorMessage } from '@/api'
 import FnosGameDataStatus from '@/components/fnos/FnosGameDataStatus.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -24,9 +25,9 @@ export type AutomationSettingsFormModel = Pick<
   | 'autoAcceptHarvestStealHarvest'
   | 'autoAcceptHarvestStealSteal'
 > & { emailClaimHour: number | string }
-& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQiongniangAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands' | 'fnosSolar' | 'travelAuto'>> // 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地、节令日历、琼酿换万金、川蜀纪行
+& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQiongniangAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands' | 'fnosSolar' | 'travelAuto' | 'friendRabbitTargetGids'>> // 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地、节令日历、琼酿换万金、川蜀纪行、放兔子
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   inRanch?: boolean
   panel?: 'automation' | 'strategy'
   /** 页面级统一保存时隐藏表单自带的底部按钮。 */
@@ -48,6 +49,85 @@ const emit = defineEmits<{
 
 const settings = defineModel<AutomationSettingsFormModel>({ required: true })
 const ripeningOnly = computed(() => ['normal_ripen', 'organic_ripen'].includes(settings.value.automation.fertilizer ?? 'none'))
+
+interface RabbitFriendItem { gid: number | string, name?: string, remark?: string }
+const rabbitFriends = ref<RabbitFriendItem[]>([])
+const rabbitFriendsError = ref('')
+const rabbitFriendsLoading = ref(false)
+const rabbitManualGid = ref('')
+
+const rabbitTargetGids = computed<number[]>({
+  get: () => Array.isArray(settings.value.friendRabbitTargetGids) ? settings.value.friendRabbitTargetGids : [],
+  set: (value) => {
+    settings.value.friendRabbitTargetGids = [...new Set((value || []).map(Number).filter(gid => Number.isFinite(gid) && gid > 0))]
+  },
+})
+
+const rabbitFriendOptions = computed(() => {
+  const list = rabbitFriends.value
+    .filter(friend => Number(friend.gid) > 0)
+    .map(friend => ({
+      gid: Number(friend.gid),
+      label: `${String(friend.remark || friend.name || '').trim() || '未命名'}（GID ${friend.gid}）`,
+    }))
+  for (const gid of rabbitTargetGids.value) {
+    if (!list.some(item => item.gid === gid))
+      list.unshift({ gid, label: `GID ${gid}` })
+  }
+  return list
+})
+
+function rabbitHeaders() {
+  return { 'x-account-id': String(props.accountId || '') }
+}
+
+async function loadRabbitFriends(force = false) {
+  if (!props.accountId)
+    return
+  rabbitFriendsLoading.value = true
+  rabbitFriendsError.value = ''
+  try {
+    if (!force) {
+      const cache = await api.get('/api/friends/cache', { headers: rabbitHeaders(), skipErrorToast: true } as any).catch(() => null)
+      if (cache?.data?.ok && Array.isArray(cache.data.data) && cache.data.data.length > 0) {
+        rabbitFriends.value = cache.data.data
+        return
+      }
+    }
+    const res = await api.get('/api/friends', { headers: rabbitHeaders(), skipErrorToast: true, params: force ? { forceSync: 'true' } : {} } as any)
+    rabbitFriends.value = Array.isArray(res.data?.data) ? res.data.data : []
+    if (!rabbitFriends.value.length)
+      rabbitFriendsError.value = '好友列表为空，账号运行后可刷新，或直接填写 GID'
+  }
+  catch (error: any) {
+    rabbitFriendsError.value = `读取好友列表失败：${getApiErrorMessage(error, '未知错误')}`
+  }
+  finally {
+    rabbitFriendsLoading.value = false
+  }
+}
+
+function toggleRabbitTarget(gid: number, checked: boolean) {
+  const next = new Set(rabbitTargetGids.value)
+  if (checked)
+    next.add(gid)
+  else
+    next.delete(gid)
+  rabbitTargetGids.value = [...next]
+}
+
+function addRabbitManualGid() {
+  const gid = Number.parseInt(String(rabbitManualGid.value || ''), 10)
+  if (!Number.isSafeInteger(gid) || gid <= 0)
+    return
+  toggleRabbitTarget(gid, true)
+  rabbitManualGid.value = ''
+}
+
+watch(() => [props.accountId, settings.value.automation.friend, settings.value.automation.friend_rabbit], () => {
+  if (props.accountId && settings.value.automation.friend && settings.value.automation.friend_rabbit)
+    void loadRabbitFriends()
+}, { immediate: true })
 const ripeningEnabled = computed(() => ripeningOnly.value || settings.value.automation.fertilizer === 'smart')
 const ripeningFertilizerLabel = computed(() => settings.value.automation.fertilizer === 'normal_ripen' ? '普通化肥' : '有机化肥')
 const ranchSwitches = [
@@ -271,6 +351,9 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.automation.farm_push" class="automation-setting-item" label="推送触发巡田" />
             </div>
             <div class="automation-setting-item">
+              <BaseSwitch v-model="settings.automation.farm_rabbit_click" class="automation-setting-item" label="自动点击自家小兔子" />
+            </div>
+            <div class="automation-setting-item">
               <BaseSwitch v-model="settings.automation.skip_own_weed_bug" class="automation-setting-item" label="巡田时跳过一键务农" />
             </div>
             <div class="automation-setting-item">
@@ -476,10 +559,50 @@ const ranchFeedStages = [
                 <BaseSwitch v-model="settings.automation.friend_bad" class="automation-setting-item" label="自动捣乱" />
               </div>
               <div class="automation-setting-item">
+                <BaseSwitch v-model="settings.automation.friend_rabbit" class="automation-setting-item" label="自动给好友放小兔子" />
+              </div>
+              <div class="automation-setting-item">
                 <BaseSwitch v-model="settings.automation.friend_help_exp_limit" class="automation-setting-item" label="经验满不帮忙" />
               </div>
               <div class="automation-setting-item">
                 <BaseSwitch v-model="settings.automation.friend_help_protect_dog_ignore_exp_limit" class="automation-setting-item" label="护主犬经验满仍帮忙" />
+              </div>
+            </div>
+            <div v-if="settings.automation.friend_rabbit" class="mt-3 rounded-lg bg-white/70 p-3 dark:bg-gray-900/40">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-blue-700 font-medium dark:text-blue-300">
+                  放兔子好友（不选则给所有好友放）
+                </div>
+                <div class="flex gap-2">
+                  <BaseButton variant="secondary" size="sm" :loading="rabbitFriendsLoading" @click="loadRabbitFriends(true)">
+                    刷新好友
+                  </BaseButton>
+                  <BaseButton variant="secondary" size="sm" :disabled="rabbitTargetGids.length === 0" @click="rabbitTargetGids = []">
+                    清空
+                  </BaseButton>
+                </div>
+              </div>
+              <p v-if="rabbitFriendsError" class="mb-2 text-xs text-amber-700 dark:text-amber-300">
+                {{ rabbitFriendsError }}
+              </p>
+              <div v-if="rabbitFriendOptions.length" class="grid max-h-48 grid-cols-1 gap-1 overflow-auto sm:grid-cols-2">
+                <label
+                  v-for="friend in rabbitFriendOptions"
+                  :key="friend.gid"
+                  class="flex items-center gap-2 rounded-md px-2 py-1 text-sm text-gray-700 hover:bg-blue-50 dark:text-gray-200 dark:hover:bg-blue-900/30"
+                >
+                  <NCheckbox
+                    :checked="rabbitTargetGids.includes(friend.gid)"
+                    @update:checked="(checked: boolean) => toggleRabbitTarget(friend.gid, checked)"
+                  />
+                  <span class="truncate">{{ friend.label }}</span>
+                </label>
+              </div>
+              <div class="mt-2 flex flex-wrap items-end gap-2">
+                <BaseInput v-model="rabbitManualGid" class="min-w-40 flex-1" label="或填写好友 GID" placeholder="例如 4300123456" />
+                <BaseButton variant="secondary" size="sm" @click="addRabbitManualGid">
+                  加入名单
+                </BaseButton>
               </div>
             </div>
           </div>

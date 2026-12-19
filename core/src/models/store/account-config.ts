@@ -108,6 +108,7 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         friendsListCacheTtlSec: cfg.friendsListCacheTtlSec,
         friendBlacklist: [...(cfg.friendBlacklist || [])],
         ranchFriendBlacklist: [...(cfg.ranchFriendBlacklist || [])],
+        friendRabbitTargetGids: [...(cfg.friendRabbitTargetGids || [])],
         plantBlacklist: [...(cfg.plantBlacklist || [])],
         stealDelaySeconds: Math.max(0, Math.min(300, Number(cfg.stealDelaySeconds) || 0)),
         plantOrderRandom: !!cfg.plantOrderRandom,
@@ -204,6 +205,10 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
 
     if (Array.isArray(cfg.friendBlacklist)) {
         next.friendBlacklist = cfg.friendBlacklist.map(Number).filter((n: number) => Number.isFinite(n) && n > 0);
+    }
+
+    if (Array.isArray(cfg.friendRabbitTargetGids)) {
+        next.friendRabbitTargetGids = normalizeKnownFriendGids(cfg.friendRabbitTargetGids);
     }
 
     if (Array.isArray(cfg.ranchFriendBlacklist)) {
@@ -492,6 +497,18 @@ function getFriendBlacklist(accountId?: unknown): number[] {
     return [...(getAccountConfigSnapshot(accountId).friendBlacklist || [])];
 }
 
+function getFriendRabbitTargetGids(accountId?: unknown): number[] {
+    return [...(getAccountConfigSnapshot(accountId).friendRabbitTargetGids || [])];
+}
+
+function setFriendRabbitTargetGids(accountId: unknown, list: unknown[]): number[] {
+    const current = getAccountConfigSnapshot(accountId);
+    const next = normalizeAccountConfig(current, sharedState.accountFallbackConfig);
+    next.friendRabbitTargetGids = normalizeKnownFriendGids(list);
+    setAccountConfigSnapshot(accountId, next);
+    return [...next.friendRabbitTargetGids];
+}
+
 function setFriendBlacklist(accountId: unknown, list: unknown[]): number[] {
     const current = getAccountConfigSnapshot(accountId);
     const next = normalizeAccountConfig(current, sharedState.accountFallbackConfig);
@@ -625,6 +642,8 @@ module.exports = {
     setFriendsListCacheTtlSec,
     getFriendBlacklist,
     setFriendBlacklist,
+    getFriendRabbitTargetGids,
+    setFriendRabbitTargetGids,
     addFriendToBlacklist,
     getRanchFriendBlacklist,
     setRanchFriendBlacklist,

@@ -370,6 +370,7 @@ function createDataProvider(options: DataProviderOptions) {
                 'fnosGrassLands', // 2026-11-16 最后 X 块地只种牧草
                 'fnosSolar', // 2026-12-10 节令日历（农场自动控制）
                 'travelAuto',
+                'friendRabbitTargetGids',
             ]) {
                 copyIfPresent(key);
             }
