@@ -949,6 +949,7 @@ const localAutomationSettings = ref({
   fnosRanch: fnosNormalizeRanch(null), // 2026-11-16 牧场增强（牧场空间自动控制）
   fnosGrassLands: fnosNormalizeGrassLands(null), // 2026-11-16 最后 X 块地只种牧草
   fnosSolar: fnosNormalizeSolar(null), // 2026-12-10 节令日历（农场自动控制）
+  travelAuto: true,
 })
 
 const fertilizerOptions = [
@@ -1058,6 +1059,7 @@ function syncLocalAutomationSettings() {
     localAutomationSettings.value.fnosGrassLands = fnosNormalizeGrassLands(settings.value.fnosGrassLands) // 2026-11-16
     // 2026-12-10 已保存的 fnosSolar 优先；没有则沿用 fnosRanch 里的旧开关，避免升级后被默认值打开
     localAutomationSettings.value.fnosSolar = fnosEffectiveSolar(settings.value.fnosSolar, settings.value.fnosRanch)
+    localAutomationSettings.value.travelAuto = settings.value.travelAuto !== false
     savedAutomationSnapshot.value = JSON.stringify(localAutomationSettings.value)
   }
 }

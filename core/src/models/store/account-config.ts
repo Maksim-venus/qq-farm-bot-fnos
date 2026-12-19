@@ -137,6 +137,7 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         fnosGrassLands: { ...cfg.fnosGrassLands }, // 2026-11-16 最后 X 块地只种牧草
         // 2026-12-10 节令日历。未单独保存过时不带这个字段，读取回退到 fnosRanch
         ...(cfg.fnosSolar ? { fnosSolar: { ...cfg.fnosSolar } } : {}),
+        travelAuto: cfg.travelAuto !== false,
         ui: { ...globalConfig.ui },
     } as any;
 }
@@ -369,6 +370,14 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
     // 2026-11-16 自己收菜优先 / 空闲时只保留心跳
     if (cfg.fnosQuietPriority !== undefined && cfg.fnosQuietPriority !== null) {
         next.fnosQuietPriority = require('../../services/fnos-quiet-priority').normalizeFnosQuietPriority(cfg.fnosQuietPriority, next.fnosQuietPriority);
+    }
+
+    if (cfg.travelAuto !== undefined && cfg.travelAuto !== null) {
+        const beforeTravel = next.travelAuto !== false;
+        next.travelAuto = !!cfg.travelAuto;
+        if ((next.travelAuto !== false) !== beforeTravel) {
+            try { require('../../services/travel-activity').onTravelAutoConfigChanged(); } catch { /* ignore */ }
+        }
     }
 
     setAccountConfigSnapshot(accountId, next, persist);

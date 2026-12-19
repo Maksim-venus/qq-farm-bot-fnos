@@ -454,6 +454,8 @@ export interface SettingsState {
    * 未单独保存过时为空，界面回退到 fnosRanch 里的旧值。
    */
   fnosSolar?: FnosSolar
+  /** 川蜀纪行自动控制，默认开启 */
+  travelAuto: boolean
 }
 
 type SaveableSettingsKey
@@ -486,6 +488,7 @@ type SaveableSettingsKey
     | 'fnosRanch'
     | 'fnosGrassLands'
     | 'fnosSolar' // 节令日历
+    | 'travelAuto'
 
 export type SettingsSavePayload = Partial<Pick<SettingsState, SaveableSettingsKey>>
 
@@ -519,6 +522,7 @@ const SAVEABLE_SETTINGS_KEYS: SaveableSettingsKey[] = [
   'fnosRanch',
   'fnosGrassLands',
   'fnosSolar', // 节令日历
+  'travelAuto',
 ]
 
 function createDefaultSettings(): SettingsState {
@@ -553,6 +557,7 @@ function createDefaultSettings(): SettingsState {
     fnosQuietPriority: fnosNormalizeQuietPriority(null),
     fnosRanch: fnosNormalizeRanch(null),
     fnosGrassLands: fnosNormalizeGrassLands(null),
+    travelAuto: true,
   }
 }
 
@@ -619,6 +624,7 @@ export const useSettingStore = defineStore('setting', () => {
       fnosRanch: fnosNormalizeRanch(data.fnosRanch),
       fnosGrassLands: fnosNormalizeGrassLands(data.fnosGrassLands),
       fnosSolar: data.fnosSolar ? fnosNormalizeSolar(data.fnosSolar) : undefined, // 2026-12-10 未保存过则留空，界面回退旧值
+      travelAuto: data.travelAuto !== false,
     }
   }
 

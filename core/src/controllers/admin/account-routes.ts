@@ -426,9 +426,10 @@ function mountAccountRoutes(app: Application, ctx: AdminContext): void {
             const fnosRanch = require('../../services/ranch/fnos-ranch').normalizeFnosRanch(id ? (store.getConfigSnapshot(id) || {}).fnosRanch : undefined);
             // [fnos-fork] 2026-12-10 节令日历。没有单独保存过时不返回，前端回退到 fnosRanch 旧值
             const fnosSolar = id ? (store.getConfigSnapshot(id) || {}).fnosSolar : undefined;
+            const travelAuto = id ? (store.getConfigSnapshot(id) || {}).travelAuto !== false : true;
             const ui = store.getUI();
             const offlineReminder = store.getOfflineReminder();
-            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQiongniangAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, fnosSolar, ui, offlineReminder } });
+            res.json({ ok: true, data: { intervals, strategy, preferredSeed, friendQuietHours, automation, stealDelaySeconds, plantOrderRandom, plantDelaySeconds, fertilizerBuyOrganicCount, fertilizerBuyOrganicThresholdHours, fertilizerBuyNormalCount, fertilizerBuyNormalThresholdHours, fertilizerBuyCheckIntervalMinutes, bagSeedPriority, bagSeedMultiLandReservationEnabled, bagSeedLandTypes, bagSeedFallbackStrategy, autoAcceptFriendMinLevel, autoAcceptRequireOwnLevel, autoAcceptHarvestStealEnabled, autoAcceptHarvestStealHarvest, autoAcceptHarvestStealSteal, fnosIllustratedAuto, fnosQiongniangAuto, fnosQuietPriority, fnosRanch, fnosGrassLands, fnosSolar, travelAuto, ui, offlineReminder } });
         } catch (e: any) {
             handleApiError(res, e);
         }

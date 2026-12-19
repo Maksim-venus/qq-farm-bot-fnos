@@ -153,6 +153,8 @@ export interface AccountConfig {
    * 未保存过时不写这个字段，调度回退到 fnosRanch 里的旧开关。
    */
   fnosSolar?: import('../services/fnos-solar-auto').FnosSolarConfig;
+  /** 川蜀纪行：自动领取初始道具、放置物品旅行、领取通行证。缺省 true */
+  travelAuto?: boolean;
 }
 
 export interface OfflineReminderChannel {

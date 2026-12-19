@@ -140,6 +140,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     autoAcceptHarvestStealEnabled: true,
     autoAcceptHarvestStealHarvest: 8,
     autoAcceptHarvestStealSteal: 1,
+    travelAuto: true,
 };
 
 const ALLOWED_AUTOMATION_KEYS: Set<string> = new Set(Object.keys(DEFAULT_ACCOUNT_CONFIG.automation));
@@ -370,6 +371,7 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         ...(base.fnosSolar && typeof base.fnosSolar === 'object'
             ? { fnosSolar: require('../../services/fnos-solar-auto').normalizeFnosSolar(base.fnosSolar) }
             : {}),
+        travelAuto: base.travelAuto !== false,
     };
 }
 
@@ -567,6 +569,9 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
     if (src.fnosSolar !== undefined && src.fnosSolar !== null) {
         cfg.fnosSolar = require('../../services/fnos-solar-auto').normalizeFnosSolar(src.fnosSolar);
     }
+    if (src.travelAuto !== undefined && src.travelAuto !== null) {
+        cfg.travelAuto = !!src.travelAuto;
+    }
 
     return cfg;
 }
@@ -589,6 +594,7 @@ accountFallbackConfig = {
     fnosQuietPriority: normalizeFnosQuietPriority(undefined),
     fnosRanch: require('../../services/ranch/fnos-ranch').normalizeFnosRanch(undefined), // 2026-11-16
     fnosGrassLands: require('../../services/farm/fnos-grass-lands').normalizeFnosGrassLands(undefined), // 2026-11-16
+    travelAuto: true,
 };
 
 const globalConfig: GlobalConfig = {

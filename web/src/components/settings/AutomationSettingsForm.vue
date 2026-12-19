@@ -24,7 +24,7 @@ export type AutomationSettingsFormModel = Pick<
   | 'autoAcceptHarvestStealHarvest'
   | 'autoAcceptHarvestStealSteal'
 > & { emailClaimHour: number | string }
-& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQiongniangAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands' | 'fnosSolar'>> // 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地、节令日历、琼酿换万金
+& Partial<Pick<SettingsState, 'fnosIllustratedAuto' | 'fnosQiongniangAuto' | 'fnosQuietPriority' | 'fnosRanch' | 'fnosGrassLands' | 'fnosSolar' | 'travelAuto'>> // 图鉴、自己收菜优先 / 空闲时只保留心跳、牧场增强、牧草地、节令日历、琼酿换万金、川蜀纪行
 
 withDefaults(defineProps<{
   inRanch?: boolean
@@ -634,6 +634,26 @@ const ranchFeedStages = [
         </section>
 
         <!-- 图鉴（2026-10-28 加入，2026-11-15 从「活动设置」移到这里，随「保存自动控制」一起保存） -->
+        <section v-if="!inRanch && settings.travelAuto !== undefined" class="farm-card rounded-2xl p-4" data-testid="travel-auto">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
+              <span class="i-carbon-pedestrian text-xl" />
+            </div>
+            <div>
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                川蜀纪行
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                自动领取初始道具和通行证奖励，并在宠物空闲时放置食物与玩具出发旅行。
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="automation-setting-item">
+              <BaseSwitch v-model="settings.travelAuto" class="automation-setting-item" label="川蜀纪行自动控制" />
+            </div>
+          </div>
+        </section>
         <section v-if="settings.fnosIllustratedAuto" class="farm-card rounded-2xl p-4" data-testid="fnos-illustrated-auto">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400">
